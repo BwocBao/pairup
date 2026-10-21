@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!--
+        Palette lấy từ Figma "Mobile - Chat & Video Call (Copy)" > frame 2:9
+        (màu chủ đạo, button, trạng thái, trung tính và bộ màu riêng của splash)
+    -->
+    <color name="bg_navy">#1E1853</color>
+    <color name="accent_purple">#8B52EB</color>
+    <color name="accent_pink">#FF5CAA</color>
+    <color name="progress_track">#5147A3</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#A1A1AA</color>
+    <color name="input_background">#292B6B</color>
+    <color name="input_border">#55558F</color>
+    <color name="logo_orange">#F28C42</color>
+    <color name="logo_shadow">#DB5798CC</color>
+
+    <!-- Splash -->
+    <color name="splash_glow">#EDAACA</color>
+    <color name="splash_glow_60">#99EDAACA</color>
+    <color name="splash_glow_20">#33EDAACA</color>
+    <color name="splash_glow_0">#00EDAACA</color>
+    <color name="splash_status_text">#A1A1AA80</color>
+    <color name="splash_progress_start">#EC4899</color>
+    <color name="splash_progress_end">#7C3AED</color>
+    <color name="sparkle_yellow">#FEF08A</color>
+    <color name="sparkle_yellow_50">#FEF08A80</color>
+    <color name="sparkle_lilac_50">#CBB5F080</color>
+
+    <!-- Register (bước 2 & 3) -->
+    <color name="register_subtitle">#E0C7EB</color>
+    <color name="register_card_fill">#473E8A</color>
+    <color name="register_card_fill_selected">#5B50BB</color>
+    <color name="register_card_stroke">#9C9797</color>
+    <color name="register_card_stroke_selected">#F37DB6</color>
+    <!-- #A98CDA @ 70% (Figma #A98CDAB2) -->
+    <color name="register_icon_box">#B3A98CDA</color>
+    <!-- #5B50BB @ 30% (Figma #5B50BB4D) -->
+    <color name="register_duration_track">#4D5B50BB</color>
+    <!-- #8B52EB @ 20% (Figma #8B52EB33) -->
+    <color name="register_duration_pill">#338B52EB</color>
+    <color name="register_switch_track">#B4AFBB</color>
+    <!-- Card tóm tắt + nút CTA ở màn hình hoàn tất (Figma 230:426) -->
+    <color name="register_summary_stroke">#B9B5B5</color>
+    <color name="register_cta_orange">#FF6B00</color>
+
+    <!-- Quên mật khẩu (Figma 46:126, 62:211, 62:251) -->
+    <color name="forgot_icon_gradient_start">#9468DF</color>
+    <color name="forgot_icon_gradient_end">#DB3D88</color>
+    <color name="forgot_link">#EE696A</color>
+    <color name="forgot_link_strong">#E01C1D</color>
+    <color name="forgot_resend_time">#F28C42</color>
+    <color name="password_rule_met">#2ECC71</color>
+    <color name="password_rule_pending">#ABA8AC</color>
+    <!-- Dialog "Đổi mật khẩu thành công" (Figma 62:339) -->
+    <color name="dialog_success_fill">#3B3389</color>
+    <color name="dialog_success_stroke">#3730A3</color>
+
+    <!--
+        Màn hình chính > Hồ sơ / Chỉnh sửa hồ sơ / Cài đặt
+        (Figma 2098:2330, 245:1311, 242:978)
+    -->
+    <!-- #D9D9D9 @ 25% -->
+    <color name="profile_card_fill">#40D9D9D9</color>
+    <color name="profile_card_stroke">#E4E3E3</color>
+    <!-- #FFF9F9 @ 40% + viền #E5CEF9 @ 20% (pill "HỒ SƠ") -->
+    <color name="profile_glass_fill">#66FFF9F9</color>
+    <color name="profile_glass_stroke">#33E5CEF9</color>
+    <color name="avatar_ring">#C2842E</color>
+    <!-- #949090 @ 90% (badge camera trên avatar) -->
+    <color name="avatar_badge_bg">#E5949090</color>
+    <!-- Chip trình độ #FF5CAA @ 80%, chip ngôn ngữ #FF5CAA @ 50% -->
+    <color name="chip_level_bg">#CCFF5CAA</color>
+    <color name="chip_language_bg">#80FF5CAA</color>
+    <!-- Thanh điều hướng nổi: #FFFFFF @ 80% -->
+    <color name="bottom_nav_bg">#CCFFFFFF</color>
+    <color name="nav_item_selected">#FF5CAA</color>
+    <color name="nav_item_unselected">#000000</color>
+
+    <!-- Cài đặt: row #473E8A @ 50%, icon box #7066C6 @ 50% -->
+    <color name="settings_row_bg">#80473E8A</color>
+    <color name="settings_icon_box_bg">#806066C6</color>
+    <color name="logout_stroke">#F70A0A</color>
+    <color name="logout_text">#FF4D4F</color>
+
+    <!-- Chỉnh sửa hồ sơ: field email bị khoá -->
+    <!-- #4D42B4 @ 10% -->
+    <color name="edit_disabled_fill">#1A4D42B4</color>
+    <color name="edit_disabled_stroke">#504646</color>
+    <color name="edit_disabled_text">#80E0C7EB</color>
+    <color name="edit_language_hint">#A6A5A5</color>
+
+    <!--
+        Đổi mật khẩu / Trợ giúp và góp ý / Điều khoản / Dialog đăng xuất
+        (Figma 245:1238, 266:1388, 266:1774, 192:314)
+    -->
+    <color name="change_password_link">#FF4D4F</color>
+    <!-- Card FAQ: nền #322B6E, viền #C28FEF @ 60% -->
+    <color name="help_card_fill">#322B6E</color>
+    <color name="help_card_stroke">#99C28FEF</color>
+    <!-- #E0C7EB @ 70%: nội dung FAQ + phụ đề card góp ý -->
+    <color name="help_body_text">#B2E0C7EB</color>
+    <!-- Card điều khoản: viền #C28FEF @ 70% -->
+    <color name="terms_card_stroke">#B2C28FEF</color>
+    <!-- Dialog đăng xuất: nền #3B3389, viền #3730A3, nút Hủy viền #8520DD -->
+    <color name="dialog_warning_fill">#3B3389</color>
+    <color name="dialog_warning_stroke">#3730A3</color>
+    <color name="dialog_cancel_stroke">#8520DD</color>
+</resources>

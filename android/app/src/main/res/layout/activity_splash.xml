@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Splash screen — bám sát frame Figma "Splash Screen -1 " (420x912)
+    trong file "Mobile - Chat & Video Call (Copy)".
+
+    Mọi vị trí được ánh xạ từ toạ độ Figma sang ConstraintLayout:
+      - theo chiều ngang: dùng layout_constraintWidth_percent (tỉ lệ với 420px)
+      - theo chiều dọc  : dùng Guideline với layout_constraintGuide_percent (tỉ lệ với 912px)
+-->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".SplashActivity">
+
+    <!-- ================= Guidelines ánh xạ từ Figma ================= -->
+
+    <!-- 9:164 Ellipse 4 (quầng sáng): y = 263 -->
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guideGlowTop"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.2884" />
+
+    <!-- 9:117 Logo: y = 293 -->
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guideLogoTop"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.3213" />
+
+    <!--
+        9:163 "PairUp": text frame y = 482, cap-top thực tế ~ 498 (Poppins 40, line-height 1.5).
+        Với Inter (ascent 0.9688em, capHeight 0.7275em) và includeFontPadding=false,
+        đỉnh chữ nằm lệch +0.2413em (~8.7dp @36sp) so với đỉnh TextView.
+        Dịch guideline xuống 488 (0.5350) để cap-top khớp Figma.
+    -->
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guideWordmarkTop"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.5350" />
+
+    <!-- 9:179 Rectangle 20 (track): y = 799 -->
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guideTrackTop"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        app:layout_constraintGuide_percent="0.8761" />
+
+    <!-- mép trái nội dung: x = 16 -->
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guideContentStart"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.0381" />
+
+    <!-- mép phải nội dung: x = 406 -->
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guideContentEnd"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.9667" />
+
+    <!-- ================= Sao + chấm sáng trang trí ================= -->
+    <!-- Vector viewport = đúng 420x912 nên giữ nguyên vị trí tuyệt đối của Figma. -->
+    <ImageView
+        android:id="@+id/imgSplashSparkles"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/ic_splash_sparkles"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- ================= Quầng sáng hồng ================= -->
+    <!-- Figma: ellipse 280x280 #EDAACA, LAYER_BLUR 120 -->
+    <ImageView
+        android:id="@+id/imgSplashGlow"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/bg_splash_glow"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_percent="0.3070"
+        app:layout_constraintHorizontal_bias="0.45"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/guideGlowTop"
+        app:layout_constraintWidth_percent="0.6667" />
+
+    <!-- ================= Logo PairUp ================= -->
+    <!--
+        Figma 9:117: SVG viewport 258x167 đặt tại design (81, 293).
+        Container bên ngoài giữ đúng tỉ lệ 258:167 theo % (258/420 = 0.6143 ngang,
+        167/912 = 0.1831 dọc). ImageView bên trong fillCenter nên logo luôn giữ
+        nguyên aspect ratio của Figma, không bị méo theo tỉ lệ màn hình.
+    -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/logoContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_percent="0.1831"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/guideLogoTop"
+        app:layout_constraintWidth_percent="0.6143">
+
+        <ImageView
+            android:id="@+id/imgBrandMark"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_pairup_logo"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- ================= Wordmark "PairUp" ================= -->
+    <!--
+        Figma: Poppins Bold 40, "Pair" #FFFFFF + "Up" #FF5CAA, DROP_SHADOW #DB5798CC r16.
+        Bóng đổ được đặt trong SplashActivity vì android:shadowRadius chỉ nhận px.
+    -->
+    <TextView
+        android:id="@+id/tvBrand"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter_bold"
+        android:includeFontPadding="false"
+        android:text="@string/splash_wordmark"
+        android:textColor="@color/text_primary"
+        android:textSize="38sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/guideWordmarkTop" />
+
+    <!-- ================= Dòng trạng thái ================= -->
+    <!-- Figma: 9:183 — "Connecting to work..." Poppins Bold 13, #A1A1AA @50% -->
+    <TextView
+        android:id="@+id/tvLoadingStatus"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/splash_status_gap"
+        android:fontFamily="@font/inter_medium"
+        android:includeFontPadding="false"
+        android:text="@string/splash_loading"
+        android:textColor="@color/splash_status_text"
+        android:textSize="12sp"
+        app:layout_constraintBottom_toTopOf="@id/progressLoading"
+        app:layout_constraintEnd_toEndOf="@id/guideContentEnd"
+        app:layout_constraintStart_toStartOf="@id/guideContentStart"
+        tools:text="Connecting to work..." />
+
+    <!-- ================= Thanh tiến trình ================= -->
+    <!-- Figma: 9:179 track 390x10 r99 #5147A3 + 9:180 fill gradient #EC4899 -> #7C3AED -->
+    <ProgressBar
+        android:id="@+id/progressLoading"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/splash_progress_height"
+        android:indeterminate="false"
+        android:max="100"
+        android:minHeight="0dp"
+        android:progress="0"
+        android:progressBackgroundTint="@null"
+        android:progressDrawable="@drawable/progress_splash"
+        android:progressTint="@null"
+        app:layout_constraintEnd_toEndOf="@id/guideContentEnd"
+        app:layout_constraintStart_toStartOf="@id/guideContentStart"
+        app:layout_constraintTop_toTopOf="@id/guideTrackTop" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

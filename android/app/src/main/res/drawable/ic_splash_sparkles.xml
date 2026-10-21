@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Sao + chấm sáng trang trí của splash, lấy nguyên toạ độ từ frame Figma
+    "Splash Screen -1 " (420x912). Viewport = đúng khung artboard nên mọi
+    element giữ đúng vị trí tuyệt đối như Figma.
+
+    Node mapping:
+      9:167 Star 4   (342,297) 16x16  #FEF08A @50%
+      9:169 Star 6   (70,482)  16x16  #FEF08A @50%
+      9:170 Star 7   (205,271) 10x10  #FEF08A + shadow trắng r8
+      9:165 Star 3   (198,456) 10x10  #FEF08A + shadow trắng r8
+      9:174 Ellipse 9(215,268) 3x3    #CBB5F0 @50%
+      9:173 Ellipse 8(221,274) 5x5    #CBB5F0 @50%
+      9:171 Ellipse 6(208,463) 6x6    #CBB5F0 @50%
+      9:175 Ellipse 10(206,455) 3x3   #CBB5F0 @50%
+
+    DROP_SHADOW trắng r8 của Star 3 / Star 7 được mô phỏng bằng 2 lớp stroke
+    trắng (VectorDrawable không hỗ trợ shadow trên <group>).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="420dp"
+    android:height="912dp"
+    android:viewportWidth="420"
+    android:viewportHeight="912">
+
+    <!-- Quầng sáng trắng: lớp ngoài -->
+    <path
+        android:pathData="M210 271L211.0607 274.9393L215 276L211.0607 277.0607L210 281L208.9393 277.0607L205 276L208.9393 274.9393L210 271Z"
+        android:strokeAlpha="0.12"
+        android:strokeColor="@color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+
+    <path
+        android:pathData="M203 456L204.0607 459.9393L208 461L204.0607 462.0607L203 466L201.9393 462.0607L198 461L201.9393 459.9393L203 456Z"
+        android:strokeAlpha="0.12"
+        android:strokeColor="@color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+
+    <!-- Quầng sáng trắng: lớp trong -->
+    <path
+        android:pathData="M210 271L211.0607 274.9393L215 276L211.0607 277.0607L210 281L208.9393 277.0607L205 276L208.9393 274.9393L210 271Z"
+        android:strokeAlpha="0.30"
+        android:strokeColor="@color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.5" />
+
+    <path
+        android:pathData="M203 456L204.0607 459.9393L208 461L204.0607 462.0607L203 466L201.9393 462.0607L198 461L201.9393 459.9393L203 456Z"
+        android:strokeAlpha="0.30"
+        android:strokeColor="@color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.5" />
+
+    <!-- Star 3 + Star 7: #FEF08A -->
+    <path
+        android:fillColor="@color/sparkle_yellow"
+        android:pathData="M210 271L211.0607 274.9393L215 276L211.0607 277.0607L210 281L208.9393 277.0607L205 276L208.9393 274.9393L210 271Z" />
+
+    <path
+        android:fillColor="@color/sparkle_yellow"
+        android:pathData="M203 456L204.0607 459.9393L208 461L204.0607 462.0607L203 466L201.9393 462.0607L198 461L201.9393 459.9393L203 456Z" />
+
+    <!-- Star 4 (xoay -180 độ) + Star 6: #FEF08A @50% -->
+    <path
+        android:fillColor="@color/sparkle_yellow_50"
+        android:pathData="M350 313L348.30294 306.69706L342 305L348.30294 303.30294L350 297L351.69706 303.30294L358 305L351.69706 306.69706L350 313Z" />
+
+    <path
+        android:fillColor="@color/sparkle_yellow_50"
+        android:pathData="M78 482L79.69706 488.30294L86 490L79.69706 491.69706L78 498L76.30294 491.69706L70 490L76.30294 488.30294L78 482Z" />
+
+    <!-- Các chấm sáng lilac #CBB5F0 @50% -->
+    <path
+        android:fillColor="@color/sparkle_lilac_50"
+        android:pathData="M216.5 268C217.3284 268 218 268.8284 218 269.5C218 270.1716 217.3284 271 216.5 271C215.6716 271 215 270.1716 215 269.5C215 268.8284 215.6716 268 216.5 268Z" />
+
+    <path
+        android:fillColor="@color/sparkle_lilac_50"
+        android:pathData="M223.5 274C224.8809 274 226 274.8809 226 276.5C226 278.1191 224.8809 279 223.5 279C222.1191 279 221 278.1191 221 276.5C221 274.8809 222.1191 274 223.5 274Z" />
+
+    <path
+        android:fillColor="@color/sparkle_lilac_50"
+        android:pathData="M211 463C212.6569 463 214 464.6569 214 466C214 467.3431 212.6569 469 211 469C209.3431 469 208 467.3431 208 466C208 464.6569 209.3431 463 211 463Z" />
+
+    <path
+        android:fillColor="@color/sparkle_lilac_50"
+        android:pathData="M207.5 455C208.3284 455 209 455.8284 209 456.5C209 457.1716 208.3284 458 207.5 458C206.6716 458 206 457.1716 206 456.5C206 455.8284 206.6716 455 207.5 455Z" />
+
+</vector>

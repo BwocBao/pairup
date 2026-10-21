@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một card FAQ của màn Trợ giúp - Figma 266:1496 (Component "Frame 77").
+    Mặc định ở trạng thái Collapsed: nội dung ẩn, mũi tên chĩa lên (variant Collapsed
+    xoay ">" -90°); khi mở, mũi tên xoay 180° để chĩa xuống (variant Expanded).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_help_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvFaqTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/inter_medium"
+            android:textColor="@color/white"
+            android:textSize="17sp" />
+
+        <!-- Đảo chiều so với drawable gốc: trạng thái đóng thì mũi tên chĩa lên -->
+        <ImageView
+            android:id="@+id/ivFaqChevron"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="10dp"
+            android:contentDescription="@null"
+            android:rotation="180"
+            android:src="@drawable/ic_chevron_arrow" />
+    </LinearLayout>
+
+    <!-- Mặc định đóng; HelpFragment đổi sang VISIBLE khi người dùng mở card -->
+    <TextView
+        android:id="@+id/tvFaqBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:fontFamily="@font/inter_regular"
+        android:lineSpacingExtra="3dp"
+        android:textColor="@color/help_body_text"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</LinearLayout>

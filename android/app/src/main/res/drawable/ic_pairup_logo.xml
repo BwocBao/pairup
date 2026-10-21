@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Logo PairUp — dựng lại từ Figma node 9:117
+    (file "Mobile - Chat & Video Call (Copy)" > frame "Splash Screen -1 ")
+
+    Viewport 258x167 = khung SVG export trực tiếp từ Figma.
+    Hệ toạ độ: design_x = svg_x + 81, design_y = svg_y + 293
+    (group "Logo" trong Figma nằm tại x=85, y=297)
+
+    VectorDrawable không hỗ trợ DROP_SHADOW trên <group> (AOSP chỉ hỗ trợ
+    name / rotation / pivot / scale / translate), nên quầng sáng của group "Logo"
+    (DROP_SHADOW #DB5798CC, offset 0/0, radius 4) được mô phỏng bằng 2 lớp
+    stroke nhiều lớp vẽ trước silhouette: lớp ngoài rộng + nhạt, lớp trong
+    hẹp + đậm -> cho ra viền mềm tương đương blur 4px của Figma.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="258dp"
+    android:height="167dp"
+    android:viewportWidth="258"
+    android:viewportHeight="167">
+
+    <!-- Quầng sáng: lớp ngoài -->
+    <path
+        android:pathData="M78.5615 4C119.741 4 153.123 35.1101 153.123 73.4863C153.123 111.863 119.741 142.973 78.5615 142.973C70.7981 142.973 63.3121 141.866 56.2744 139.814L23.1182 157.654V119.945C11.2337 107.636 4 91.3488 4 73.4863C4.00004 35.1101 37.3823 4.0001 78.5615 4Z"
+        android:strokeAlpha="0.10"
+        android:strokeColor="@color/logo_shadow"
+        android:strokeLineJoin="round"
+        android:strokeWidth="8" />
+
+    <path
+        android:pathData="M178.456 4C137.276 4 103.94 35.1101 103.94 73.4863C103.94 111.863 137.276 142.973 178.456 142.973C183.752 142.973 188.918 142.457 193.902 141.479L233.899 163V119.945C245.783 107.636 253.017 91.3488 253.017 73.4863C253.017 35.1101 219.635 4.0001 178.456 4Z"
+        android:strokeAlpha="0.10"
+        android:strokeColor="@color/logo_shadow"
+        android:strokeLineJoin="round"
+        android:strokeWidth="8" />
+
+    <path
+        android:pathData="M126.596 21.817C141.711 34.5338 151.211 52.9371 151.211 73.4088C151.211 93.8803 141.711 112.283 126.596 125C111.482 112.283 101.982 93.88 101.982 73.4088C101.982 52.9375 111.481 34.5338 126.596 21.817Z"
+        android:strokeAlpha="0.10"
+        android:strokeColor="@color/logo_shadow"
+        android:strokeLineJoin="round"
+        android:strokeWidth="8" />
+
+    <!-- Quầng sáng: lớp trong -->
+    <path
+        android:pathData="M78.5615 4C119.741 4 153.123 35.1101 153.123 73.4863C153.123 111.863 119.741 142.973 78.5615 142.973C70.7981 142.973 63.3121 141.866 56.2744 139.814L23.1182 157.654V119.945C11.2337 107.636 4 91.3488 4 73.4863C4.00004 35.1101 37.3823 4.0001 78.5615 4Z"
+        android:strokeAlpha="0.22"
+        android:strokeColor="@color/logo_shadow"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3" />
+
+    <path
+        android:pathData="M178.456 4C137.276 4 103.94 35.1101 103.94 73.4863C103.94 111.863 137.276 142.973 178.456 142.973C183.752 142.973 188.918 142.457 193.902 141.479L233.899 163V119.945C245.783 107.636 253.017 91.3488 253.017 73.4863C253.017 35.1101 219.635 4.0001 178.456 4Z"
+        android:strokeAlpha="0.22"
+        android:strokeColor="@color/logo_shadow"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3" />
+
+    <path
+        android:pathData="M126.596 21.817C141.711 34.5338 151.211 52.9371 151.211 73.4088C151.211 93.8803 141.711 112.283 126.596 125C111.482 112.283 101.982 93.88 101.982 73.4088C101.982 52.9375 111.481 34.5338 126.596 21.817Z"
+        android:strokeAlpha="0.22"
+        android:strokeColor="@color/logo_shadow"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3" />
+
+    <!-- Silhouette logo -->
+    <!-- Blob trái #8B52EB -->
+    <path
+        android:fillColor="@color/accent_purple"
+        android:pathData="M78.5615 4C119.741 4 153.123 35.1101 153.123 73.4863C153.123 111.863 119.741 142.973 78.5615 142.973C70.7981 142.973 63.3121 141.866 56.2744 139.814L23.1182 157.654V119.945C11.2337 107.636 4 91.3488 4 73.4863C4.00004 35.1101 37.3823 4.0001 78.5615 4Z" />
+
+    <!-- Blob phải #FF5CAA (Figma có 3 union trùng nhau → gộp còn 1) -->
+    <path
+        android:fillColor="@color/accent_pink"
+        android:pathData="M178.456 4C137.276 4 103.94 35.1101 103.94 73.4863C103.94 111.863 137.276 142.973 178.456 142.973C183.752 142.973 188.918 142.457 193.902 141.479L233.899 163V119.945C245.783 107.636 253.017 91.3488 253.017 73.4863C253.017 35.1101 219.635 4.0001 178.456 4Z" />
+
+    <!-- Ống kính #F28C42 (Figma có 2 intersect trùng nhau → gộp còn 1) -->
+    <path
+        android:fillColor="@color/logo_orange"
+        android:pathData="M126.596 21.817C141.711 34.5338 151.211 52.9371 151.211 73.4088C151.211 93.8803 141.711 112.283 126.596 125C111.482 112.283 101.982 93.88 101.982 73.4088C101.982 52.9375 111.481 34.5338 126.596 21.817Z" />
+
+    <!--
+        Ngôi sao trắng: Figma dùng LAYER_BLUR 12 (không thể hiện trực tiếp
+        trong VectorDrawable) → xếp 3 lớp cùng shape, alpha giảm dần và scale
+        tăng dần để tạo cảm giác viền mềm như Figma.
+    -->
+    <group
+        android:pivotX="124.9235"
+        android:pivotY="70.5912"
+        android:scaleX="1.55"
+        android:scaleY="1.55">
+        <path
+            android:fillColor="#1FFFFFFF"
+            android:pathData="M124.924 43.6429L132.102 63.7313L153.123 70.5912L132.102 77.4511L124.924 97.5395L117.745 77.4511L96.7241 70.5912L117.745 63.7313L124.924 43.6429Z" />
+    </group>
+
+    <group
+        android:pivotX="124.9235"
+        android:pivotY="70.5912"
+        android:scaleX="1.28"
+        android:scaleY="1.28">
+        <path
+            android:fillColor="#4DFFFFFF"
+            android:pathData="M124.924 43.6429L132.102 63.7313L153.123 70.5912L132.102 77.4511L124.924 97.5395L117.745 77.4511L96.7241 70.5912L117.745 63.7313L124.924 43.6429Z" />
+    </group>
+
+    <path
+        android:fillColor="@color/white"
+        android:pathData="M124.924 43.6429L132.102 63.7313L153.123 70.5912L132.102 77.4511L124.924 97.5395L117.745 77.4511L96.7241 70.5912L117.745 63.7313L124.924 43.6429Z" />
+
+</vector>

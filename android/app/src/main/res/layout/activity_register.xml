@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    RegisterActivity: khung chung của luồng đăng ký 3 bước.
+    Gồm nút Back, thanh tiến trình 3 đoạn và vùng chứa fragment (mỗi bước là 1 fragment).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootRegister"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    android:orientation="vertical"
+    tools:context=".RegisterActivity">
+
+    <!-- Header cố định: nút Back + thanh tiến trình -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp">
+
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/register_nav_back"
+            android:focusable="true"
+            android:padding="8dp"
+            android:src="@drawable/ic_back"
+            app:tint="@color/white" />
+
+        <!-- Thanh tiến trình 3 đoạn: đoạn thứ i sáng khi đang ở bước >= i -->
+        <LinearLayout
+            android:id="@+id/layoutStepIndicator"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/stepIndicator1"
+                android:layout_width="0dp"
+                android:layout_height="10dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_step_active" />
+
+            <View
+                android:id="@+id/stepIndicator2"
+                android:layout_width="0dp"
+                android:layout_height="10dp"
+                android:layout_marginHorizontal="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_step_inactive" />
+
+            <View
+                android:id="@+id/stepIndicator3"
+                android:layout_width="0dp"
+                android:layout_height="10dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_step_inactive" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Vùng chứa fragment của từng bước -->
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/fragmentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+</LinearLayout>

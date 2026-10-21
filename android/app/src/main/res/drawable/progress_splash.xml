@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Thanh tiến trình của splash.
+    Figma 9:179 (track)   = 390x10, cornerRadius 99, #5147A3
+    Figma 9:180 (fill)    = gradient ngang #EC4899 -> #7C3AED
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <corners android:radius="99dp" />
+            <solid android:color="@color/progress_track" />
+        </shape>
+    </item>
+
+    <item android:id="@android:id/progress">
+        <clip
+            android:clipOrientation="horizontal"
+            android:drawable="@drawable/progress_splash_fill"
+            android:gravity="left" />
+    </item>
+
+</layer-list>

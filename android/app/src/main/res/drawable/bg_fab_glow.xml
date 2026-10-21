@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quầng cam quanh nút "+" (DROP_SHADOW #F28C42, y=15, blur=20 ở Figma) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:centerX="0.5"
+        android:centerY="0.5"
+        android:gradientRadius="40dp"
+        android:startColor="#80F28C42"
+        android:centerColor="#40F28C42"
+        android:endColor="#00F28C42" />
+</shape>

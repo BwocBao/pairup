@@ -1,0 +1,202 @@
+<resources>
+    <string name="app_name">PairUp</string>
+    <string name="splash_loading">Connecting to work...</string>
+    <string name="splash_ready">Ready!</string>
+    <string name="brand_name">PairUp</string>
+    <!-- Wordmark 2 màu: "Pair" trắng + "Up" hồng #FF5CAA (Figma node 9:163) -->
+    <string name="splash_wordmark">Pair<font color="#FF5CAA">Up</font></string>
+
+    <!-- Login Screen -->
+    <string name="login_welcome_title">Chào mừng bạn đến với</string>
+    <string name="login_welcome_subtitle">Gặp người lạ, kết bạn mới</string>
+    <string name="login_username_label">Tên đăng nhập</string>
+    <string name="login_username_placeholder">Nhập email hoặc số điện thoại</string>
+    <string name="login_password_label">Mật khẩu</string>
+    <string name="login_password_placeholder">Nhập mật khẩu</string>
+    <string name="login_forgot_password">Quên mật khẩu?</string>
+    <string name="login_button">Đăng nhập</string>
+    <string name="login_no_account">Chưa có tài khoản?</string>
+    <string name="login_register_button">Tạo tài khoản mới</string>
+
+    <!-- Register Step 1 Screen -->
+    <string name="register_title">Tạo tài khoản</string>
+    <string name="register_nav_back">Quay lại</string>
+    <string name="register_username_label">TÊN NGƯỜI DÙNG</string>
+    <string name="register_username_hint">Username</string>
+    <string name="register_email_label">EMAIL</string>
+    <string name="register_email_hint">Email Address</string>
+    <string name="register_language_label">NGÔN NGỮ MẸ ĐẺ</string>
+    <string name="register_language_hint">Language</string>
+    <string name="register_password_label">MẬT KHẨU</string>
+    <string name="register_password_hint">Password</string>
+    <string name="register_confirm_password_label">NHẬP LẠI MẬT KHẨU</string>
+    <string name="register_confirm_password_hint">Password</string>
+    <string name="register_terms_agree">Tôi đồng ý với Điều khoản và sử dụng</string>
+    <string name="register_btn_next">Tiếp tục</string>
+    <string name="register_already_have_account">Đã có tài khoản? </string>
+    <string name="register_login_link">Đăng nhập</string>
+
+    <!-- Register Step 2 Screen: Trình độ tiếng Anh (Figma 211:1428) -->
+    <string name="register_step2_title">Trình độ nói tiếng anh của bạn?</string>
+    <string name="register_step2_subtitle">Dùng để ghép bạn luyện cùng trình độ</string>
+    <string name="register_level_a">A1 - A2</string>
+    <string name="register_level_a_desc">Mới bắt đầu, câu ngắn đơn giản</string>
+    <string name="register_level_b">B1 - B2</string>
+    <string name="register_level_b_desc">Nói được vài chủ đề quen thuộc</string>
+    <string name="register_level_c">C1 - C2</string>
+    <string name="register_level_c_desc">Nói trôi chảy, diễn đạt phức tạp</string>
+    <string name="register_step2_required">Vui lòng chọn trình độ tiếng Anh của bạn</string>
+
+    <!-- Register Step 3 Screen: Mục tiêu (Figma 227:492) -->
+    <string name="register_step3_title">Mục tiêu của bạn?</string>
+    <string name="register_step3_subtitle">Chọn một hoặc nhiều mục</string>
+    <string name="register_goal_daily">Giao tiếp hằng ngày</string>
+    <string name="register_goal_travel">Du lịch</string>
+    <string name="register_goal_work">Công việc</string>
+    <string name="register_goal_exam">Thi IELTS/ TOEIC</string>
+    <string name="register_goal_entertainment">Giải trí</string>
+    <string name="register_daily_practice_label">MỖI NGÀY LUYỆN</string>
+    <string name="register_reminder_title">Nhắc luyện mỗi ngày</string>
+    <string name="register_reminder_time">Lúc 20:00</string>
+    <string name="register_step3_required">Vui lòng chọn ít nhất một mục tiêu</string>
+    <string name="register_btn_finish">Hoàn tất</string>
+
+    <!-- Register Step 4: màn hình hoàn tất (Figma 230:426) -->
+    <string name="register_complete_title">Lộ trình học của bạn đã sẵn sàng!</string>
+    <string name="register_complete_subtitle">Được cá nhân hóa theo mục tiêu, trình độ của bạn.</string>
+    <string name="register_complete_label_name">Tên</string>
+    <string name="register_complete_label_level">Trình độ</string>
+    <string name="register_complete_label_goals">Mục tiêu</string>
+    <string name="register_complete_label_duration">Luyện mỗi ngày</string>
+    <string name="register_complete_duration_value">%1$d’</string>
+    <string name="register_complete_cta">Xác nhận và bắt đầu</string>
+    <string name="register_complete_empty">—</string>
+
+    <!-- Quên mật khẩu: nhập email (Figma 46:126) -->
+    <string name="forgot_title">Quên mật khẩu?</string>
+    <string name="forgot_subtitle">Nhập email đã đăng ký. PairUp sẽ gửi mã xác nhận 6 số để bạn đặt lại mật khẩu</string>
+    <string name="forgot_email_hint">Email address</string>
+    <string name="forgot_email_required">Vui lòng nhập email</string>
+    <string name="forgot_email_invalid">Email không hợp lệ</string>
+    <string name="forgot_send_code">Gửi mã xác nhận</string>
+    <string name="forgot_back_to_login">Quay lại đăng nhập</string>
+
+    <!-- Quên mật khẩu: nhập mã xác nhận (Figma 62:211) -->
+    <string name="forgot_code_title">Kiểm tra email</string>
+    <string name="forgot_code_subtitle">Mã 6 số đã được gửi tới %1$s</string>
+    <string name="forgot_code_confirm">Xác nhận</string>
+    <string name="forgot_code_resend_in">Gửi lại mã sau: %1$s</string>
+    <string name="forgot_code_resend">Gửi lại mã</string>
+    <string name="forgot_code_resent">Đã gửi lại mã xác nhận</string>
+    <string name="forgot_code_incomplete">Vui lòng nhập đủ 6 số xác nhận</string>
+    <string name="forgot_wrong_email">Sai email?</string>
+    <string name="forgot_enter_again">Nhập lại</string>
+    <string name="forgot_code_box">Số thứ %1$d</string>
+
+    <!-- Quên mật khẩu: đặt mật khẩu mới (Figma 62:251) -->
+    <string name="forgot_reset_title">Đặt mật khẩu mới</string>
+    <string name="forgot_reset_subtitle">Mật khẩu mới phải khác mật khẩu cũ</string>
+    <string name="forgot_new_password_label">Mật khẩu mới</string>
+    <string name="forgot_confirm_password_label">Nhập lại mật khẩu mới</string>
+    <string name="forgot_password_hint">Password</string>
+    <string name="forgot_rule_length">Tối thiểu 8 kí tự</string>
+    <string name="forgot_rule_case">Có chữ hoa và chữ thường</string>
+    <string name="forgot_rule_digit">Có ít nhất 1 chữ số</string>
+    <string name="forgot_reset_button">Đặt lại mật khẩu</string>
+    <string name="forgot_password_required">Vui lòng nhập mật khẩu mới</string>
+    <string name="forgot_password_weak">Mật khẩu chưa đáp ứng đủ yêu cầu</string>
+    <string name="forgot_password_mismatch">Mật khẩu nhập lại không khớp</string>
+    <string name="forgot_toggle_password">Hiện/ẩn mật khẩu</string>
+    <string name="forgot_nav_back">Quay lại</string>
+
+    <!-- Dialog xác nhận đổi mật khẩu thành công (Figma 62:339) -->
+    <string name="forgot_success_title">Đổi mật khẩu thành công</string>
+    <string name="forgot_success_message">Bạn có thể đăng nhập bằng mật khẩu mới</string>
+    <string name="forgot_success_ok">OK</string>
+
+    <!-- Màn hình chính: thanh điều hướng dưới (chỉ hiện icon) -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_messages">Tin nhắn</string>
+    <string name="nav_notifications">Thông báo</string>
+    <string name="nav_profile">Hồ sơ</string>
+    <string name="main_coming_soon">Sắp ra mắt</string>
+    <string name="main_create">Tạo mới</string>
+
+    <!-- Hồ sơ cá nhân (Figma 2098:2330) -->
+    <string name="profile_title">HỒ SƠ</string>
+    <string name="profile_open_settings">Cài đặt</string>
+    <string name="profile_edit">Chỉnh sửa hồ sơ</string>
+    <string name="profile_change_avatar">Đổi ảnh đại diện</string>
+    <string name="profile_name">NHÓM 5</string>
+    <string name="profile_email">nhom5@gmail.com</string>
+    <string name="profile_level">Trình độ B1</string>
+    <string name="profile_language">VN  Tiếng Việt</string>
+
+    <!-- Chỉnh sửa hồ sơ (Figma 245:1311) -->
+    <string name="edit_profile_title">Chỉnh sửa hồ sơ</string>
+    <string name="edit_profile_avatar_hint">Chạm vào ảnh để thay đổi</string>
+    <string name="edit_profile_name_label">TÊN HIỂN THỊ</string>
+    <string name="edit_profile_language_label">NGÔN NGỮ MẸ ĐẺ</string>
+    <string name="edit_profile_email_label">EMAIL (KHÔNG THỂ ĐỔI)</string>
+    <string name="edit_profile_language_hint">Language</string>
+    <string name="edit_profile_save">Lưu thay đổi</string>
+    <string name="edit_profile_saved">Đã lưu thay đổi</string>
+    <string name="edit_profile_name_required">Vui lòng nhập tên hiển thị</string>
+
+    <!-- Cài đặt (Figma 242:978) -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_section_account">TÀI KHOẢN</string>
+    <string name="settings_section_practice">LUYỆN TẬP</string>
+    <string name="settings_section_other">KHÁC</string>
+    <string name="settings_change_password">Đổi mật khẩu</string>
+    <string name="settings_devices">Thiết bị đăng nhập</string>
+    <string name="settings_ai_voice">Giọng gia sư AI</string>
+    <string name="settings_reminder">Nhắc nhở luyện tập</string>
+    <string name="settings_privacy">Quyền riêng tư</string>
+    <string name="settings_help">Trợ giúp và góp ý</string>
+    <string name="settings_terms">Điều khoản sử dụng</string>
+    <string name="settings_logout">Đăng xuất</string>
+
+    <!-- Dialog xác nhận đăng xuất (Figma 192:314) -->
+    <string name="logout_dialog_title">Bạn muốn đăng xuất?</string>
+    <string name="logout_dialog_message">Thiết bị này sẽ bị đăng xuất và cần đăng nhập lại để dùng PairUp</string>
+    <string name="logout_dialog_cancel">Hủy</string>
+    <string name="logout_dialog_confirm">Đăng xuất</string>
+
+    <!-- Đổi mật khẩu trong Cài đặt (Figma 245:1238) -->
+    <string name="change_password_title">Đổi mật khẩu</string>
+    <string name="change_password_current_label">MẬT KHẨU HIỆN TẠI</string>
+    <string name="change_password_new_label">MẬT KHẨU MỚI</string>
+    <string name="change_password_confirm_label">NHẬP LẠI MẬT KHẨU MỚI</string>
+    <string name="change_password_forgot">Quên mật khẩu ?</string>
+    <string name="change_password_submit">Cập nhật mật khẩu</string>
+    <string name="change_password_current_required">Vui lòng nhập mật khẩu hiện tại</string>
+    <string name="change_password_new_required">Vui lòng nhập mật khẩu mới</string>
+    <string name="change_password_weak">Mật khẩu mới chưa đáp ứng đủ yêu cầu</string>
+    <string name="change_password_mismatch">Mật khẩu nhập lại không khớp</string>
+
+    <!-- Trợ giúp và góp ý (Figma 266:1388) -->
+    <string name="help_title">Trợ giúp</string>
+    <string name="help_faq_section">CÂU HỎI THƯỜNG GẶP</string>
+    <string name="help_faq_streak_title">Làm sao để giữ chuỗi ngày?</string>
+    <string name="help_faq_streak_body">Chỉ cần luyện đủ số phút mục tiêu mỗi ngày (trước 24:00). Bạn có thể đổi mục tiêu ở Hồ sơ</string>
+    <string name="help_faq_match_title">Vì sao chưa ghép được người?</string>
+    <string name="help_faq_match_body">Việc ghép cặp có thể mất vài giây. Bạn thử mở rộng độ lệch trình độ hoặc bớt chủ đề để ghép nhanh hơn</string>
+    <string name="help_faq_quota_title">Gia sư AI hết lượt trong ngày?</string>
+    <string name="help_faq_quota_body">Mỗi ngày bạn có số lượt luyện với gia sư AI nhất định, được cấp lại vào 00:00. Hết lượt, bạn vẫn có thể luyện với người</string>
+    <string name="help_faq_record_title">Cuộc gọi có được ghi âm không?</string>
+    <string name="help_faq_record_body">Không. Cuộc gọi với người không được ghi âm, chỉ lưu thời lượng, chủ đề và đánh giá.</string>
+    <string name="help_support_section">CẦN THÊM HỖ TRỢ?</string>
+    <string name="help_feedback_title">Gửi góp ý</string>
+    <string name="help_feedback_subtitle">Hoặc báo lỗi cho nhóm phát triển</string>
+
+    <!-- Điều khoản sử dụng (Figma 266:1774) -->
+    <string name="terms_title">Điều khoản</string>
+    <string name="terms_updated">Cập nhật lần cuối: 01/10/2026</string>
+    <string name="terms_community_title">Quy tắc cộng đồng</string>
+    <string name="terms_community_body">Tôn trọng người luyện cùng, không dùng lời lẽ thô tục, quấy rối</string>
+    <string name="terms_data_title">Nội dung và dữ liệu</string>
+    <string name="terms_data_body">Buổi gọi luyện nói không được ghi âm. Hội thoại với gia sư AI được lưu để bạn xem lại</string>
+    <string name="terms_lock_title">Khóa tài khoản</string>
+    <string name="terms_lock_body">Vi phạm nhiều lần có thể bị khóa tạm thời hoặc vĩnh viễn</string>
+</resources>

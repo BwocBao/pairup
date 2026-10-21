@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Vùng "đã chạy" của thanh tiến trình.
+    Figma 9:180: gradient tuyến tính #EC4899 -> #7C3AED theo chiều ngang
+    (gradientTransform = identity, cssAngle 90).
+    android:angle="0" = trái -> phải.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+    <corners android:radius="99dp" />
+
+    <gradient
+        android:angle="0"
+        android:endColor="@color/splash_progress_end"
+        android:startColor="@color/splash_progress_start"
+        android:type="linear" />
+
+</shape>

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Sparkles trang trí xung quanh -->
+    <path
+        android:fillColor="#FEF08A"
+        android:pathData="M82,28L82.6,30.4L85,31L82.6,31.6L82,34L81.4,31.6L79,31L81.4,30.4Z" />
+    <path
+        android:fillColor="#FEF08A"
+        android:pathData="M26,76L26.6,78.4L29,79L26.6,79.6L26,82L25.4,79.6L23,79L25.4,78.4Z" />
+    <path
+        android:fillColor="#80FEF08A"
+        android:pathData="M25,28L25.4,29.6L27,30L25.4,30.4L25,32L24.6,30.4L23,30L24.6,29.6Z" />
+    <path
+        android:fillColor="#80FEF08A"
+        android:pathData="M83,78L83.4,79.6L85,80L83.4,80.4L83,82L82.6,80.4L81,80L82.6,79.6Z" />
+    <path
+        android:fillColor="#80CBB5F0"
+        android:pathData="M84,38A1.5,1.5 0 1,1 81,38A1.5,1.5 0 1,1 84,38Z" />
+    <path
+        android:fillColor="#80CBB5F0"
+        android:pathData="M27,70A1.5,1.5 0 1,1 24,70A1.5,1.5 0 1,1 27,70Z" />
+
+    <!-- Group Logo PairUp căn giữa (Pivot 129,83.5 -> Scale 0.28, Translate -75, -29.5) -->
+    <group
+        android:pivotX="129"
+        android:pivotY="83.5"
+        android:scaleX="0.28"
+        android:scaleY="0.28"
+        android:translateX="-75"
+        android:translateY="-29.5">
+
+        <!-- Quầng sáng viền Logo -->
+        <path
+            android:pathData="M78.5615 4C119.741 4 153.123 35.1101 153.123 73.4863C153.123 111.863 119.741 142.973 78.5615 142.973C70.7981 142.973 63.3121 141.866 56.2744 139.814L23.1182 157.654V119.945C11.2337 107.636 4 91.3488 4 73.4863C4.00004 35.1101 37.3823 4.0001 78.5615 4Z"
+            android:strokeAlpha="0.15"
+            android:strokeColor="#DB5798CC"
+            android:strokeLineJoin="round"
+            android:strokeWidth="8" />
+
+        <path
+            android:pathData="M178.456 4C137.276 4 103.94 35.1101 103.94 73.4863C103.94 111.863 137.276 142.973 178.456 142.973C183.752 142.973 188.918 142.457 193.902 141.479L233.899 163V119.945C245.783 107.636 253.017 91.3488 253.017 73.4863C253.017 35.1101 219.635 4.0001 178.456 4Z"
+            android:strokeAlpha="0.15"
+            android:strokeColor="#DB5798CC"
+            android:strokeLineJoin="round"
+            android:strokeWidth="8" />
+
+        <path
+            android:pathData="M126.596 21.817C141.711 34.5338 151.211 52.9371 151.211 73.4088C151.211 93.8803 141.711 112.283 126.596 125C111.482 112.283 101.982 93.88 101.982 73.4088C101.982 52.9375 111.481 34.5338 126.596 21.817Z"
+            android:strokeAlpha="0.15"
+            android:strokeColor="#DB5798CC"
+            android:strokeLineJoin="round"
+            android:strokeWidth="8" />
+
+        <!-- Silhouette Logo -->
+        <path
+            android:fillColor="#8B52EB"
+            android:pathData="M78.5615 4C119.741 4 153.123 35.1101 153.123 73.4863C153.123 111.863 119.741 142.973 78.5615 142.973C70.7981 142.973 63.3121 141.866 56.2744 139.814L23.1182 157.654V119.945C11.2337 107.636 4 91.3488 4 73.4863C4.00004 35.1101 37.3823 4.0001 78.5615 4Z" />
+
+        <path
+            android:fillColor="#FF5CAA"
+            android:pathData="M178.456 4C137.276 4 103.94 35.1101 103.94 73.4863C103.94 111.863 137.276 142.973 178.456 142.973C183.752 142.973 188.918 142.457 193.902 141.479L233.899 163V119.945C245.783 107.636 253.017 91.3488 253.017 73.4863C253.017 35.1101 219.635 4.0001 178.456 4Z" />
+
+        <path
+            android:fillColor="#F28C42"
+            android:pathData="M126.596 21.817C141.711 34.5338 151.211 52.9371 151.211 73.4088C151.211 93.8803 141.711 112.283 126.596 125C111.482 112.283 101.982 93.88 101.982 73.4088C101.982 52.9375 111.481 34.5338 126.596 21.817Z" />
+
+        <!-- Ngôi sao phát sáng trung tâm -->
+        <group
+            android:pivotX="124.9235"
+            android:pivotY="70.5912"
+            android:scaleX="1.55"
+            android:scaleY="1.55">
+            <path
+                android:fillColor="#1FFFFFFF"
+                android:pathData="M124.924 43.6429L132.102 63.7313L153.123 70.5912L132.102 77.4511L124.924 97.5395L117.745 77.4511L96.7241 70.5912L117.745 63.7313L124.924 43.6429Z" />
+        </group>
+
+        <group
+            android:pivotX="124.9235"
+            android:pivotY="70.5912"
+            android:scaleX="1.28"
+            android:scaleY="1.28">
+            <path
+                android:fillColor="#4DFFFFFF"
+                android:pathData="M124.924 43.6429L132.102 63.7313L153.123 70.5912L132.102 77.4511L124.924 97.5395L117.745 77.4511L96.7241 70.5912L117.745 63.7313L124.924 43.6429Z" />
+        </group>
+
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M124.924 43.6429L132.102 63.7313L153.123 70.5912L132.102 77.4511L124.924 97.5395L117.745 77.4511L96.7241 70.5912L117.745 63.7313L124.924 43.6429Z" />
+    </group>
+
+</vector>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.PairUp" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Customize your light theme here. -->
+        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+    </style>
+
+    <style name="Theme.PairUp" parent="Base.Theme.PairUp" />
+
+    <!--
+        Theme riêng cho splash: nền navy full-bleed, system bar trong suốt và
+        icon sáng (nền tối). windowBackground = màu nền để không bị nháy trắng
+        lúc app khởi động.
+    -->
+    <style name="Theme.PairUp.Splash" parent="Theme.PairUp" tools:targetApi="27">
+        <item name="android:windowBackground">@color/bg_navy</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

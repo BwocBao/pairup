@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bước 2: chọn trình độ nói tiếng Anh (Figma 211:1428) -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="32dp">
+
+        <TextView
+            android:id="@+id/tvStep2Title"
+            style="@style/PairUpScreenTitle"
+            android:text="@string/register_step2_title" />
+
+        <TextView
+            style="@style/PairUpScreenSubtitle"
+            android:text="@string/register_step2_subtitle" />
+
+        <!-- Trình độ A1 - A2 -->
+        <LinearLayout
+            android:id="@+id/cardLevelA"
+            style="@style/PairUpSelectCard"
+            android:layout_marginTop="22dp">
+
+            <TextView
+                style="@style/PairUpIconBox"
+                android:text="🌱" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PairUpSelectCardTitle"
+                    android:text="@string/register_level_a" />
+
+                <TextView
+                    style="@style/PairUpSelectCardDesc"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/register_level_a_desc" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Trình độ B1 - B2 -->
+        <LinearLayout
+            android:id="@+id/cardLevelB"
+            style="@style/PairUpSelectCard"
+            android:layout_marginTop="22dp">
+
+            <TextView
+                style="@style/PairUpIconBox"
+                android:text="🌿" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PairUpSelectCardTitle"
+                    android:text="@string/register_level_b" />
+
+                <TextView
+                    style="@style/PairUpSelectCardDesc"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/register_level_b_desc" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Trình độ C1 - C2 -->
+        <LinearLayout
+            android:id="@+id/cardLevelC"
+            style="@style/PairUpSelectCard"
+            android:layout_marginTop="22dp">
+
+            <TextView
+                style="@style/PairUpIconBox"
+                android:text="🌳" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PairUpSelectCardTitle"
+                    android:text="@string/register_level_c" />
+
+                <TextView
+                    style="@style/PairUpSelectCardDesc"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/register_level_c_desc" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Nút Tiếp tục -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnContinue"
+            style="@style/PairUpPrimaryButton"
+            android:layout_marginTop="44dp"
+            android:text="@string/register_btn_next" />
+
+    </LinearLayout>
+</ScrollView>

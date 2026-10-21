@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn hình hoàn tất đăng ký ("Tạo tài khoản 4" - Figma 230:426).
+    Không có nút Back / thanh tiến trình: đây là màn hình kết quả của luồng 3 bước.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    android:fillViewport="true"
+    android:scrollbars="none"
+    tools:context=".RegisterCompleteActivity">
+
+    <LinearLayout
+        android:id="@+id/rootRegisterComplete"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="16dp">
+
+        <!-- Đẩy khối nội dung xuống để cân giữa khoảng trống phía trên nút -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="🚀"
+            android:textSize="120sp" />
+
+        <TextView
+            android:id="@+id/tvCompleteTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:text="@string/register_complete_title"
+            android:textColor="@color/white"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/tvCompleteSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="@font/inter_regular"
+            android:gravity="center"
+            android:text="@string/register_complete_subtitle"
+            android:textColor="@color/white"
+            android:textSize="11sp" />
+
+        <!-- Tóm tắt: Tên -->
+        <LinearLayout
+            style="@style/PairUpSummaryCard"
+            android:layout_marginTop="28dp">
+
+            <TextView
+                style="@style/PairUpSummaryLabel"
+                android:text="@string/register_complete_label_name" />
+
+            <TextView
+                android:id="@+id/tvValueName"
+                style="@style/PairUpSummaryValue"
+                tools:text="Nhom 5" />
+        </LinearLayout>
+
+        <!-- Tóm tắt: Trình độ -->
+        <LinearLayout style="@style/PairUpSummaryCard">
+
+            <TextView
+                style="@style/PairUpSummaryLabel"
+                android:text="@string/register_complete_label_level" />
+
+            <TextView
+                android:id="@+id/tvValueLevel"
+                style="@style/PairUpSummaryValue"
+                tools:text="B1 - B2" />
+        </LinearLayout>
+
+        <!-- Tóm tắt: Mục tiêu (có thể 2 dòng) -->
+        <LinearLayout style="@style/PairUpSummaryCard">
+
+            <TextView
+                style="@style/PairUpSummaryLabel"
+                android:text="@string/register_complete_label_goals" />
+
+            <TextView
+                android:id="@+id/tvValueGoals"
+                style="@style/PairUpSummaryValue"
+                tools:text="Giao tiếp hằng ngày, Công việc" />
+        </LinearLayout>
+
+        <!-- Tóm tắt: Thời lượng luyện mỗi ngày -->
+        <LinearLayout style="@style/PairUpSummaryCard">
+
+            <TextView
+                style="@style/PairUpSummaryLabel"
+                android:text="@string/register_complete_label_duration" />
+
+            <TextView
+                android:id="@+id/tvValueDuration"
+                style="@style/PairUpSummaryValue"
+                tools:text="15’" />
+        </LinearLayout>
+
+        <!-- Đẩy nút xuống gần đáy màn hình khi nội dung còn chỗ trống -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1.3" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnStart"
+            android:layout_width="257dp"
+            android:layout_height="51dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="32dp"
+            android:background="@drawable/bg_button_start"
+            android:fontFamily="@font/inter_bold"
+            android:text="@string/register_complete_cta"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="17sp" />
+
+    </LinearLayout>
+</ScrollView>

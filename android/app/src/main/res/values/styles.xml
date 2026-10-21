@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Style dùng chung cho luồng đăng ký (bước 2 & 3).
+    Kích thước quy đổi từ khung Figma 420x912 sang màn hình chuẩn 360dp (hệ số 0.857),
+    giống cách quy đổi đã dùng cho splash và bước 1.
+-->
+<resources>
+
+    <!-- Tiêu đề lớn của từng bước -->
+    <style name="PairUpScreenTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">28sp</item>
+    </style>
+
+    <!-- Dòng mô tả nhỏ dưới tiêu đề -->
+    <style name="PairUpScreenSubtitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:textColor">@color/register_subtitle</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Card lựa chọn (trình độ / mục tiêu / nhắc luyện) -->
+    <style name="PairUpSelectCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">68dp</item>
+        <item name="android:background">@drawable/bg_level_card</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">25dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+
+    <!-- Ô vuông chứa emoji/icon bên trong card -->
+    <style name="PairUpIconBox">
+        <item name="android:layout_width">51dp</item>
+        <item name="android:layout_height">43dp</item>
+        <item name="android:background">@drawable/bg_icon_box</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="PairUpSelectCardTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <style name="PairUpSelectCardDesc">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <!-- Chip chọn nhiều mục tiêu (bước 3) -->
+    <style name="PairUpGoalChip">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:background">@drawable/bg_level_card</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">14dp</item>
+    </style>
+
+    <style name="PairUpGoalChipLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <!-- Pill chọn thời lượng luyện mỗi ngày -->
+    <style name="PairUpDurationPill">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_duration_pill</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- Nút chính (Tiếp tục / Hoàn tất) theo khung Figma 250x50 -->
+    <style name="PairUpPrimaryButton">
+        <item name="android:layout_width">215dp</item>
+        <item name="android:layout_height">50dp</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="android:background">@drawable/bg_button_next_gradient</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Card tóm tắt ở màn hình hoàn tất (Figma 230:426) -->
+    <style name="PairUpSummaryCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:background">@drawable/bg_summary_card</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">45dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">11dp</item>
+        <item name="android:paddingBottom">11dp</item>
+    </style>
+
+    <style name="PairUpSummaryLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:textColor">@color/register_subtitle</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="PairUpSummaryValue">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">16dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">@font/inter_medium</item>
+        <item name="android:gravity">end</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Nút lớn của luồng quên mật khẩu (Figma 272x81, đã quy đổi) -->
+    <style name="PairUpWideButton">
+        <item name="android:layout_width">233dp</item>
+        <item name="android:layout_height">69dp</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="android:background">@drawable/bg_button_next_gradient</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- Nhãn nhỏ phía trên ô nhập liệu -->
+    <style name="PairUpFieldLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:textColor">@color/register_subtitle</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- Dòng mô tả điều kiện mật khẩu -->
+    <style name="PairUpRuleText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- Ô nhập 1 số của mã xác nhận 6 số -->
+    <style name="PairUpCodeBox">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">47dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">3dp</item>
+        <item name="android:background">@drawable/bg_code_box</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:imeOptions">actionDone</item>
+        <item name="android:inputType">number</item>
+        <item name="android:maxLength">1</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">27sp</item>
+    </style>
+
+    <!-- Avatar tròn có viền vàng (#C2842E 2dp) - Figma 2098:2335 / 245:1344 -->
+    <style name="PairUpAvatarCircle">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- Nhãn section / label của màn Cài đặt - Chỉnh sửa hồ sơ (Inter Medium 20 -> 17sp) -->
+    <style name="PairUpSectionLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_medium</item>
+        <item name="android:textColor">@color/register_subtitle</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- Tiêu đề màn hình phụ (Cài đặt / Chỉnh sửa hồ sơ), Inter Bold 20 -> 17sp -->
+    <style name="PairUpScreenTitleSmall">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- Tiêu đề / nội dung card của màn Trợ giúp & Điều khoản (Figma 266:1388, 266:1774) -->
+    <style name="PairUpCardTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <style name="PairUpCardBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+        <item name="android:textColor">@color/register_subtitle</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thanh điều hướng nổi dạng viên thuốc - Figma 2098:2399 (372x71, r=100) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/bottom_nav_bg" />
+    <corners android:radius="31dp" />
+</shape>

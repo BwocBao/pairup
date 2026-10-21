@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Graph của màn hình chính (1 Activity + 4 tab).
+    4 destination đầu là 4 tab trên thanh điều hướng dưới; id trùng với
+    item trong res/menu/bottom_nav_menu.xml.
+    editProfileFragment, settingsFragment, changePasswordFragment, helpFragment và termsFragment
+    là màn phụ (ẩn thanh điều hướng).
+-->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main_nav_graph"
+    app:startDestination="@id/homeFragment">
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.example.pairup.HomeFragment"
+        android:label="@string/nav_home"
+        tools:layout="@layout/fragment_placeholder" />
+
+    <fragment
+        android:id="@+id/messagesFragment"
+        android:name="com.example.pairup.MessagesFragment"
+        android:label="@string/nav_messages"
+        tools:layout="@layout/fragment_placeholder" />
+
+    <fragment
+        android:id="@+id/notificationsFragment"
+        android:name="com.example.pairup.NotificationsFragment"
+        android:label="@string/nav_notifications"
+        tools:layout="@layout/fragment_placeholder" />
+
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.example.pairup.ProfileFragment"
+        android:label="@string/nav_profile"
+        tools:layout="@layout/fragment_profile">
+
+        <action
+            android:id="@+id/action_profile_to_edit"
+            app:destination="@id/editProfileFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_profile_to_settings"
+            app:destination="@id/settingsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/editProfileFragment"
+        android:name="com.example.pairup.EditProfileFragment"
+        android:label="@string/edit_profile_title"
+        tools:layout="@layout/fragment_edit_profile" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.example.pairup.SettingsFragment"
+        android:label="@string/settings_title"
+        tools:layout="@layout/fragment_settings">
+
+        <action
+            android:id="@+id/action_settings_to_change_password"
+            app:destination="@id/changePasswordFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_settings_to_help"
+            app:destination="@id/helpFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_settings_to_terms"
+            app:destination="@id/termsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/changePasswordFragment"
+        android:name="com.example.pairup.ChangePasswordFragment"
+        android:label="@string/change_password_title"
+        tools:layout="@layout/fragment_change_password" />
+
+    <fragment
+        android:id="@+id/helpFragment"
+        android:name="com.example.pairup.HelpFragment"
+        android:label="@string/help_title"
+        tools:layout="@layout/fragment_help" />
+
+    <fragment
+        android:id="@+id/termsFragment"
+        android:name="com.example.pairup.TermsFragment"
+        android:label="@string/terms_title"
+        tools:layout="@layout/fragment_terms" />
+</navigation>

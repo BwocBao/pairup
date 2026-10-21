@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ô icon của từng row Cài đặt - Figma 242:1085 (50x35, r=12) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/settings_icon_box_bg" />
+    <corners android:radius="10dp" />
+</shape>

@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Cài đặt - Figma 242:978.
+    Quy đổi khung 420x912 -> 360dp (hệ số 0.857).
+    Các row chưa có màn hình/API tương ứng -> giữ ripple + TODO trong code.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".SettingsFragment">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp">
+
+            <!-- Header: quay lại + tiêu đề "Cài đặt" -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="45dp">
+
+                <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/forgot_nav_back"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_back" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/settings_title"
+                    android:textColor="@color/white"
+                    android:textSize="17sp" />
+            </FrameLayout>
+
+            <!-- ===== TÀI KHOẢN ===== -->
+            <TextView
+                style="@style/PairUpSectionLabel"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="15dp"
+                android:text="@string/settings_section_account"
+                android:fontFamily="@font/inter_bold" />
+
+            <!-- TODO: mở màn Đổi mật khẩu khi nối luồng tài khoản -->
+            <LinearLayout
+                android:id="@+id/row_change_password"
+                android:layout_width="match_parent"
+                android:layout_height="43dp"
+                android:layout_marginTop="13dp"
+                android:background="@drawable/bg_settings_row_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="15dp">
+
+                <FrameLayout
+                    android:layout_width="43dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_settings_icon_box">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="🔒"
+                        android:textSize="17sp" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="@string/settings_change_password"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_regular"
+                    android:text=">"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- TODO: mở màn Thiết bị đăng nhập khi có backend -->
+            <LinearLayout
+                android:id="@+id/row_devices"
+                android:layout_width="match_parent"
+                android:layout_height="43dp"
+                android:layout_marginTop="13dp"
+                android:background="@drawable/bg_settings_row_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="15dp">
+
+                <FrameLayout
+                    android:layout_width="43dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_settings_icon_box">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="📱"
+                        android:textSize="17sp" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="@string/settings_devices"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_regular"
+                    android:text=">"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- ===== LUYỆN TẬP ===== -->
+            <TextView
+                style="@style/PairUpSectionLabel"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="20dp"
+                android:text="@string/settings_section_practice"
+                android:fontFamily="@font/inter_bold" />
+
+            <!-- TODO: mở màn chọn giọng gia sư AI khi có backend -->
+            <LinearLayout
+                android:id="@+id/row_ai_voice"
+                android:layout_width="match_parent"
+                android:layout_height="43dp"
+                android:layout_marginTop="13dp"
+                android:background="@drawable/bg_settings_row_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="15dp">
+
+                <FrameLayout
+                    android:layout_width="43dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_settings_icon_box">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="🔊"
+                        android:textSize="17sp" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="@string/settings_ai_voice"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_regular"
+                    android:text=">"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- TODO: mở màn nhắc nhở luyện tập khi có backend -->
+            <LinearLayout
+                android:id="@+id/row_reminder"
+                android:layout_width="match_parent"
+                android:layout_height="43dp"
+                android:layout_marginTop="13dp"
+                android:background="@drawable/bg_settings_row_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="15dp">
+
+                <FrameLayout
+                    android:layout_width="43dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_settings_icon_box">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="⏰"
+                        android:textSize="17sp" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="@string/settings_reminder"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_regular"
+                    android:text=">"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- ===== KHÁC ===== -->
+            <TextView
+                style="@style/PairUpSectionLabel"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="20dp"
+                android:text="@string/settings_section_other"
+                android:fontFamily="@font/inter_bold" />
+
+            <!-- TODO: mở màn Quyền riêng tư khi có backend -->
+            <LinearLayout
+                android:id="@+id/row_privacy"
+                android:layout_width="match_parent"
+                android:layout_height="43dp"
+                android:layout_marginTop="13dp"
+                android:background="@drawable/bg_settings_row_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="15dp">
+
+                <FrameLayout
+                    android:layout_width="43dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_settings_icon_box">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="🛡️"
+                        android:textSize="17sp" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="@string/settings_privacy"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_regular"
+                    android:text=">"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- TODO: mở màn Trợ giúp và góp ý khi có backend -->
+            <LinearLayout
+                android:id="@+id/row_help"
+                android:layout_width="match_parent"
+                android:layout_height="43dp"
+                android:layout_marginTop="13dp"
+                android:background="@drawable/bg_settings_row_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="15dp">
+
+                <FrameLayout
+                    android:layout_width="43dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_settings_icon_box">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="❓"
+                        android:textSize="17sp" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="@string/settings_help"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_regular"
+                    android:text=">"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- TODO: mở màn Điều khoản sử dụng khi có backend -->
+            <LinearLayout
+                android:id="@+id/row_terms"
+                android:layout_width="match_parent"
+                android:layout_height="43dp"
+                android:layout_marginTop="13dp"
+                android:background="@drawable/bg_settings_row_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="15dp">
+
+                <FrameLayout
+                    android:layout_width="43dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_settings_icon_box">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="📄"
+                        android:textSize="17sp" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_medium"
+                    android:text="@string/settings_terms"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/inter_regular"
+                    android:text=">"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- TODO: xử lý đăng xuất (xoá session + về Login) khi có backend -->
+            <TextView
+                android:id="@+id/btn_logout"
+                android:layout_width="215dp"
+                android:layout_height="50dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="47dp"
+                android:background="@drawable/bg_logout_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:text="@string/settings_logout"
+                android:textColor="@color/logout_text"
+                android:textSize="17sp" />
+
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

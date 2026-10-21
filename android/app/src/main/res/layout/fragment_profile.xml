@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tab Hồ sơ - Figma "Hồ sơ cá nhân - 1b" (2098:2330).
+    Quy đổi khung 420x912 -> 360dp (hệ số 0.857).
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".ProfileFragment">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="96dp">
+
+            <!-- Header: pill "HỒ SƠ" + icon cài đặt -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="76dp">
+
+                <TextView
+                    android:id="@+id/tv_profile_pill"
+                    android:layout_width="74dp"
+                    android:layout_height="35dp"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="21dp"
+                    android:layout_marginTop="41dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/inter_medium"
+                    android:gravity="center"
+                    android:text="@string/profile_title"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <ImageView
+                    android:id="@+id/btn_settings"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="24dp"
+                    android:layout_marginEnd="22dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/profile_open_settings"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_settings" />
+            </FrameLayout>
+
+            <!-- Card thông tin cá nhân - Figma 2098:2334 (370x140px -> 317x120dp) -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:layout_marginHorizontal="21dp"
+                android:layout_marginTop="17dp"
+                android:background="@drawable/bg_profile_card">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/iv_profile_avatar"
+                    android:layout_width="69dp"
+                    android:layout_height="69dp"
+                    android:layout_marginStart="11dp"
+                    android:layout_marginTop="26dp"
+                    android:contentDescription="@string/profile_change_avatar"
+                    android:scaleType="centerCrop"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:shapeAppearanceOverlay="@style/PairUpAvatarCircle"
+                    app:srcCompat="@drawable/img_profile_avatar"
+                    app:strokeColor="@color/avatar_ring"
+                    app:strokeWidth="2dp" />
+
+                <!-- Badge camera nhỏ ở góc avatar - Figma 2098:2337/2098:2338 -->
+                <FrameLayout
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:layout_marginEnd="1dp"
+                    android:background="@drawable/bg_avatar_badge"
+                    app:layout_constraintBottom_toBottomOf="@id/iv_profile_avatar"
+                    app:layout_constraintEnd_toEndOf="@id/iv_profile_avatar">
+
+                    <ImageView
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/profile_change_avatar"
+                        android:src="@drawable/ic_camera" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tv_profile_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="99dp"
+                    android:layout_marginTop="24dp"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/profile_name"
+                    android:textColor="@color/white"
+                    android:textSize="17sp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <TextView
+                    android:id="@+id/tv_profile_email"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/inter_regular"
+                    android:text="@string/profile_email"
+                    android:textColor="@color/register_subtitle"
+                    android:textSize="14sp"
+                    app:layout_constraintStart_toStartOf="@id/tv_profile_name"
+                    app:layout_constraintTop_toBottomOf="@id/tv_profile_name" />
+
+                <LinearLayout
+                    android:id="@+id/layout_profile_chips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal"
+                    app:layout_constraintStart_toStartOf="@id/tv_profile_name"
+                    app:layout_constraintTop_toBottomOf="@id/tv_profile_email">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:background="@drawable/bg_chip_level"
+                        android:fontFamily="@font/inter_regular"
+                        android:gravity="center"
+                        android:paddingHorizontal="8dp"
+                        android:text="@string/profile_level"
+                        android:textColor="@color/white"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="9dp"
+                        android:background="@drawable/bg_chip_language"
+                        android:fontFamily="@font/inter_regular"
+                        android:gravity="center"
+                        android:paddingHorizontal="8dp"
+                        android:text="@string/profile_language"
+                        android:textColor="@color/white"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <!-- Icon bút chì -> màn Chỉnh sửa hồ sơ -->
+                <ImageView
+                    android:id="@+id/btn_edit_profile"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/profile_edit"
+                    android:padding="3.5dp"
+                    android:src="@drawable/ic_edit_profile"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

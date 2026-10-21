@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút phụ trong dialog (Hủy): viền #8520DD 2dp, r=24 -> 21dp, nền trong suốt -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/dialog_cancel_stroke" />
+    <corners android:radius="21dp" />
+</shape>

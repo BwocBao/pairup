@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ô mã xác nhận đang được nhập (viền hồng) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#292C70" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/register_card_stroke_selected" />
+    <corners android:radius="12dp" />
+</shape>

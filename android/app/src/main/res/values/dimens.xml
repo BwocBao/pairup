@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Kích thước splash, quy đổi từ khung Figma 420x912 (thiết kế chuẩn của
+    màn hình 360dp: hệ số 360/420 = 0.857).
+-->
+<resources>
+    <!-- Chiều cao thanh tiến trình: Figma 10px x 0.857 ~= 9dp -->
+    <dimen name="splash_progress_height">9dp</dimen>
+
+    <!--
+        Khoảng cách giữa đáy dòng trạng thái (đường baseline của font) và mép trên
+        thanh tiến trình.
+        Figma: baseline ở 786.5, track top ở 799 -> lệch 12.5px.
+        Android (includeFontPadding=false): đáy TextView nằm dưới baseline
+        0.2412em * 12sp ~= 2.9px -> margin = 12.5 - 2.9 ~= 9.6px ~= 9dp.
+    -->
+    <dimen name="splash_status_gap">9dp</dimen>
+
+    <!--
+        Bán kính blur của bóng đổ dưới wordmark.
+        Figma: DROP_SHADOW blur 16 (px design) trên Poppins Bold 40.
+        Quy đổi theo cỡ chữ Inter 38sp -> 16 * 38/40 = 15.2dp.
+        android:shadowRadius chỉ nhận giá trị px nên bán kính này được
+        chuyển sang px theo density trong SplashActivity.
+    -->
+    <dimen name="splash_wordmark_shadow_radius">15dp</dimen>
+</resources>

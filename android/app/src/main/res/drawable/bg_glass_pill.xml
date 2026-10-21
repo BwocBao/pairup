@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Pill "HỒ SƠ" kiểu kính mờ - Figma 2098:2331.
+    Figma dùng background blur 15px; Android không có backdrop blur cho View
+    (chỉ API 31+ cho window/dialog) nên ở đây giữ lớp phủ trắng mờ + viền sáng.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/profile_glass_fill" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/profile_glass_stroke" />
+    <corners android:radius="14dp" />
+</shape>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Điều khoản sử dụng - Figma 266:1774.
+    Quy đổi khung 420x974 -> 360dp (hệ số 0.857).
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".TermsFragment">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp">
+
+            <!-- Header: quay lại + tiêu đề "Điều khoản" -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="45dp"
+                android:paddingHorizontal="14dp">
+
+                <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/forgot_nav_back"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_back" />
+
+                <TextView
+                    style="@style/PairUpScreenTitleSmall"
+                    android:layout_gravity="center"
+                    android:text="@string/terms_title" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="30dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="@font/inter_regular"
+                    android:text="@string/terms_updated"
+                    android:textColor="@color/register_subtitle"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="19dp"
+                    android:background="@drawable/bg_terms_card"
+                    android:gravity="center_vertical"
+                    android:minHeight="86dp"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        style="@style/PairUpCardTitle"
+                        android:text="@string/terms_community_title" />
+
+                    <TextView
+                        style="@style/PairUpCardBody"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/terms_community_body" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="19dp"
+                    android:background="@drawable/bg_terms_card"
+                    android:gravity="center_vertical"
+                    android:minHeight="86dp"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        style="@style/PairUpCardTitle"
+                        android:text="@string/terms_data_title" />
+
+                    <TextView
+                        style="@style/PairUpCardBody"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/terms_data_body" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="19dp"
+                    android:background="@drawable/bg_terms_card"
+                    android:gravity="center_vertical"
+                    android:minHeight="86dp"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        style="@style/PairUpCardTitle"
+                        android:text="@string/terms_lock_title" />
+
+                    <TextView
+                        style="@style/PairUpCardBody"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/terms_lock_body" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

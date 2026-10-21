@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Quầng sáng hồng sau logo.
+    Figma node 9:164 = ellipse 280x280 màu #EDAACA với LAYER_BLUR 120.
+
+    VectorDrawable không có blur, nên dùng radial gradient nhiều chặng để mô phỏng
+    độ mờ dần. Bán kính được ghi tường minh bằng đơn vị viewport (140 = 1/2 * 280)
+    để kết quả giống nhau trên mọi phiên bản Android (shape + gradientRadius="50%"
+    chỉ được hỗ trợ từ API 29, còn minSdk của app là 26).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="280dp"
+    android:height="280dp"
+    android:viewportWidth="280"
+    android:viewportHeight="280">
+
+    <path android:pathData="M0,0h280v280h-280z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="140"
+                android:centerY="140"
+                android:gradientRadius="140"
+                android:type="radial">
+
+                <item
+                    android:color="@color/splash_glow"
+                    android:offset="0.0" />
+
+                <item
+                    android:color="@color/splash_glow_60"
+                    android:offset="0.4" />
+
+                <item
+                    android:color="@color/splash_glow_20"
+                    android:offset="0.75" />
+
+                <item
+                    android:color="@color/splash_glow_0"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

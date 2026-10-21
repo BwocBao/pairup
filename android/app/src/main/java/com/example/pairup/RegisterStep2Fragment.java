@@ -1,0 +1,92 @@
+package com.example.pairup;
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+/**
+ * Bước 2 của luồng đăng ký: chọn trình độ nói tiếng Anh (chọn 1 trong 3).
+ */
+public class RegisterStep2Fragment extends Fragment {
+
+    private static final String STATE_SELECTED_LEVEL = "state_selected_level";
+    private static final int NO_SELECTION = -1;
+
+    /** Nhãn hiển thị tương ứng với 3 card trình độ (dùng cho màn hình hoàn tất). */
+    private static final int[] LEVEL_LABEL_RES = new int[]{
+            R.string.register_level_a,
+            R.string.register_level_b,
+            R.string.register_level_c
+    };
+
+    private final View[] levelCards = new View[3];
+    private int selectedLevel = NO_SELECTION;
+
+    public RegisterStep2Fragment() {
+        super(R.layout.fragment_register_step2);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        levelCards[0] = view.findViewById(R.id.cardLevelA);
+        levelCards[1] = view.findViewById(R.id.cardLevelB);
+        levelCards[2] = view.findViewById(R.id.cardLevelC);
+
+        for (int i = 0; i < levelCards.length; i++) {
+            final int index = i;
+            levelCards[i].setOnClickListener(v -> selectLevel(index));
+        }
+
+        if (savedInstanceState != null) {
+            selectedLevel = savedInstanceState.getInt(STATE_SELECTED_LEVEL, NO_SELECTION);
+            renderSelection();
+        }
+
+        view.findViewById(R.id.btnContinue).setOnClickListener(v -> {
+            if (selectedLevel == NO_SELECTION) {
+                Toast.makeText(requireContext(), R.string.register_step2_required, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            RegisterActivity activity = (RegisterActivity) requireActivity();
+            activity.setEnglishLevel(getSelectedLevelLabel());
+            activity.goToNextStep();
+        });
+    }
+
+    /**
+     * Nhãn của trình độ đang chọn, ví dụ "B1 - B2" (rỗng nếu chưa chọn).
+     */
+    public String getSelectedLevelLabel() {
+        if (selectedLevel < 0 || selectedLevel >= LEVEL_LABEL_RES.length) {
+            return "";
+        }
+        return getString(LEVEL_LABEL_RES[selectedLevel]);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_SELECTED_LEVEL, selectedLevel);
+    }
+
+    private void selectLevel(int index) {
+        selectedLevel = index;
+        renderSelection();
+    }
+
+    private void renderSelection() {
+        for (int i = 0; i < levelCards.length; i++) {
+            boolean isSelected = i == selectedLevel;
+            levelCards[i].setBackgroundResource(
+                    isSelected ? R.drawable.bg_level_card_selected : R.drawable.bg_level_card
+            );
+            levelCards[i].setSelected(isSelected);
+        }
+    }
+}

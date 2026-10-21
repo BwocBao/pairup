@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon check xanh của dialog "Đổi mật khẩu thành công" (Figma 96x70) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="82dp"
+    android:height="60dp"
+    android:viewportWidth="96"
+    android:viewportHeight="70">
+    <path
+        android:fillColor="@color/password_rule_met"
+        android:pathData="M0,35 a48,35 0 1,0 96,0 a48,35 0 1,0 -96,0" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M30,35 L43,48 L67,21"
+        android:strokeColor="@color/dialog_success_fill"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="7" />
+</vector>

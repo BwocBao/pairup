@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon cảnh báo của dialog đăng xuất - Figma 192:318 (104x91 -> 89x78dp).
+    Tam giác gradient #DBE81A -> #EEBE3A, dấu "!" khoét theo màu nền dialog.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="89dp"
+    android:height="78dp"
+    android:viewportWidth="104"
+    android:viewportHeight="91">
+
+    <path android:pathData="M47.9,9.9 Q52,3 56.1,9.9 L97.9,81.1 Q102,88 94,88 L10,88 Q2,88 6.1,81.1 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="91"
+                android:startColor="#DBE81A"
+                android:endColor="#EEBE3A" />
+        </aapt:attr>
+    </path>
+
+    <path
+        android:pathData="M52,37.5 L52,50.5"
+        android:strokeColor="@color/dialog_warning_fill"
+        android:strokeLineCap="round"
+        android:strokeWidth="11" />
+
+    <path
+        android:fillColor="@color/dialog_warning_fill"
+        android:pathData="M52,61.5 a5.5,5.5 0 1,0 0,11 a5.5,5.5 0 1,0 0,-11 Z" />
+</vector>

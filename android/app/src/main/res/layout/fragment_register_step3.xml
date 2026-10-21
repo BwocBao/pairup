@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bước 3: chọn mục tiêu + thời lượng luyện mỗi ngày + nhắc luyện (Figma 227:492) -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="32dp">
+
+        <TextView
+            android:id="@+id/tvStep3Title"
+            style="@style/PairUpScreenTitle"
+            android:text="@string/register_step3_title" />
+
+        <TextView
+            style="@style/PairUpScreenSubtitle"
+            android:layout_marginTop="8dp"
+            android:text="@string/register_step3_subtitle" />
+
+        <!-- Hàng chip 1: Giao tiếp hằng ngày - Du lịch -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/chipDaily"
+                style="@style/PairUpGoalChip">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:includeFontPadding="false"
+                    android:text="🗣️"
+                    android:textSize="16sp" />
+
+                <TextView
+                    style="@style/PairUpGoalChipLabel"
+                    android:text="@string/register_goal_daily" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/chipTravel"
+                style="@style/PairUpGoalChip"
+                android:layout_marginStart="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:includeFontPadding="false"
+                    android:text="✈️"
+                    android:textSize="16sp" />
+
+                <TextView
+                    style="@style/PairUpGoalChipLabel"
+                    android:text="@string/register_goal_travel" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Hàng chip 2: Công việc - Thi IELTS/ TOEIC -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/chipWork"
+                style="@style/PairUpGoalChip">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:includeFontPadding="false"
+                    android:text="🎓"
+                    android:textSize="16sp" />
+
+                <TextView
+                    style="@style/PairUpGoalChipLabel"
+                    android:text="@string/register_goal_work" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/chipExam"
+                style="@style/PairUpGoalChip"
+                android:layout_marginStart="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:includeFontPadding="false"
+                    android:text="📝"
+                    android:textSize="16sp" />
+
+                <TextView
+                    style="@style/PairUpGoalChipLabel"
+                    android:text="@string/register_goal_exam" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Hàng chip 3: Giải trí -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/chipEntertainment"
+                style="@style/PairUpGoalChip">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:includeFontPadding="false"
+                    android:text="🎬"
+                    android:textSize="16sp" />
+
+                <TextView
+                    style="@style/PairUpGoalChipLabel"
+                    android:text="@string/register_goal_entertainment" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Label: MỖI NGÀY LUYỆN -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:fontFamily="@font/inter_medium"
+            android:letterSpacing="0.04"
+            android:text="@string/register_daily_practice_label"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+
+        <!-- Thanh chọn thời lượng: 5' / 10' / 15' / 20' -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_duration_track"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <TextView
+                android:id="@+id/pill5"
+                style="@style/PairUpDurationPill"
+                android:text="5’" />
+
+            <TextView
+                android:id="@+id/pill10"
+                style="@style/PairUpDurationPill"
+                android:layout_marginStart="10dp"
+                android:text="10’" />
+
+            <TextView
+                android:id="@+id/pill15"
+                style="@style/PairUpDurationPill"
+                android:layout_marginStart="10dp"
+                android:text="15’" />
+
+            <TextView
+                android:id="@+id/pill20"
+                style="@style/PairUpDurationPill"
+                android:layout_marginStart="10dp"
+                android:text="20’" />
+        </LinearLayout>
+
+        <!-- Nhắc luyện mỗi ngày -->
+        <LinearLayout
+            android:id="@+id/cardReminder"
+            style="@style/PairUpSelectCard"
+            android:layout_height="86dp"
+            android:layout_marginTop="22dp">
+
+            <TextView
+                style="@style/PairUpIconBox"
+                android:text="⏰" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PairUpSelectCardTitle"
+                    android:text="@string/register_reminder_title" />
+
+                <TextView
+                    style="@style/PairUpSelectCardDesc"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/register_reminder_time" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchReminder"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:thumbTint="@color/switch_thumb_tint"
+                app:trackTint="@color/switch_track_tint" />
+        </LinearLayout>
+
+        <!-- Nút Hoàn tất -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnFinish"
+            style="@style/PairUpPrimaryButton"
+            android:layout_marginTop="40dp"
+            android:text="@string/register_btn_finish" />
+
+    </LinearLayout>
+</ScrollView>

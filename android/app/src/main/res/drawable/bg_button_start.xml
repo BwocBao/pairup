@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút "Xác nhận và bắt đầu" ở màn hình hoàn tất (Figma #FF6B00) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/register_cta_orange" />
+    <corners android:radius="20dp" />
+</shape>

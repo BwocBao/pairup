@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vòng tròn gradient phía trên tiêu đề của luồng quên mật khẩu (Figma #9468DF -> #DB3D88) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="315"
+        android:endColor="@color/forgot_icon_gradient_end"
+        android:startColor="@color/forgot_icon_gradient_start"
+        android:type="linear" />
+</shape>

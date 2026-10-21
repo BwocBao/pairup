@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nút "+" nổi giữa thanh điều hướng - Figma I2098:2399;146:495.
+    Lưu ý: Figma trả "fills: mixed" nên không đọc được stop gradient gốc;
+    màu dưới đây xấp xỉ theo ảnh render (cam #FFA24A -> #F2701F).
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="315"
+        android:startColor="#FFA24A"
+        android:endColor="#F2701F"
+        android:type="linear" />
+</shape>

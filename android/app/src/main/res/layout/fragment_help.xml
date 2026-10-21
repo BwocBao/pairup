@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Trợ giúp và góp ý - Figma 266:1388.
+    Quy đổi khung 420x974 -> 360dp (hệ số 0.857).
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".HelpFragment">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp">
+
+            <!-- Header: quay lại + tiêu đề "Trợ giúp" -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="45dp"
+                android:paddingHorizontal="14dp">
+
+                <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/forgot_nav_back"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_back" />
+
+                <TextView
+                    style="@style/PairUpScreenTitleSmall"
+                    android:layout_gravity="center"
+                    android:text="@string/help_title" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="30dp">
+
+                <TextView
+                    style="@style/PairUpSectionLabel"
+                    android:layout_marginTop="18dp"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/help_faq_section" />
+
+                <!-- Các card FAQ được HelpFragment bơm vào -->
+                <LinearLayout
+                    android:id="@+id/faq_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    style="@style/PairUpSectionLabel"
+                    android:layout_marginTop="26dp"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/help_support_section" />
+
+                <!--
+                    Card "Gửi góp ý" - Figma 266:1544.
+                    TODO: chưa có kênh gửi góp ý/API -> chưa gán hành động.
+                -->
+                <LinearLayout
+                    android:id="@+id/card_feedback"
+                    android:layout_width="match_parent"
+                    android:layout_height="77dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_help_feedback_card"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="25dp"
+                    android:paddingEnd="16dp">
+
+                    <FrameLayout
+                        android:layout_width="51dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_box">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:includeFontPadding="false"
+                            android:text="💌"
+                            android:textSize="20sp" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="19dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/PairUpCardTitle"
+                            android:text="@string/help_feedback_title" />
+
+                        <TextView
+                            style="@style/PairUpCardBody"
+                            android:layout_marginTop="3dp"
+                            android:text="@string/help_feedback_subtitle"
+                            android:textColor="@color/help_body_text" />
+                    </LinearLayout>
+                </LinearLayout>
+
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

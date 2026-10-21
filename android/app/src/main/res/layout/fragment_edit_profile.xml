@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Chỉnh sửa hồ sơ - Figma 245:1311.
+    Quy đổi khung 420x912 -> 360dp (hệ số 0.857).
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".EditProfileFragment">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="21dp"
+            android:paddingBottom="32dp">
+
+            <!-- Nút quay lại - Figma 245:1312 (53x53px) -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="45dp">
+
+                <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/forgot_nav_back"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_back" />
+            </FrameLayout>
+
+            <!-- Avatar 180px -> 154dp + badge camera 45px -> 39dp -->
+            <FrameLayout
+                android:layout_width="154dp"
+                android:layout_height="154dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/iv_edit_avatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/profile_change_avatar"
+                    android:scaleType="centerCrop"
+                    app:shapeAppearanceOverlay="@style/PairUpAvatarCircle"
+                    app:srcCompat="@drawable/img_profile_avatar"
+                    app:strokeColor="@color/avatar_ring"
+                    app:strokeWidth="2dp" />
+
+                <!-- TODO: chọn ảnh mới khi có backend upload -->
+                <FrameLayout
+                    android:layout_width="39dp"
+                    android:layout_height="39dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="2dp"
+                    android:background="@drawable/bg_avatar_badge">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/profile_change_avatar"
+                        android:src="@drawable/ic_camera" />
+                </FrameLayout>
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="17dp"
+                android:fontFamily="@font/inter_medium"
+                android:gravity="center"
+                android:text="@string/edit_profile_avatar_hint"
+                android:textColor="@color/register_subtitle"
+                android:textSize="14sp" />
+
+            <!-- TÊN HIỂN THỊ -->
+            <TextView
+                style="@style/PairUpSectionLabel"
+                android:layout_marginTop="17dp"
+                android:text="@string/edit_profile_name_label" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_input_field_focused"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp">
+
+                <EditText
+                    android:id="@+id/et_display_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:imeOptions="actionNext"
+                    android:inputType="textPersonName"
+                    android:singleLine="true"
+                    android:text="@string/profile_name"
+                    android:textColor="@color/white"
+                    android:textColorHint="@color/edit_language_hint"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <!-- NGÔN NGỮ MẸ ĐẺ -->
+            <TextView
+                style="@style/PairUpSectionLabel"
+                android:layout_marginTop="17dp"
+                android:text="@string/edit_profile_language_label" />
+
+            <LinearLayout
+                android:id="@+id/row_language"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_input_field"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp">
+
+                <!-- TODO: mở bảng chọn ngôn ngữ khi có danh sách ngôn ngữ -->
+                <TextView
+                    android:id="@+id/tv_language"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_regular"
+                    android:text="@string/edit_profile_language_hint"
+                    android:textColor="@color/edit_language_hint"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron_down" />
+            </LinearLayout>
+
+            <!-- EMAIL (KHÔNG THỂ ĐỔI) -->
+            <TextView
+                style="@style/PairUpSectionLabel"
+                android:layout_marginTop="17dp"
+                android:text="@string/edit_profile_email_label" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_input_field_disabled"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp">
+
+                <TextView
+                    android:id="@+id/tv_email"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_regular"
+                    android:text="@string/profile_email"
+                    android:textColor="@color/edit_disabled_text"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/edit_profile_email_label"
+                    android:text="🔒"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <!-- TODO: gọi API cập nhật hồ sơ khi có backend -->
+            <TextView
+                android:id="@+id/btn_save"
+                android:layout_width="215dp"
+                android:layout_height="50dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="51dp"
+                android:background="@drawable/bg_button_next_gradient"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:text="@string/edit_profile_save"
+                android:textColor="@color/white"
+                android:textSize="16sp" />
+
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>
