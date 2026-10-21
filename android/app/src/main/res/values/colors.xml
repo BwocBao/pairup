@@ -86,6 +86,19 @@
     <color name="logout_stroke">#F70A0A</color>
     <color name="logout_text">#FF4D4F</color>
 
+    <!--
+        Màn Thiết bị đăng nhập (Figma 169:431)
+        card #473E8A, ô icon #A98CDA @ 70%, pill "Thiết bị này" #6D22EB + viền #CC96F0 @ 70%,
+        pill "Đăng xuất" viền #E83D40 @ 70%, chấm "Đang hoạt động" #50AA9C
+    -->
+    <color name="device_card_fill">#473E8A</color>
+    <color name="device_icon_box">#B2A98CDA</color>
+    <color name="device_current_pill">#6D22EB</color>
+    <color name="device_current_pill_stroke">#B2CC96F0</color>
+    <color name="device_logout_stroke">#B2E83D40</color>
+    <color name="device_active">#50AA9C</color>
+    <color name="device_danger">#FF4D4F</color>
+
     <!-- Chỉnh sửa hồ sơ: field email bị khoá -->
     <!-- #4D42B4 @ 10% -->
     <color name="edit_disabled_fill">#1A4D42B4</color>

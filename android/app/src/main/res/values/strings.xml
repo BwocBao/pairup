@@ -7,7 +7,8 @@
     <string name="splash_wordmark">Pair<font color="#FF5CAA">Up</font></string>
 
     <!-- Login Screen -->
-    <string name="login_welcome_title">Chào mừng bạn đến với</string>
+    <!-- Figma 17:322 — "PairUp" giữ màu hồng thương hiệu, cả dòng in đậm (inter_bold) -->
+    <string name="login_welcome_title">Chào mừng đến với <font color="#FF5CAA">PairUp</font></string>
     <string name="login_welcome_subtitle">Gặp người lạ, kết bạn mới</string>
     <string name="login_username_label">Tên đăng nhập</string>
     <string name="login_username_placeholder">Nhập email hoặc số điện thoại</string>
@@ -162,6 +163,23 @@
     <string name="logout_dialog_message">Thiết bị này sẽ bị đăng xuất và cần đăng nhập lại để dùng PairUp</string>
     <string name="logout_dialog_cancel">Hủy</string>
     <string name="logout_dialog_confirm">Đăng xuất</string>
+
+    <!-- Thiết bị đăng nhập (Figma 169:431) -->
+    <string name="devices_title">Thiết bị đăng nhập</string>
+    <string name="devices_subtitle">Các thiết bị đang đăng nhập tài khoản của bạn</string>
+    <string name="devices_section_current">THIẾT BỊ NÀY</string>
+    <string name="devices_section_other">THIẾT BỊ KHÁC</string>
+    <string name="devices_current_badge">Thiết bị này</string>
+    <string name="devices_active">Đang hoạt động</string>
+    <string name="devices_logout">Đăng xuất</string>
+    <string name="devices_logout_all">Đăng xuất khỏi tất cả các thiết bị</string>
+    <string name="devices_logging_out">Đang đăng xuất...</string>
+    <!-- Dialog xác nhận (Figma 179:285 - một thiết bị, 232:697 - tất cả thiết bị) -->
+    <string name="devices_dialog_single_title">Đăng xuất khỏi thiết bị này?</string>
+    <string name="devices_dialog_single_message">Thiết bị này sẽ bị đăng xuất và cần đăng nhập lại để dùng PairUp</string>
+    <string name="devices_dialog_all_title">Đăng xuất khỏi tất cả các thiết bị?</string>
+    <string name="devices_dialog_all_message">Các thiết bị sẽ bị đăng xuất và cần đăng nhập lại</string>
+    <string name="devices_dialog_all_confirm">Đăng xuất tất cả</string>
 
     <!-- Đổi mật khẩu trong Cài đặt (Figma 245:1238) -->
     <string name="change_password_title">Đổi mật khẩu</string>

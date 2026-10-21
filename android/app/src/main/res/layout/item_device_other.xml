@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Card thiết bị khác - Figma 169:431 (Group 9/10/11/12).
+    Cùng kích thước card hiện tại (111dp, r20); pill "Đăng xuất" 86x32 r20,
+    nền cùng màu card + viền đỏ; dòng cuối là thời điểm hoạt động cuối.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="111dp"
+    android:background="@drawable/bg_device_card">
+
+    <TextView
+        android:id="@+id/tvDeviceIcon"
+        android:layout_width="51dp"
+        android:layout_height="56dp"
+        android:layout_marginStart="17dp"
+        android:background="@drawable/bg_device_icon_box"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textSize="24sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="💻" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="80dp"
+        android:layout_marginEnd="8dp"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/btnDeviceLogout"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/tvDeviceName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_bold"
+            android:maxLines="2"
+            android:textColor="@color/white"
+            android:textSize="17sp"
+            tools:text="Samsung Galaxy A54" />
+
+        <TextView
+            android:id="@+id/tvDeviceOs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_regular"
+            android:maxLines="2"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            tools:text="Android 13 - Hà Nội" />
+
+        <TextView
+            android:id="@+id/tvDeviceLastActive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_regular"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="11sp"
+            tools:text="2 giờ trước" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/btnDeviceLogout"
+        android:layout_width="86dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="9dp"
+        android:background="@drawable/bg_device_pill_logout"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:text="@string/devices_logout"
+        android:textColor="@color/white"
+        android:textSize="11sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -30,6 +30,8 @@ public class SettingsFragment extends Fragment {
 
         view.findViewById(R.id.row_change_password).setOnClickListener(v ->
                 navController.navigate(R.id.action_settings_to_change_password));
+        view.findViewById(R.id.row_devices).setOnClickListener(v ->
+                navController.navigate(R.id.action_settings_to_devices));
         view.findViewById(R.id.row_help).setOnClickListener(v ->
                 navController.navigate(R.id.action_settings_to_help));
         view.findViewById(R.id.row_terms).setOnClickListener(v ->
@@ -37,8 +39,7 @@ public class SettingsFragment extends Fragment {
 
         view.findViewById(R.id.btn_logout).setOnClickListener(v -> showLogoutDialog());
 
-        // TODO: Thiết bị đăng nhập / Giọng gia sư AI / Nhắc nhở luyện tập / Quyền riêng tư
-        //       chờ màn hình/API tương ứng.
+        // TODO: Giọng gia sư AI / Nhắc nhở luyện tập / Quyền riêng tư chờ màn hình/API.
     }
 
     /** Dialog xác nhận đăng xuất (Figma 192:314). */

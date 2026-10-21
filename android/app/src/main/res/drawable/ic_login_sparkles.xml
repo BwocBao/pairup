@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Sao + chấm sáng trang trí của màn Đăng nhập, lấy toạ độ từ frame Figma
+    "Đăng nhập - Chưa nhập DL" (17:278) — 420x912.
+
+    KHÁC với ic_splash_sparkles: đây là cụm sao RIÊNG của màn đăng nhập và
+    viewport chỉ bao đúng cụm logo + sao để có thể xếp chồng lên logo trong
+    cùng một FrameLayout (xem activity_login.xml > logoCluster).
+
+    Khung viewport = union(logo, các sao) trong Figma:
+        design x 91..330  (rộng 239)
+        design y 51..241  (cao 190)
+    => mọi toạ độ dưới đây = toạ độ Figma - (91, 51).
+
+    Node mapping (design x, y -> viewport x, y):
+      17:311 Star 4    (314, 94) 16x16  #FEF08A @50%      -> (223, 43)
+      17:312 Star 6    (136,217) 16x16  #FEF08A @50%      -> ( 45,166)
+      17:313 Star 7    (204, 71) 10x10  #FEF08A + shadow  -> (113, 20)
+      17:314 Ellipse 9 (214, 68)  3x3   #CBB5F0 @50%      -> (123, 17)
+      17:315 Ellipse 8 (220, 74)  5x5   #CBB5F0 @50%      -> (129, 23)
+      17:316 Star 3    (204,193) 10x10  #FEF08A + shadow  -> (113,142)
+      17:317 Ellipse 6 (214,200)  6x6   #CBB5F0 @50%      -> (123,149)
+      17:318 Ellipse 10(212,192)  3x3   #CBB5F0 @50%      -> (121,141)
+
+    DROP_SHADOW trắng r8 của Star 3 / Star 7 được mô phỏng bằng 2 lớp stroke
+    trắng (VectorDrawable không hỗ trợ shadow trên <group>), giống cách làm
+    của ic_splash_sparkles.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="239dp"
+    android:height="190dp"
+    android:viewportWidth="239"
+    android:viewportHeight="190">
+
+    <!-- ===== Star 7 (17:313) — quầng sáng trắng: lớp ngoài ===== -->
+    <path
+        android:pathData="M118 20L119.0607 23.9393L123 25L119.0607 26.0607L118 30L116.9393 26.0607L113 25L116.9393 23.9393L118 20Z"
+        android:strokeAlpha="0.12"
+        android:strokeColor="@color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+
+    <!-- ===== Star 3 (17:316) — quầng sáng trắng: lớp ngoài ===== -->
+    <path
+        android:pathData="M118 142L119.0607 145.9393L123 147L119.0607 148.0607L118 152L116.9393 148.0607L113 147L116.9393 145.9393L118 142Z"
+        android:strokeAlpha="0.12"
+        android:strokeColor="@color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+
+    <!-- ===== Star 7 / Star 3 — quầng sáng trắng: lớp trong ===== -->
+    <path
+        android:pathData="M118 20L119.0607 23.9393L123 25L119.0607 26.0607L118 30L116.9393 26.0607L113 25L116.9393 23.9393L118 20Z"
+        android:strokeAlpha="0.30"
+        android:strokeColor="@color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.5" />
+
+    <path
+        android:pathData="M118 142L119.0607 145.9393L123 147L119.0607 148.0607L118 152L116.9393 148.0607L113 147L116.9393 145.9393L118 142Z"
+        android:strokeAlpha="0.30"
+        android:strokeColor="@color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.5" />
+
+    <!-- ===== Star 4 (17:311) + Star 6 (17:312): #FEF08A @50% ===== -->
+    <path
+        android:fillColor="@color/sparkle_yellow_50"
+        android:pathData="M231 59L229.30294 52.69706L223 51L229.30294 49.30294L231 43L232.69706 49.30294L239 51L232.69706 52.69706L231 59Z" />
+
+    <path
+        android:fillColor="@color/sparkle_yellow_50"
+        android:pathData="M53 182L51.30294 175.69706L45 174L51.30294 172.30294L53 166L54.69706 172.30294L61 174L54.69706 175.69706L53 182Z" />
+
+    <!-- ===== Star 7 (17:313) + Star 3 (17:316): #FEF08A ===== -->
+    <path
+        android:fillColor="@color/sparkle_yellow"
+        android:pathData="M118 20L119.0607 23.9393L123 25L119.0607 26.0607L118 30L116.9393 26.0607L113 25L116.9393 23.9393L118 20Z" />
+
+    <path
+        android:fillColor="@color/sparkle_yellow"
+        android:pathData="M118 142L119.0607 145.9393L123 147L119.0607 148.0607L118 152L116.9393 148.0607L113 147L116.9393 145.9393L118 142Z" />
+
+    <!-- ===== Các chấm sáng lilac #CBB5F0 @50% ===== -->
+    <!-- 17:314 Ellipse 9 (3x3) -->
+    <path
+        android:fillColor="@color/sparkle_lilac_50"
+        android:pathData="M123 18.5A1.5 1.5 0 1 1 126 18.5A1.5 1.5 0 1 1 123 18.5Z" />
+
+    <!-- 17:315 Ellipse 8 (5x5) -->
+    <path
+        android:fillColor="@color/sparkle_lilac_50"
+        android:pathData="M129 25.5A2.5 2.5 0 1 1 134 25.5A2.5 2.5 0 1 1 129 25.5Z" />
+
+    <!-- 17:317 Ellipse 6 (6x6) -->
+    <path
+        android:fillColor="@color/sparkle_lilac_50"
+        android:pathData="M123 152A3 3 0 1 1 129 152A3 3 0 1 1 123 152Z" />
+
+    <!-- 17:318 Ellipse 10 (3x3) -->
+    <path
+        android:fillColor="@color/sparkle_lilac_50"
+        android:pathData="M121 142.5A1.5 1.5 0 1 1 124 142.5A1.5 1.5 0 1 1 121 142.5Z" />
+
+</vector>

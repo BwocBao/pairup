@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.Html;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.widget.Button;
@@ -23,7 +22,6 @@ public class LoginActivity extends BaseActivity {
     private Button btnLogin;
     private Button btnRegister;
     private TextView tvForgotPassword;
-    private TextView tvWelcomeTitle;
 
     private boolean isPasswordVisible = false;
 
@@ -40,7 +38,6 @@ public class LoginActivity extends BaseActivity {
         setContentView(R.layout.activity_login);
 
         initViews();
-        setupWelcomeTitle();
         setupListeners();
     }
 
@@ -51,12 +48,6 @@ public class LoginActivity extends BaseActivity {
         btnLogin = findViewById(R.id.btnLogin);
         btnRegister = findViewById(R.id.btnRegister);
         tvForgotPassword = findViewById(R.id.tvForgotPassword);
-        tvWelcomeTitle = findViewById(R.id.tvWelcomeTitle);
-    }
-
-    private void setupWelcomeTitle() {
-        String welcomeText = "Chào mừng bạn đến với <font color=\"#FF5CAA\">PairUp!</font>";
-        tvWelcomeTitle.setText(Html.fromHtml(welcomeText, Html.FROM_HTML_MODE_LEGACY));
     }
 
     private void setupListeners() {

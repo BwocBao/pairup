@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Pill "Tạo tài khoản mới" — Figma 46:120 (350x70)
+    nền #1E1853 @ 90% (#1E1853E5), viền 2px #B068E8 @ 70%, bo tròn hoàn toàn (r = 35).
+    Chỉ dùng ở activity_login.xml.
+-->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#1E1853" />
+    <solid android:color="#E51E1853" />
     <stroke
-        android:width="1.5dp"
+        android:width="2dp"
         android:color="#B2B068E8" />
-    <corners android:radius="28dp" />
+    <corners android:radius="35dp" />
 </shape>

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Button "Đăng nhập" — Figma 30:55 / component 7:73
+    gradient ngang #B292E9 -> #F3A0C8, bán kính 24 (button 202x60).
+    Chỉ dùng ở activity_login.xml.
+-->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <gradient
@@ -6,5 +11,5 @@
         android:endColor="#F3A0C8"
         android:startColor="#B292E9"
         android:type="linear" />
-    <corners android:radius="28dp" />
+    <corners android:radius="24dp" />
 </shape>

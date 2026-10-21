@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Thiết bị đăng nhập - Figma 169:431.
+    Quy đổi khung 420x912 -> 360dp (hệ số 0.857), giống màn Cài đặt / Trợ giúp.
+    Card hiện tại và các card thiết bị khác được DevicesFragment bơm vào 2 container.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".DevicesFragment">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp">
+
+            <!-- Header: chỉ có nút quay lại, tiêu đề lớn nằm trong nội dung -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="45dp"
+                android:paddingHorizontal="14dp">
+
+                <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/forgot_nav_back"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_back" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="30dp">
+
+                <TextView
+                    style="@style/PairUpScreenTitle"
+                    android:layout_marginTop="18dp"
+                    android:text="@string/devices_title" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/inter_regular"
+                    android:lineSpacingExtra="2dp"
+                    android:text="@string/devices_subtitle"
+                    android:textColor="@color/register_subtitle"
+                    android:textSize="17sp" />
+
+                <TextView
+                    style="@style/PairUpSectionLabel"
+                    android:layout_marginTop="20dp"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/devices_section_current"
+                    android:textColor="@color/white" />
+
+                <!-- Card "thiết bị này" -->
+                <LinearLayout
+                    android:id="@+id/current_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tv_section_other"
+                    style="@style/PairUpSectionLabel"
+                    android:layout_marginTop="40dp"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/devices_section_other"
+                    android:textColor="@color/white" />
+
+                <!-- Các card thiết bị khác -->
+                <LinearLayout
+                    android:id="@+id/other_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical" />
+
+                <!-- Nút đăng xuất tất cả - Figma 169:431 (Group 13), trạng thái huỷ 208:288 -->
+                <LinearLayout
+                    android:id="@+id/btn_logout_all"
+                    android:layout_width="match_parent"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="24dp"
+                    android:background="@drawable/bg_logout_all_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ProgressBar
+                        android:id="@+id/progress_logging_out"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:indeterminateTint="@color/device_danger"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+
+                    <TextView
+                        android:id="@+id/tv_logout_all"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFamily="@font/inter_bold"
+                        android:text="@string/devices_logout_all"
+                        android:textColor="@color/device_danger"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

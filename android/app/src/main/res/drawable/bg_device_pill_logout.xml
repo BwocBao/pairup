@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Pill "Đăng xuất" của từng thiết bị (Figma 169:431):
+    nền cùng màu card #473E8A, viền 2dp #E83D40 70%, r=20dp + gợn sóng khi chạm.
+-->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/device_card_fill" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/device_logout_stroke" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+</ripple>

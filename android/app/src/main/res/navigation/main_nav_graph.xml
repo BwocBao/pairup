@@ -88,6 +88,14 @@
             app:exitAnim="@anim/fade_out"
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_settings_to_devices"
+            app:destination="@id/devicesFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -107,4 +115,10 @@
         android:name="com.example.pairup.TermsFragment"
         android:label="@string/terms_title"
         tools:layout="@layout/fragment_terms" />
+
+    <fragment
+        android:id="@+id/devicesFragment"
+        android:name="com.example.pairup.DevicesFragment"
+        android:label="@string/devices_title"
+        tools:layout="@layout/fragment_devices" />
 </navigation>

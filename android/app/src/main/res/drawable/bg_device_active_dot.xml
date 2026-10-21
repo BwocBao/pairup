@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chấm trạng thái "Đang hoạt động" (Figma 169:431): 12px -> 10dp, #50AA9C -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/device_active" />
+</shape>
