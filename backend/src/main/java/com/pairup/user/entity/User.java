@@ -75,6 +75,13 @@ public class User {
     @Column(name = "daily_goal_minutes", nullable = false)
     private int dailyGoalMinutes = 10;
 
+    /**
+     * Đường dẫn (https) tới ảnh đại diện trên Cloudinary; null nếu chưa có. Chỉ lưu URL, ảnh nằm ở Cloudinary
+     * (xem AvatarService và CloudinaryImageStorage). URL có số phiên bản, đổi ảnh thì URL đổi nên app không bị dính ảnh cũ.
+     */
+    @Column(name = "avatar_url")
+    private String avatarUrl;
+
     /** Instant = một thời điểm tuyệt đối (UTC), cột TIMESTAMPTZ. */
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();

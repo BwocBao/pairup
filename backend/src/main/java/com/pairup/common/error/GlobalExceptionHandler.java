@@ -34,6 +34,16 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse("INTERNAL_ERROR", "Lỗi hệ thống, vui lòng thử lại sau", null));
     }
 
+    /**
+     * Tệp tải lên vượt giới hạn (spring.servlet.multipart.max-file-size): 413. Phải bắt riêng để có mã và thông báo
+     * riêng cho app; nếu không sẽ rơi vào bộ bắt lỗi chung với mã chung chung.
+     */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleTooLarge(Exception e) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(new ErrorResponse("PAYLOAD_TOO_LARGE", "Tệp quá lớn, ảnh tối đa 2 MB", null));
+    }
+
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApi(ApiException e) {
         return ResponseEntity.status(e.getStatus())

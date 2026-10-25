@@ -28,6 +28,17 @@ public class ProfileService {
     }
 
     /**
+     * Ghi (hoặc xóa, khi url = null) đường dẫn ảnh đại diện. Giao dịch ngắn, chỉ một lần ghi: AvatarService gọi
+     * hàm này SAU KHI đã làm xong việc gọi mạng tới Cloudinary.
+     */
+    @Transactional
+    public User setAvatarUrl(Long userId, String url) {
+        User user = getById(userId);
+        user.setAvatarUrl(url);
+        return user;
+    }
+
+    /**
      * SỬA HỒ SƠ (từng phần). Các bước:
      * 1. Lấy người dùng theo id từ token.
      * 2. Tên: nếu gửi thì bỏ khoảng trắng hai đầu và không được rỗng.
