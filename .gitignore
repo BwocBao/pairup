@@ -33,3 +33,9 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Spring Boot
+backend/target/
+backend/build/
+.env
+*.env
