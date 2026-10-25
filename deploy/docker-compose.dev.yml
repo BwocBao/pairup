@@ -1,0 +1,26 @@
+# Môi trường PHÁT TRIỂN trên máy cá nhân: chạy PostgreSQL và Redis bằng Docker.
+# Bật:   docker compose -f deploy/docker-compose.dev.yml up -d
+# Tắt:   docker compose -f deploy/docker-compose.dev.yml stop      (giữ dữ liệu)
+# Xóa sạch dữ liệu: docker compose -f deploy/docker-compose.dev.yml down -v   (cờ -v xóa cả volume pgdata)
+# Mật khẩu "pairup" chỉ dùng trên máy bạn để dev. Môi trường thật phải dùng mật khẩu khác, đặt qua biến môi trường.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:                 # tạo sẵn CSDL, người dùng và mật khẩu trong lần chạy đầu tiên
+      POSTGRES_DB: pairup
+      POSTGRES_USER: pairup
+      POSTGRES_PASSWORD: pairup
+    ports:
+      # "cổng trên máy bạn : cổng trong container". Dùng 5433 (không phải 5432) vì máy bạn đã có
+      # PostgreSQL cài sẵn chiếm cổng 5432; nếu trùng, app sẽ kết nối nhầm vào PostgreSQL đó.
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # lưu dữ liệu ra ổ đĩa để tắt container không mất dữ liệu
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"              # Redis dùng cho: danh sách đen access token, giới hạn tần suất (sau này cả presence, quota AI)
+
+volumes:
+  pgdata:
