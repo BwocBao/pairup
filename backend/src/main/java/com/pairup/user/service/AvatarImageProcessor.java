@@ -45,8 +45,10 @@ public class AvatarImageProcessor {
     private static final float JPEG_QUALITY = 0.85f;
 
     /**
-     * Các bước: (1) tìm bộ đọc ảnh theo nội dung file, chỉ nhận JPEG và PNG; (2) đọc kích thước, từ chối quá nhỏ /
-     * quá lớn; (3) giải mã; (4) cắt hình vuông ở giữa; (5) thu nhỏ về tối đa 512; (6) mã hóa JPEG.
+     * Các bước:
+     * (1) tìm bộ đọc ảnh theo nội dung file, chỉ nhận JPEG và PNG;
+     * (2) đọc kích thước, từ chối quá nhỏ / quá lớn;
+     * (3) giải mã; (4) cắt hình vuông ở giữa; (5) thu nhỏ về tối đa 512; (6) mã hóa JPEG.
      * Ảnh PNG trong suốt được đặt lên nền trắng vì JPEG không có độ trong suốt.
      */
     public byte[] toAvatarJpeg(byte[] data) {

@@ -10,18 +10,18 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Lưu ảnh lên Cloudinary (dịch vụ lưu và phân phối ảnh qua CDN). Bật bằng pairup.storage.mode = cloudinary.
+ * TÍCH HỢP CLOUDINARY (Dịch vụ lưu trữ mây & CDN)
  *
- * VÌ SAO DÙNG CLOUDINARY: ảnh không nằm trên VPS (đỡ dung lượng ổ, không phải tự dựng Nginx phục vụ ảnh), người dùng
- * tải ảnh từ máy chủ CDN gần họ. Gói miễn phí đủ cho đồ án.
+ * [CÔNG TẮC THÔNG MINH]: @ConditionalOnProperty
+ * - Class này chỉ được Spring Boot "đánh thức" và cấp phát RAM nếu trong application.yaml
+ *   có dòng cấu hình: pairup.storage.mode = cloudinary. Ngược lại, nó sẽ ngủ đông.
  *
- * TÊN ẢNH: public_id = {thư mục gốc}/{name}, ví dụ "pairup-dev/avatars/42". Thư mục gốc theo môi trường
- * (CLOUDINARY_FOLDER) để máy dev và máy chạy thật dùng chung một tài khoản Cloudinary mà không ghi đè ảnh của nhau.
- * Tên cố định + overwrite = tải ảnh mới thì thay ảnh cũ. invalidate = báo CDN bỏ bản cũ khỏi bộ nhớ đệm.
- * Mỗi lần ghi đè Cloudinary tăng "version" trong URL (…/v1712345678/…), nên URL mới khác URL cũ và app không bị dính ảnh cũ.
- *
- * BẢO MẬT: api_secret chỉ nằm trong biến môi trường, KHÔNG được ghi vào log hay trả cho client. Mọi lệnh gọi đều đi
- * từ server (chữ ký tạo bằng api_secret), app Android không bao giờ biết khóa Cloudinary.
+ * CHIẾN LƯỢC THIẾT KẾ & BẢO MẬT:
+ * 1. Chống lỗi ngầm (Fail-Fast): Thiếu cấu hình là ngắt app ngay lúc khởi động,
+ *    không để cảnh "app chạy được nửa chừng mới báo lỗi".
+ * 2. Bảo mật tuyệt đối: api_secret chỉ lưu trên Server, tuyệt đối không lộ ra Frontend.
+ * 3. Timeout an toàn: connection_timeout = 5s để nếu Cloudinary lag, API chủ động ngắt,
+ *    giải phóng luồng (thread), cứu Server khỏi nguy cơ chết chùm.
  */
 @Component
 @ConditionalOnProperty(prefix = "pairup.storage", name = "mode", havingValue = "cloudinary")
@@ -32,30 +32,44 @@ public class CloudinaryImageStorage implements ImageStorage {
     private final Cloudinary cloudinary;
     private final String folder;
 
+    /**
+     * @Value("${...:default}"): Dấu ":" dùng để gán giá trị mặc định nếu yaml không cấu hình.
+     * VD: Không cấu hình folder thì tự lấy tên "pairup-dev".
+     * Dấu ":" đứng một mình ở cuối (upload-prefix:) nghĩa là mặc định là chuỗi rỗng "".
+     */
     public CloudinaryImageStorage(
             @Value("${pairup.storage.cloudinary.cloud-name:}") String cloudName,
             @Value("${pairup.storage.cloudinary.api-key:}") String apiKey,
             @Value("${pairup.storage.cloudinary.api-secret:}") String apiSecret,
             @Value("${pairup.storage.cloudinary.folder:pairup-dev}") String folder,
             @Value("${pairup.storage.cloudinary.upload-prefix:}") String uploadPrefix) {
-        // Thiếu khóa thì dừng ngay lúc khởi động với thông báo rõ ràng, tốt hơn là chạy rồi lỗi mơ hồ lúc người dùng tải ảnh
+
+        // Fail-Fast: Thiếu khóa là ném lỗi dừng khởi động ngay lập tức
         if (cloudName.isBlank() || apiKey.isBlank() || apiSecret.isBlank()) {
             throw new IllegalStateException("STORAGE_MODE=cloudinary cần đủ ba biến môi trường "
                     + "CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET");
         }
+
+        // @SuppressWarnings: Yêu cầu IDE (IntelliJ/Eclipse) không gạch vàng cảnh báo ép kiểu
+        // ObjectUtils.asMap: Cú pháp viết tắt cực nhanh để tạo Map Key-Value của Cloudinary
         @SuppressWarnings("unchecked")
         Map<String, Object> config = ObjectUtils.asMap(
                 "cloud_name", cloudName,
                 "api_key", apiKey,
                 "api_secret", apiSecret,
                 "secure", true,                  // luôn trả đường dẫn https
-                "connection_timeout", 5,         // giây; không để một lần tải ảnh treo luồng xử lý quá lâu
+                "connection_timeout", 5,         // Chống treo luồng mạng (5 giây)
                 "timeout", 20);
-        // upload-prefix chỉ dùng trong test để trỏ về máy chủ Cloudinary giả; khi chạy thật để trống
+
+        // upload-prefix chỉ dùng trong test để trỏ về máy chủ giả
         if (!uploadPrefix.isBlank()) {
             config.put("upload_prefix", uploadPrefix);
         }
+
         this.cloudinary = new Cloudinary(config);
+
+        // Cắt gọt chuỗi (Regex): Dọn sạch các dấu gạch chéo dư thừa "/" ở đầu và cuối
+        // Đề phòng trường hợp dev gõ nhầm cấu hình thành "//pairup-dev///"
         this.folder = folder.replaceAll("^/+|/+$", "");
     }
 
@@ -64,34 +78,42 @@ public class CloudinaryImageStorage implements ImageStorage {
     }
 
     /**
-     * Gửi ảnh lên Cloudinary và trả đường dẫn https. Thư viện ném RuntimeException khi Cloudinary từ chối
-     * (sai khóa, hết hạn mức...) và IOException khi lỗi mạng; ta gộp cả hai thành ImageStorageException.
+     * TẢI ẢNH LÊN CLOUDINARY
      */
     @Override
     public String upload(String name, byte[] jpeg) {
         try {
             Map<?, ?> result = cloudinary.uploader().upload(jpeg, ObjectUtils.asMap(
                     "public_id", publicId(name),
-                    "overwrite", true,
-                    "invalidate", true,
+                    "overwrite", true,      // QUAN TRỌNG: Ghi đè file cũ cùng tên để dọn rác
+                    "invalidate", true,     // QUAN TRỌNG: Xóa bộ nhớ đệm (cache) trên toàn cầu để user thấy ảnh mới ngay lập tức
                     "resource_type", "image",
                     "unique_filename", false,
                     "use_filename", false));
+
             Object url = result.get("secure_url");
+
+            // Cú pháp Pattern Matching (Java 16+): "(url instanceof String s)"
+            // Gộp 2 bước: Kiểm tra xem url có phải kiểu String không, nếu phải thì ép kiểu gán luôn vào biến "s".
+            // Rất gọn và tránh lỗi NullPointerException / ClassCastException.
             if (!(url instanceof String s) || s.isBlank()) {
                 throw new ImageStorageException("Cloudinary không trả secure_url");
             }
             return s;
+
         } catch (ImageStorageException e) {
             throw e;
         } catch (Exception e) {
-            // Chỉ ghi thông báo lỗi, không ghi cấu hình (có api_secret)
+            // Chỉ ghi thông báo lỗi ra log. Tuyệt đối KHÔNG log biến "config" vì chứa api_secret
             log.error("Tải ảnh {} lên Cloudinary thất bại: {}", name, e.getMessage());
             throw new ImageStorageException("Tải ảnh lên Cloudinary thất bại", e);
         }
     }
 
-    /** Xóa ảnh. Kết quả "ok" hoặc "not found" đều là thành công (ảnh không còn nữa). */
+    /**
+     * XÓA ẢNH.
+     * Nếu ảnh không tồn tại ("not found"), Cloudinary vẫn trả về thành công (coi như đã xóa).
+     */
     @Override
     public void delete(String name) {
         try {

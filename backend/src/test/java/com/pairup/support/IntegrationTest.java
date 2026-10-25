@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -64,10 +65,13 @@ public abstract class IntegrationTest {
     @Autowired protected StringRedisTemplate redis;
     @Autowired protected CapturingEmailSender mail;
     @Autowired protected CapturingImageStorage images;
+    @Autowired protected com.pairup.realtime.service.WebSocketSessionRegistry wsRegistry;
+    @Autowired protected org.springframework.messaging.simp.SimpMessagingTemplate messaging;
     @Autowired protected JwtService jwtService;
     @Autowired @Qualifier("mailExecutor") protected Executor mailExecutor;
 
     protected Api api;
+    private final java.util.List<RawStomp> openSockets = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @BeforeEach
     void resetState() {
@@ -77,6 +81,40 @@ public abstract class IntegrationTest {
         flushRedis();
         mail.clear();
         images.clear();
+    }
+
+    /**
+     * Sau mỗi test: đóng mọi kết nối WebSocket test đã mở và CHỜ sổ kết nối của server sạch hẳn. Bắt buộc, vì id người dùng
+     * được dùng lại giữa các test (TRUNCATE ... RESTART IDENTITY), kết nối sót lại của test trước sẽ tính vào giới hạn của test sau.
+     */
+    @AfterEach
+    void closeWebSockets() {
+        openSockets.forEach(RawStomp::close);
+        openSockets.clear();
+        await().atMost(Duration.ofSeconds(10)).until(() -> wsRegistry.size() == 0);
+    }
+
+    // ------------------------------------------------------------------ WebSocket
+
+    protected int port() {
+        return Integer.parseInt(env.getRequiredProperty("local.server.port"));
+    }
+
+    /** Mở một kết nối WebSocket (chỉ bắt tay), tự đóng sau test. */
+    protected RawStomp wsOpen() throws Exception {
+        RawStomp s = RawStomp.open(port());
+        openSockets.add(s);
+        return s;
+    }
+
+    /** Mở kết nối rồi CONNECT bằng token, khẳng định server trả CONNECTED. */
+    protected RawStomp wsConnect(String accessToken) throws Exception {
+        RawStomp s = wsOpen();
+        RawStomp.Frame reply = s.connect(accessToken);
+        if (reply == null || !"CONNECTED".equals(reply.command())) {
+            throw new IllegalStateException("CONNECT không thành công: " + reply);
+        }
+        return s;
     }
 
     // ------------------------------------------------------------------ Redis / CSDL

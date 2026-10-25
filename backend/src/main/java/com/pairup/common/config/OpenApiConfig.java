@@ -46,6 +46,11 @@ import org.springframework.context.annotation.Configuration;
                 6. Nếu làm mới cũng thất bại (401): xóa token và đưa người dùng về màn Đăng nhập.
                 7. Các thao tác đổi mật khẩu, đặt lại mật khẩu, đăng xuất mọi thiết bị làm **mọi token cũ mất hiệu lực ngay**.
 
+                ## Thời gian thực (WebSocket)
+                Tin đẩy từ server (ghép cặp, tin nhắn, cuộc gọi đến) đi qua WebSocket STOMP ở `ws://<máy chủ>/ws`, **không có trong Swagger**.
+                Xem hướng dẫn chi tiết trong tệp `docs/websocket.md` của kho mã: cách kết nối, gửi token trong khung CONNECT, các kênh,
+                mã lỗi và cách tự nối lại.
+
                 ## Định dạng lỗi
                 Mọi lỗi nghiệp vụ trả JSON `{ "code": "...", "message": "...", "details": { ... } }`. App dựa vào `code` để xử lý,
                 hiện `message` (tiếng Việt) cho người dùng. Với `VALIDATION_ERROR`, `details` là bản đồ tên trường sang lý do sai để tô đỏ đúng ô nhập.

@@ -3,6 +3,7 @@ package com.pairup.common.security;
 import java.time.Duration;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -31,22 +32,33 @@ public class TokenRevocationService {
     private static final String USER_BEFORE = "auth:revoked-before:";
 
     private final StringRedisTemplate redis;
+    private final ApplicationEventPublisher events;
     private final Duration keepFor;
 
-    public TokenRevocationService(StringRedisTemplate redis,
+    public TokenRevocationService(StringRedisTemplate redis, ApplicationEventPublisher events,
                                   @Value("${pairup.jwt.access-token-ttl}") Duration accessTtl) {
         this.redis = redis;
+        this.events = events;
         this.keepFor = accessTtl.plusMinutes(1);
     }
 
-    /** Từ chối mọi access token của một thiết bị (một họ refresh token). Lệnh Redis: SET key 1 EX giây. */
+    /**
+     * Từ chối mọi access token của một thiết bị (một họ refresh token). Lệnh Redis: SET key 1 EX giây.
+     * Rồi phát FamilyRevokedEvent để các kết nối WebSocket đang mở của thiết bị đó bị đóng ngay (xem WebSocketSessionRegistry).
+     */
     public void revokeFamily(UUID familyId) {
         redis.opsForValue().set(FAMILY + familyId, "1", keepFor);
+        events.publishEvent(new FamilyRevokedEvent(familyId));
     }
 
-    /** Từ chối mọi access token của người này đã cấp TRƯỚC thời điểm hiện tại (tính bằng mili giây). */
+    /**
+     * Từ chối mọi access token của người này đã cấp TRƯỚC thời điểm hiện tại (tính bằng mili giây), rồi phát
+     * UserTokensRevokedEvent kèm đúng mốc đó để đóng các kết nối WebSocket cũ của người này.
+     */
     public void revokeUserTokensIssuedBefore(Long userId) {
-        redis.opsForValue().set(USER_BEFORE + userId, String.valueOf(System.currentTimeMillis()), keepFor);
+        long now = System.currentTimeMillis();
+        redis.opsForValue().set(USER_BEFORE + userId, String.valueOf(now), keepFor);
+        events.publishEvent(new UserTokensRevokedEvent(userId, now));
     }
 
     /**

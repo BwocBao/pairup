@@ -49,6 +49,10 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password", "/api/auth/verify-reset-code",
                                 "/api/auth/reset-password").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
+                        // WebSocket: bước bắt tay HTTP (GET /ws kèm Upgrade) được mở tự do vì trình duyệt/app không gắn
+                        // được header Authorization theo kiểu thường. Việc XÁC THỰC làm ở khung STOMP CONNECT (xem
+                        // StompAuthChannelInterceptor): không có token hợp lệ thì bị từ chối ngay tại đó.
+                        .requestMatchers("/ws", "/ws/**").permitAll()
                         // Cơ chế báo lỗi của Spring Boot: Khi code của bạn bị nổ lỗi
                         //(ví dụ: NullPointerException do code ngu, lỗi chia cho 0, hoặc lỗi kết nối DB),
                         //hệ thống sẽ ngầm quăng ra lỗi 500 (Internal Server Error).
