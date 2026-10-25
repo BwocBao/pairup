@@ -87,6 +87,54 @@ class SettingsTest extends IntegrationTest {
         assertThat(other.<Boolean>at("$.showOnline")).isTrue();
     }
 
+    /** Chạy {@code n} yêu cầu CÙNG LÚC (chờ nhau ở vạch xuất phát để thật sự đồng thời) và trả mã trạng thái của từng yêu cầu. */
+    private java.util.List<Integer> runConcurrently(int n, java.util.function.Supplier<com.pairup.support.Api.Resp> call)
+            throws Exception {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(n);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try {
+            var futures = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+            for (int i = 0; i < n; i++) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return call.get().status();
+                }));
+            }
+            start.countDown();
+            var out = new java.util.ArrayList<Integer>();
+            for (var f : futures) {
+                out.add(f.get());
+            }
+            return out;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @DisplayName("8 yêu cầu XEM cài đặt đầu tiên cùng lúc: tất cả 200, chỉ tạo đúng 1 dòng (không lỗi 500 do tranh chấp)")
+    void concurrentFirstGetCreatesOneRow() throws Exception {
+        var acc = newVerifiedAccount();
+
+        var statuses = runConcurrently(8, () -> api.get("/api/users/me/settings", acc.accessToken()));
+
+        assertThat(statuses).as("mã trạng thái: %s", statuses).containsOnly(200);
+        assertThat(jdbc.queryForObject("select count(*) from user_preference", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("8 yêu cầu SỬA cài đặt đầu tiên cùng lúc: tất cả 200, đúng 1 dòng, giá trị được lưu")
+    void concurrentFirstPutCreatesOneRow() throws Exception {
+        var acc = newVerifiedAccount();
+
+        var statuses = runConcurrently(8, () ->
+                api.put("/api/users/me/settings", Json.of("showOnline", false), acc.accessToken()));
+
+        assertThat(statuses).as("mã trạng thái: %s", statuses).containsOnly(200);
+        assertThat(jdbc.queryForObject("select count(*) from user_preference", Integer.class)).isEqualTo(1);
+        assertThat(api.get("/api/users/me/settings", acc.accessToken()).<Boolean>at("$.showOnline")).isFalse();
+    }
+
     @Test
     @DisplayName("Xóa tài khoản thì cài đặt xóa theo (CASCADE)")
     void deletedWithUser() {

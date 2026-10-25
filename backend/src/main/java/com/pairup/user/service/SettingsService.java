@@ -25,12 +25,27 @@ public class SettingsService {
     }
 
     /**
-     * LẤY CÀI ĐẶT. Người chưa từng mở cài đặt chưa có dòng nào: ta TẠO dòng mặc định ngay lúc đó
-     * ("lấy hoặc tạo"). Nhờ vậy API luôn trả được một bộ cài đặt đầy đủ, app không phải xử lý trường hợp "chưa có".
+     * LẤY HOẶC TẠO CÀI ĐẶT NGƯỜI DÙNG (Lazy Initialization an toàn)
+     *
+     * TẠI SAO KHÔNG DÙNG `.orElseGet(() -> prefs.save(...))` NHƯ BÌNH THƯỜNG?
+     * - Lỗ hổng Race Condition: Nếu app gọi API 2 lần cùng một lúc (do lag mạng hoặc click đúp).
+     *   Cả 2 request cùng thấy DB trống -> Cùng gọi lệnh `save()`.
+     * - Hậu quả: Request đến sau bị Database tát thẳng tay vì vi phạm trùng ID (Khóa chính),
+     *   văng lỗi Exception không ai đỡ -> API sập luồng, trả về HTTP 500 nát bét.
+     *
+     * CÁCH GIẢI QUYẾT: ĐÁ QUẢ BÓNG PHÂN XỬ XUỐNG CẤP DATABASE
+     * 1. `insertIfAbsent`: Chạy lệnh `INSERT ... ON CONFLICT DO NOTHING`. Ta dặn Database:
+     *    "Nếu chưa có thì mài tạo, nếu có thằng khác nhanh tay tạo trước rồi thì im lặng bỏ qua nhé".
+     *    Nhờ vậy, dù hàng chục request lao vào cùng lúc, KHÔNG CÓ LỖI NÀO BỊ VĂNG RA.
+     * 2. `findById` (lần 2): Sau khi chèn an toàn, ta đọc lại. Dù dòng cài đặt đó do chính ta
+     *    vừa tạo, hay do thằng khác vừa tạo hộ, ta đều chắc chắn 100% lấy được dữ liệu.
      */
     @Transactional
     public UserPreference get(Long userId) {
-        return prefs.findById(userId).orElseGet(() -> prefs.save(new UserPreference(userId)));
+        return prefs.findById(userId).orElseGet(() -> {
+            prefs.insertIfAbsent(userId);
+            return prefs.findById(userId).orElseThrow();
+        });
     }
 
     /**
