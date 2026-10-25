@@ -15,9 +15,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Tải lên và xóa ảnh đại diện. Cố ý KHÔNG gắn @Transactional cho cả hàm: việc gửi ảnh lên Cloudinary là gọi mạng
- * (có thể mất vài giây), không được giữ kết nối CSDL mở suốt thời gian đó. Chỉ bước ghi URL vào CSDL (ProfileService.setAvatarUrl)
- * mới nằm trong giao dịch ngắn.
+ * XỬ LÝ NGHIỆP VỤ ẢNH & KIẾN TRÚC PHÂN TÁN
+ * LƯU Ý QUAN TRỌNG VỀ DATABASE TRANSACTION:
+ * Class này cố tình KHÔNG ĐẶT `@Transactional` ở mức class. Vì quá trình gọi mạng
+ * sang Cloudinary rất chậm. Nếu bọc Transaction cho toàn bộ hàm, connection tới Database
+ * sẽ bị khóa (lock) ngâm trong nhiều giây -> Hệ thống sập ngay khi có đông người tải ảnh.
  */
 @Service
 public class AvatarService {
@@ -45,14 +47,24 @@ public class AvatarService {
     }
 
     /**
-     * TẢI ẢNH ĐẠI DIỆN. Các bước:
-     * 1. Lấy người dùng theo id từ token (tài khoản đã bị xóa thì 401).
-     * 2. Giới hạn tần suất: mỗi người tối đa N lần tải mỗi giờ, để không ai dùng hết hạn mức Cloudinary của cả nhóm. Quá thì 429.
-     * 3. Đọc nội dung file. Dung lượng tối đa đã bị Spring chặn từ trước (spring.servlet.multipart.max-file-size) và trả 413.
-     * 4. AvatarImageProcessor kiểm tra đây thật sự là ảnh JPEG/PNG, cắt vuông, thu nhỏ, mã hóa lại JPEG. Sai thì 400 INVALID_IMAGE.
-     * 5. Gửi lên ImageStorage (Cloudinary). Lỗi mạng hoặc Cloudinary từ chối thì 502, CSDL không đổi gì.
-     * 6. Ghi URL mới vào hồ sơ trong một giao dịch ngắn rồi trả hồ sơ cập nhật.
-     * Nếu bước 6 lỗi thì ảnh đã lên Cloudinary nhưng hồ sơ chưa trỏ tới; lần tải sau cùng tên nên ghi đè, không để rác.
+     * TẢI LÊN VÀ CẬP NHẬT ẢNH ĐẠI DIỆN (AVATAR)
+     *
+     * QUY TRÌNH BẢO MẬT & XỬ LÝ PHÂN TÁN:
+     * 1. Xác thực tồn tại: Đảm bảo user gọi API là hợp lệ, chưa bị khóa/xóa (trả 401/404 nếu lỗi).
+     * 2. Rate Limiting (Chống phá hoại): Giới hạn N lần tải/giờ để ngăn hacker viết script spam
+     *    làm cạn kiệt tài nguyên lưu trữ và băng thông Cloudinary của hệ thống (trả 429).
+     * 3. Lọc dung lượng: Kích thước file tối đa đã bị Spring boot chặn từ cửa (trả 413).
+     * 4. Xử lý ảnh (AvatarImageProcessor): Bắt buộc convert sang JPEG, cắt vuông, thu nhỏ.
+     *    Bước này triệt tiêu hoàn toàn mã độc giấu trong file (nếu có) và tối ưu dung lượng (trả 400).
+     *
+     * CHIẾN LƯỢC LƯU TRỮ KHÔNG DÙNG TRANSACTION DÀI (Short Transaction):
+     * 5. Đẩy lên Cloudinary: Gọi API qua mạng rủi ro cao (có thể mất vài giây). Nếu lỗi mạng -> báo 502,
+     *    Lúc này DB chưa bị đụng chạm gì nên cực kỳ an toàn.
+     * 6. Ghi Database & Tự dọn rác (Self-healing): Lưu URL vào DB bằng một giao dịch (transaction) cực ngắn chớp nhoáng.
+     *    - RỦI RO BẤT ĐỒNG BỘ: Giả sử bước 5 lên Cloudinary thành công, nhưng bước 6 lưu DB sập.
+     *      Hệ thống sẽ có một bức ảnh "rác" trên mây không ai trỏ tới.
+     *    - CÁCH GIẢI QUYẾT: Dùng tên file cố định (VD: avatar_user_15). Lần tải sau, Cloudinary
+     *      sẽ tự động GHI ĐÈ lên chính file rác đó. Tuyệt đối không sinh rác, không cần viết Cronjob dọn dẹp!
      */
     public User upload(Long userId, MultipartFile file) {
         profiles.getById(userId);
@@ -73,9 +85,10 @@ public class AvatarService {
             throw new ApiException(HttpStatus.BAD_GATEWAY, "AVATAR_UPLOAD_FAILED",
                     "Không tải được ảnh lên, vui lòng thử lại sau");
         }
+
         return profiles.setAvatarUrl(userId, url);
     }
-
+    
     /**
      * XÓA ẢNH ĐẠI DIỆN. Chưa có ảnh thì không làm gì (kết quả vẫn là "không có ảnh"). Có ảnh thì XÓA TRÊN CLOUDINARY TRƯỚC
      * rồi mới xóa URL trong CSDL: nếu xóa ảnh lỗi thì báo 502 và hồ sơ giữ nguyên, người dùng thử lại được. Làm ngược lại

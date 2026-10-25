@@ -1,19 +1,17 @@
 package com.pairup.common.storage;
 
 /**
- * Nơi lưu ảnh do người dùng tải lên. Tách thành interface để đổi nơi lưu mà không sửa nơi dùng:
- * CloudinaryImageStorage lưu lên Cloudinary (thật), DisabledImageStorage báo "chưa cấu hình" (mặc định, để app
- * vẫn chạy được khi chưa có tài khoản Cloudinary). Test dùng một bản giả giữ ảnh trong bộ nhớ.
- * Cách nào được dùng do thuộc tính pairup.storage.mode quyết định (cloudinary hoặc none).
- *
- * "name" là tên logic của ảnh, ví dụ "avatars/42". Mỗi nơi lưu tự ghép thêm thư mục gốc của môi trường.
- * Dùng tên CỐ ĐỊNH (theo id người dùng) nên tải ảnh mới là GHI ĐÈ ảnh cũ, không bao giờ để lại ảnh mồ côi.
+ * INTERFACE LƯU TRỮ ẢNH (Áp dụng Dependency Inversion & Strategy Pattern)
+ * TẠI SAO PHẢI CÓ INTERFACE NÀY?
+ * - Giảm sự phụ thuộc (Decoupling): Service gọi lưu ảnh không cần biết ảnh đang được lưu
+ *   ở ổ cứng local, AWS S3, hay Cloudinary. Giúp đổi nền tảng dễ dàng mà không sửa logic lõi.
+ * - Hỗ trợ Testing: Khi viết Unit Test, ta có thể dễ dàng chèn một "MockStorage" (giả lập)
+ *   vào thay vì phải gọi mạng thật làm chậm quá trình test.
+ * CHIẾN LƯỢC ĐẶT TÊN:
+ * Dùng tên CỐ ĐỊNH (theo user ID) thay vì UUID ngẫu nhiên. Điều này giúp Cloudinary
+ * luôn GHI ĐÈ ảnh cũ khi tải ảnh mới, triệt tiêu hoàn toàn rác hệ thống (ảnh mồ côi).
  */
 public interface ImageStorage {
-
-    /** Lưu ảnh JPEG (ghi đè nếu đã có), trả về đường dẫn https công khai của ảnh. Lỗi thì ném ImageStorageException. */
     String upload(String name, byte[] jpeg);
-
-    /** Xóa ảnh. Ảnh không tồn tại cũng coi là thành công. Lỗi thật sự thì ném ImageStorageException. */
     void delete(String name);
 }
