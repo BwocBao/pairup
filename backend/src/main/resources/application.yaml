@@ -1,0 +1,103 @@
+# Cấu hình ứng dụng. Giá trị dạng ${TEN_BIEN:mac_dinh} nghĩa là: lấy từ biến môi trường TEN_BIEN,
+# không có thì dùng giá trị mặc định (chỉ để chạy trên máy cá nhân).
+spring:
+  application:
+    name: pairup-backend
+  config:
+    # Đọc file .env (cấu hình riêng của máy) nếu có. "optional" nghĩa là không có file thì vẫn chạy bình thường
+    # (trên VPS và khi chạy test không có file này).
+    import: optional:file:./.env[.properties]
+  datasource:                       # kết nối PostgreSQL (cổng 5433, xem deploy/docker-compose.dev.yml)
+    url: jdbc:postgresql://localhost:5433/pairup
+    username: pairup
+    password: pairup
+  jpa:
+    open-in-view: false             # không giữ kết nối CSDL mở suốt vòng đời yêu cầu web (tránh lỗi hiệu năng ngầm)
+    hibernate:
+      ddl-auto: none      # bảng do Flyway tạo (db/migration), không để Hibernate tự tạo hay sửa
+  servlet:
+    multipart:                      # giới hạn tệp tải lên (ảnh đại diện). Vượt thì Spring chặn ngay và trả 413
+      max-file-size: 2MB
+      max-request-size: 3MB
+  mail:                             # gửi email qua SMTP (mặc định Gmail). Xem hướng dẫn tạo "mật khẩu ứng dụng" trong tài liệu
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}     # địa chỉ Gmail của dự án; KHÔNG ghi trực tiếp vào file, đặt bằng biến môi trường
+    password: ${MAIL_PASSWORD:}     # "mật khẩu ứng dụng" 16 ký tự của Gmail; KHÔNG commit
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+      mail.smtp.connectiontimeout: 5000   # không để một lần gửi email treo luồng quá lâu (mili giây)
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # Mặc định thư viện chờ Redis tới 60 giây nên khi Redis chết, mọi yêu cầu treo rất lâu.
+      # Đặt ngắn để lỗi báo ngay (hệ thống "đóng cửa khi lỗi", trả 500 thay vì treo).
+      timeout: 2s
+      connect-timeout: 2s
+
+management:
+  health:
+    # Mặc định Spring thêm "kiểm tra SMTP còn sống" vào sức khỏe tổng; Gmail chập chờn thì /actuator/health báo DOWN
+    # và cả app bị coi là chết dù chỉ việc gửi email gặp sự cố. Gửi email lỗi chỉ ảnh hưởng người dùng xin mã.
+    mail:
+      enabled: false
+
+server:
+  forward-headers-strategy: framework   # sau này đứng sau Nginx vẫn lấy đúng IP thật của người dùng
+
+pairup:
+  jwt:
+    # Khóa ký access token, PHẢI dài ít nhất 32 ký tự. Giá trị mặc định chỉ để dev: khi chạy thật phải đặt
+    # biến môi trường JWT_SECRET, tuyệt đối không dùng giá trị này (ai biết khóa thì tự tạo được token giả).
+    secret: ${JWT_SECRET:dev-only-secret-dev-only-secret-dev-only-0123456789}
+    access-token-ttl: 15m           # access token sống ngắn: lỡ bị lộ thì thiệt hại có giới hạn
+    refresh-token-ttl: 30d          # refresh token sống dài để người dùng không phải đăng nhập lại thường xuyên
+    refresh-grace: 10s              # ân hạn: dùng lại refresh token cũ trong thời gian này vẫn được (mạng chập chờn)
+  # Giới hạn tần suất (đếm trong Redis, xem RateLimiter)
+  rate-limit:
+    register-per-hour: 5        # đăng ký: tối đa mỗi IP / 1 giờ
+    login-per-email-15m: 10     # đăng nhập: tối đa mỗi email / 15 phút
+    login-per-ip-15m: 30        # đăng nhập: tối đa mỗi IP / 15 phút
+    refresh-per-minute: 60      # làm mới token: tối đa mỗi IP / 1 phút
+    change-password-per-15m: 5  # đổi mật khẩu: tối đa mỗi người dùng / 15 phút (chặn đoán mật khẩu hiện tại)
+    code-send-per-email-per-hour: 3   # gửi mã email: tối đa mỗi email / 1 giờ (chống spam hộp thư của người khác)
+    code-send-per-ip-per-hour: 10     # gửi mã email: tối đa mỗi IP / 1 giờ
+    code-verify-per-ip-15m: 30        # nhập mã / đổi mật khẩu bằng resetToken: tối đa mỗi IP / 15 phút
+    avatar-per-hour: 10               # tải ảnh đại diện: tối đa mỗi người / 1 giờ (bảo vệ hạn mức Cloudinary)
+  # Mã 6 số gửi qua email (xác nhận email, quên mật khẩu)
+  email-code:
+    # Khóa bí mật để băm mã (HMAC). Dài ít nhất 32 ký tự. Giá trị mặc định chỉ để dev: khi chạy thật phải đặt
+    # biến môi trường EMAIL_CODE_SECRET (nếu không, ai biết giá trị này và có CSDL sẽ dò ra mã).
+    secret: ${EMAIL_CODE_SECRET:dev-only-email-code-secret-dev-only-0123456789}
+    ttl: 10m                  # mã sống 10 phút
+    max-attempts: 5           # tối đa 5 lần nhập sai mỗi mã, quá thì mã bị hủy
+    resend-cooldown: 60s      # hai lần gửi mã cho cùng một email phải cách nhau ít nhất 60 giây
+    reset-token-ttl: 10m      # resetToken (sau khi nhập đúng mã quên mật khẩu) sống 10 phút
+  # Gửi email
+  mail:
+    mode: ${MAIL_MODE:smtp}   # smtp = gửi thật; log = chỉ in nội dung email (KÈM MÃ) ra log, CHỈ dùng khi phát triển
+    from: ${MAIL_FROM:${MAIL_USERNAME:no-reply@pairup.local}}
+  # Nơi lưu ảnh người dùng tải lên (ảnh đại diện)
+  storage:
+    mode: ${STORAGE_MODE:none}        # none = chưa bật (API tải ảnh trả 503); cloudinary = lưu lên Cloudinary
+    cloudinary:                       # chỉ cần khi mode = cloudinary. Lấy ở trang Dashboard của Cloudinary
+      cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+      api-key: ${CLOUDINARY_API_KEY:}
+      api-secret: ${CLOUDINARY_API_SECRET:}   # KHÔNG ghi trực tiếp vào file, KHÔNG commit, KHÔNG dán vào chat
+      folder: ${CLOUDINARY_FOLDER:pairup-dev} # thư mục gốc; máy dev và máy chạy thật dùng tên khác nhau để khỏi ghi đè ảnh nhau
+  # Dọn tài khoản chưa xác nhận email
+  cleanup:
+    unverified-account-ttl: 24h     # tài khoản chưa xác nhận quá thời gian này bị xóa, giải phóng email
+    interval: PT1H                  # chu kỳ chạy việc dọn (định dạng ISO-8601: PT1H = 1 giờ)
+    initial-delay: PT1M             # chờ bao lâu sau khi khởi động mới chạy lần đầu
+
+# Trang Swagger (/swagger-ui.html)
+springdoc:
+  swagger-ui:
+    tags-sorter: alpha              # xếp nhóm API theo số trong tên ("1. ...", "2. ...") cho đúng thứ tự dùng
+    persist-authorization: true     # tải lại trang không mất token đã dán vào nút Authorize (đỡ phải dán lại khi thử)
+    display-request-duration: true
