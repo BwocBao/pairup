@@ -1,5 +1,6 @@
 package com.pairup.auth.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -11,8 +12,11 @@ import jakarta.validation.constraints.Size;
  * Giới hạn độ dài (255, 200) để chặn kẻ gửi chuỗi khổng lồ làm tốn bộ nhớ khi băm.
  */
 public record LoginRequest(
+        @Schema(description = "Email đã đăng ký.", example = "an.nguyen@gmail.com")
         @NotBlank @Size(max = 255) String email,
+        @Schema(description = "Mật khẩu.", example = "Abcd1234")
         @NotBlank @Size(max = 200) String password,
         // Tên thiết bị do app tự gửi (ví dụ "Oppo Reno 15") để hiện trong màn "Thiết bị đăng nhập". Tùy chọn.
+        @Schema(description = "Tên thiết bị (tùy chọn), hiện ở màn Thiết bị đăng nhập.", example = "Oppo Reno 15")
         @Size(max = 100) String deviceName) {
 }

@@ -90,3 +90,10 @@ pairup:
     unverified-account-ttl: 24h     # tài khoản chưa xác nhận quá thời gian này bị xóa, giải phóng email
     interval: PT1H                  # chu kỳ chạy việc dọn (định dạng ISO-8601: PT1H = 1 giờ)
     initial-delay: PT1M             # chờ bao lâu sau khi khởi động mới chạy lần đầu
+
+# Trang Swagger (/swagger-ui.html)
+springdoc:
+  swagger-ui:
+    tags-sorter: alpha              # xếp nhóm API theo số trong tên ("1. ...", "2. ...") cho đúng thứ tự dùng
+    persist-authorization: true     # tải lại trang không mất token đã dán vào nút Authorize (đỡ phải dán lại khi thử)
+    display-request-duration: true

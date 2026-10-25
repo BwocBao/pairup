@@ -1,5 +1,7 @@
 package com.pairup.auth.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.pairup.user.dto.UserResponse;
 
 /**
@@ -10,5 +12,13 @@ import com.pairup.user.dto.UserResponse;
  *                 lần làm mới phải thay bằng refreshToken MỚI (cái cũ đã bị đánh dấu đã dùng).
  * - user        : thông tin người dùng (không có mật khẩu) để app hiện ngay, khỏi gọi thêm /users/me.
  */
-public record AuthResponse(String accessToken, long expiresIn, String refreshToken, UserResponse user) {
+public record AuthResponse(
+        @Schema(description = "Token ngắn hạn (15 phút). Gửi trong header Authorization: Bearer <accessToken> ở mọi API có ổ khóa.")
+        String accessToken,
+        @Schema(description = "Số giây accessToken còn sống (900).", example = "900")
+        long expiresIn,
+        @Schema(description = "Token dài hạn (30 ngày), chỉ dùng để đổi lấy cặp token mới ở POST /api/auth/refresh. Cất an toàn, và sau mỗi lần làm mới phải thay bằng token mới.")
+        String refreshToken,
+        @Schema(description = "Hồ sơ người dùng, để hiện ngay mà khỏi gọi thêm GET /api/users/me.")
+        UserResponse user) {
 }
