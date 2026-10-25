@@ -3,6 +3,10 @@
 spring:
   application:
     name: pairup-backend
+  config:
+    # Đọc file .env (cấu hình riêng của máy) nếu có. "optional" nghĩa là không có file thì vẫn chạy bình thường
+    # (trên VPS và khi chạy test không có file này).
+    import: optional:file:./.env[.properties]
   datasource:                       # kết nối PostgreSQL (cổng 5433, xem deploy/docker-compose.dev.yml)
     url: jdbc:postgresql://localhost:5433/pairup
     username: pairup
