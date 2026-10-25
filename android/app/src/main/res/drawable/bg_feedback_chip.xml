@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Chip "Lỗi xảy ra ở đâu?" - Figma 321:1628..1632.
+    Nghỉ: #7C3AED đặc (như Figma); chọn: thêm viền 2dp #C28FEF. r=24 -> 20dp.
+
+    View cao 48dp để đủ touch target, nền inset 5dp trên/dưới nên chip vẫn vẽ cao 38dp.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_selected="true">
+        <inset
+            android:insetTop="5dp"
+            android:insetBottom="5dp">
+            <ripple android:color="#33FFFFFF">
+                <item android:id="@android:id/mask">
+                    <shape android:shape="rectangle">
+                        <solid android:color="@color/white" />
+                        <corners android:radius="20dp" />
+                    </shape>
+                </item>
+                <item>
+                    <shape android:shape="rectangle">
+                        <solid android:color="@color/feedback_type" />
+                        <stroke
+                            android:width="2dp"
+                            android:color="@color/feedback_chip_border" />
+                        <corners android:radius="20dp" />
+                    </shape>
+                </item>
+            </ripple>
+        </inset>
+    </item>
+
+    <item>
+        <inset
+            android:insetTop="5dp"
+            android:insetBottom="5dp">
+            <ripple android:color="#33FFFFFF">
+                <item android:id="@android:id/mask">
+                    <shape android:shape="rectangle">
+                        <solid android:color="@color/white" />
+                        <corners android:radius="20dp" />
+                    </shape>
+                </item>
+                <item>
+                    <shape android:shape="rectangle">
+                        <solid android:color="@color/feedback_type" />
+                        <corners android:radius="20dp" />
+                    </shape>
+                </item>
+            </ripple>
+        </inset>
+    </item>
+</selector>

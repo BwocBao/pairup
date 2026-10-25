@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hàng "Ảnh chụp màn hình (nếu có)" (Figma 321:1652): nền #473E8A, r=12 -> 10dp -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/device_card_fill" />
+    <corners android:radius="10dp" />
+</shape>

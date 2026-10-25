@@ -2,6 +2,7 @@ package com.example.pairup;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Patterns;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -66,12 +67,12 @@ public class RegisterStep1Fragment extends Fragment {
     }
 
     private void setupListeners() {
-        // Nút Tiếp tục: kiểm tra dữ liệu rồi chuyển sang bước 2
+        // Nút Tiếp tục: kiểm tra dữ liệu rồi chuyển sang bước xác nhận email
         btnNext.setOnClickListener(v -> {
             if (validateInputs()) {
                 RegisterActivity activity = (RegisterActivity) requireActivity();
                 activity.setDisplayName(getUsername());
-                activity.goToNextStep();
+                activity.submitAccountInfo(getEmail());
             }
         });
 
@@ -88,9 +89,13 @@ public class RegisterStep1Fragment extends Fragment {
         return etUsername.getText() != null ? etUsername.getText().toString().trim() : "";
     }
 
+    private String getEmail() {
+        return etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+    }
+
     private boolean validateInputs() {
         String username = getUsername();
-        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+        String email = getEmail();
         String password = etPassword.getText() != null ? etPassword.getText().toString().trim() : "";
         String confirmPassword = etConfirmPassword.getText() != null ? etConfirmPassword.getText().toString().trim() : "";
 
@@ -101,7 +106,14 @@ public class RegisterStep1Fragment extends Fragment {
         }
 
         if (email.isEmpty()) {
-            etEmail.setError("Vui lòng nhập email hoặc số điện thoại");
+            etEmail.setError("Vui lòng nhập email");
+            etEmail.requestFocus();
+            return false;
+        }
+
+        // Bước tiếp theo gửi mã xác nhận tới email nên phải là email hợp lệ.
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            etEmail.setError(getString(R.string.register_email_invalid));
             etEmail.requestFocus();
             return false;
         }

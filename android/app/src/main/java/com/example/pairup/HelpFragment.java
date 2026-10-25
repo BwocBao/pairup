@@ -16,7 +16,7 @@ import androidx.navigation.fragment.NavHostFragment;
  *
  * <p>4 card FAQ lấy từ component "Frame 77", mặc định ở trạng thái Collapsed (chỉ hiện
  * tiêu đề, mũi tên chĩa lên); chạm vào card để mở/đóng câu trả lời. Card "Gửi góp ý"
- * chưa có kênh gửi nên chưa gán hành động.</p>
+ * mở màn Gửi góp ý / Báo lỗi.</p>
  */
 public class HelpFragment extends Fragment {
 
@@ -68,7 +68,9 @@ public class HelpFragment extends Fragment {
             card.setOnClickListener(v -> toggleFaq(card));
         }
 
-        // TODO: card "Gửi góp ý" chờ kênh gửi góp ý/API -> chưa gán hành động.
+        // TODO: chưa có kênh gửi góp ý/API -> mở màn Gửi góp ý (Figma 266:1559).
+        view.findViewById(R.id.card_feedback).setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(R.id.action_help_to_feedback));
     }
 
     /** Mở/đóng câu trả lời của card; mũi tên xoay theo trạng thái. */

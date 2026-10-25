@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nút gửi (Figma 321:1656 "Gửi báo lỗi", 250x50 r24):
+    gradient ngang #8B52EB -> #F37DB6, bán kính 24 -> 20dp.
+    Dùng cho cả "Gửi góp ý" (nút mới, frame 266:1559 chưa có).
+
+    View cao 48dp để đủ touch target, nền inset 2.5dp trên/dưới nên nút vẫn vẽ cao 43dp.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetTop="2.5dp"
+    android:insetBottom="2.5dp">
+    <shape android:shape="rectangle">
+        <gradient
+            android:angle="0"
+            android:endColor="#F37DB6"
+            android:startColor="#8B52EB"
+            android:type="linear" />
+        <corners android:radius="20dp" />
+    </shape>
+</inset>

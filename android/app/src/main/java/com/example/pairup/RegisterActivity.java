@@ -22,43 +22,70 @@ import java.util.ArrayList;
 /**
  * Màn hình chính của luồng đăng ký.
  *
- * <p>Activity chỉ giữ phần khung chung: nút Back, thanh tiến trình 3 đoạn và
- * {@code fragmentContainer}. Nội dung từng bước được tách thành 3 fragment:</p>
+ * <p>Activity chỉ giữ phần khung chung: nút Back, thanh tiến trình 4 đoạn và
+ * {@code fragmentContainer}. Nội dung từng bước được tách thành 4 fragment:</p>
  * <ul>
  *     <li>Bước 1 - {@link RegisterStep1Fragment}: nhập thông tin tài khoản.</li>
- *     <li>Bước 2 - {@link RegisterStep2Fragment}: chọn trình độ tiếng Anh.</li>
- *     <li>Bước 3 - {@link RegisterStep3Fragment}: chọn mục tiêu và thời lượng luyện.</li>
+ *     <li>Bước 2 - {@link RegisterVerifyFragment}: nhập mã 6 số xác nhận email ở bước 1.</li>
+ *     <li>Bước 3 - {@link RegisterStep2Fragment}: chọn trình độ tiếng Anh.</li>
+ *     <li>Bước 4 - {@link RegisterStep3Fragment}: chọn mục tiêu và thời lượng luyện.</li>
  * </ul>
  *
  * <p>Các bước được add/hide (không dùng replace) để dữ liệu người dùng đã nhập ở
  * bước trước vẫn còn khi quay lại.</p>
  *
- * <p>Sau bước 3, {@link #completeRegistration(ArrayList, int)} mở
+ * <p>Sau bước 4, {@link #completeRegistration(ArrayList, int)} mở
  * {@link RegisterCompleteActivity} - màn hình "Tạo tài khoản 4" (Figma 230:426) -
  * để tóm tắt lựa chọn của người dùng trước khi vào app.</p>
  */
 public class RegisterActivity extends BaseActivity {
 
-    public static final int STEP_1 = 1;
-    public static final int STEP_2 = 2;
-    public static final int STEP_3 = 3;
+    /** Bước 1: nhập tên, email, ngôn ngữ, mật khẩu. */
+    public static final int STEP_ACCOUNT = 1;
+    /** Bước 2: nhập mã xác nhận email đã nhập ở bước 1. */
+    public static final int STEP_VERIFY = 2;
+    /** Bước 3: chọn trình độ tiếng Anh (RegisterStep2Fragment). */
+    public static final int STEP_LEVEL = 3;
+    /** Bước 4: chọn mục tiêu và thời lượng luyện (RegisterStep3Fragment). */
+    public static final int STEP_GOALS = 4;
 
     private static final String STATE_CURRENT_STEP = "state_current_step";
     private static final String STATE_DISPLAY_NAME = "state_display_name";
     private static final String STATE_ENGLISH_LEVEL = "state_english_level";
+    private static final String STATE_EMAIL = "state_email";
     private static final String STEP_TAG_PREFIX = "register_step_";
 
-    private final View[] stepIndicators = new View[3];
-    private int currentStep = STEP_1;
+    private final View[] stepIndicators = new View[4];
+    private int currentStep = STEP_ACCOUNT;
 
     /** Tên người dùng lấy từ bước 1, dùng để tóm tắt ở màn hình hoàn tất. */
     private String displayName = "";
-    /** Trình độ tiếng Anh lấy từ bước 2, dùng để tóm tắt ở màn hình hoàn tất. */
+    /** Trình độ tiếng Anh lấy từ bước 3, dùng để tóm tắt ở màn hình hoàn tất. */
     private String englishLevel = "";
+    /** Email nhập ở bước 1, dùng để hiển thị (đã che) ở bước xác nhận. */
+    private String email = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Khôi phục dữ liệu TRƯỚC khi setContentView: FragmentContainerView tạo view cho các
+        // fragment được khôi phục ngay trong setContentView, và bước xác nhận cần email này.
+        if (savedInstanceState != null) {
+            currentStep = savedInstanceState.getInt(STATE_CURRENT_STEP, STEP_ACCOUNT);
+            displayName = savedInstanceState.getString(STATE_DISPLAY_NAME, "");
+            englishLevel = savedInstanceState.getString(STATE_ENGLISH_LEVEL, "");
+            email = savedInstanceState.getString(STATE_EMAIL, "");
+            if (displayName == null) {
+                displayName = "";
+            }
+            if (englishLevel == null) {
+                englishLevel = "";
+            }
+            if (email == null) {
+                email = "";
+            }
+        }
 
         EdgeToEdge.enable(
                 this,
@@ -71,6 +98,7 @@ public class RegisterActivity extends BaseActivity {
         stepIndicators[0] = findViewById(R.id.stepIndicator1);
         stepIndicators[1] = findViewById(R.id.stepIndicator2);
         stepIndicators[2] = findViewById(R.id.stepIndicator3);
+        stepIndicators[3] = findViewById(R.id.stepIndicator4);
 
         applyWindowInsets();
 
@@ -85,18 +113,9 @@ public class RegisterActivity extends BaseActivity {
         });
 
         if (savedInstanceState == null) {
-            showStep(STEP_1);
+            showStep(STEP_ACCOUNT);
         } else {
             // FragmentManager đã tự khôi phục các fragment, chỉ cần đồng bộ lại thanh tiến trình.
-            currentStep = savedInstanceState.getInt(STATE_CURRENT_STEP, STEP_1);
-            displayName = savedInstanceState.getString(STATE_DISPLAY_NAME, "");
-            englishLevel = savedInstanceState.getString(STATE_ENGLISH_LEVEL, "");
-            if (displayName == null) {
-                displayName = "";
-            }
-            if (englishLevel == null) {
-                englishLevel = "";
-            }
             updateStepIndicator(currentStep);
         }
     }
@@ -107,13 +126,14 @@ public class RegisterActivity extends BaseActivity {
         outState.putInt(STATE_CURRENT_STEP, currentStep);
         outState.putString(STATE_DISPLAY_NAME, displayName);
         outState.putString(STATE_ENGLISH_LEVEL, englishLevel);
+        outState.putString(STATE_EMAIL, email);
     }
 
     /**
      * Chuyển sang bước kế tiếp (dùng cho nút "Tiếp tục" ở các fragment).
      */
     public void goToNextStep() {
-        if (currentStep < STEP_3) {
+        if (currentStep < STEP_GOALS) {
             showStep(currentStep + 1);
         }
     }
@@ -122,7 +142,7 @@ public class RegisterActivity extends BaseActivity {
      * Quay lại bước trước (dùng cho nút Back / phím back của hệ thống).
      */
     public void goToPreviousStep() {
-        if (currentStep > STEP_1) {
+        if (currentStep > STEP_ACCOUNT) {
             showStep(currentStep - 1);
         }
     }
@@ -136,13 +156,39 @@ public class RegisterActivity extends BaseActivity {
         this.displayName = displayName != null ? displayName : "";
     }
 
-    /** Lưu trình độ tiếng Anh chọn ở bước 2 để hiển thị ở màn hình hoàn tất. */
+    /** Lưu trình độ tiếng Anh chọn ở bước 3 để hiển thị ở màn hình hoàn tất. */
     public void setEnglishLevel(String englishLevel) {
         this.englishLevel = englishLevel != null ? englishLevel : "";
     }
 
+    /** Email người dùng nhập ở bước 1 (bước xác nhận dùng để hiển thị email đã che). */
+    public String getEmail() {
+        return email;
+    }
+
     /**
-     * Kết thúc 3 bước đăng ký: mở màn hình hoàn tất ("Tạo tài khoản 4")
+     * Bước 1 -> bước xác nhận: lưu email và mở màn hình nhập mã.
+     * Nếu fragment xác nhận đã tồn tại (người dùng quay lại sửa email) thì xoá mã cũ.
+     */
+    public void submitAccountInfo(String email) {
+        this.email = email != null ? email : "";
+
+        Fragment verifyStep = getSupportFragmentManager()
+                .findFragmentByTag(STEP_TAG_PREFIX + STEP_VERIFY);
+        if (verifyStep instanceof RegisterVerifyFragment) {
+            ((RegisterVerifyFragment) verifyStep).resetForEmail(this.email);
+        }
+
+        showStep(STEP_VERIFY);
+    }
+
+    /** Bấm "Nhập lại" ở bước xác nhận: quay về bước 1 để sửa email. */
+    public void backToAccountStep() {
+        showStep(STEP_ACCOUNT);
+    }
+
+    /**
+     * Kết thúc 4 bước đăng ký: mở màn hình hoàn tất ("Tạo tài khoản 4")
      * và đóng luồng đăng ký để phím Back không quay lại form.
      */
     public void completeRegistration(ArrayList<String> goals, int dailyMinutes) {
@@ -156,7 +202,7 @@ public class RegisterActivity extends BaseActivity {
     }
 
     private void handleBack() {
-        if (currentStep > STEP_1) {
+        if (currentStep > STEP_ACCOUNT) {
             showStep(currentStep - 1);
         } else {
             finish();
@@ -167,7 +213,7 @@ public class RegisterActivity extends BaseActivity {
      * Hiển thị fragment của bước {@code step} và cập nhật thanh tiến trình.
      */
     private void showStep(int step) {
-        if (step < STEP_1 || step > STEP_3) {
+        if (step < STEP_ACCOUNT || step > STEP_GOALS) {
             return;
         }
 
@@ -192,7 +238,7 @@ public class RegisterActivity extends BaseActivity {
             transaction.show(target);
         }
 
-        for (int otherStep = STEP_1; otherStep <= STEP_3; otherStep++) {
+        for (int otherStep = STEP_ACCOUNT; otherStep <= STEP_GOALS; otherStep++) {
             if (otherStep == step) {
                 continue;
             }
@@ -210,11 +256,13 @@ public class RegisterActivity extends BaseActivity {
 
     private Fragment createFragmentForStep(int step) {
         switch (step) {
-            case STEP_2:
+            case STEP_VERIFY:
+                return new RegisterVerifyFragment();
+            case STEP_LEVEL:
                 return new RegisterStep2Fragment();
-            case STEP_3:
+            case STEP_GOALS:
                 return new RegisterStep3Fragment();
-            case STEP_1:
+            case STEP_ACCOUNT:
             default:
                 return new RegisterStep1Fragment();
         }

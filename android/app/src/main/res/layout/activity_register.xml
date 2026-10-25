@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    RegisterActivity: khung chung của luồng đăng ký 3 bước.
-    Gồm nút Back, thanh tiến trình 3 đoạn và vùng chứa fragment (mỗi bước là 1 fragment).
+    RegisterActivity: khung chung của luồng đăng ký 4 bước.
+    Gồm nút Back, thanh tiến trình 4 đoạn và vùng chứa fragment (mỗi bước là 1 fragment).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -33,7 +33,7 @@
             android:src="@drawable/ic_back"
             app:tint="@color/white" />
 
-        <!-- Thanh tiến trình 3 đoạn: đoạn thứ i sáng khi đang ở bước >= i -->
+        <!-- Thanh tiến trình 4 đoạn: đoạn thứ i sáng khi đang ở bước >= i -->
         <LinearLayout
             android:id="@+id/layoutStepIndicator"
             android:layout_width="match_parent"
@@ -59,6 +59,14 @@
 
             <View
                 android:id="@+id/stepIndicator3"
+                android:layout_width="0dp"
+                android:layout_height="10dp"
+                android:layout_marginHorizontal="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_step_inactive" />
+
+            <View
+                android:id="@+id/stepIndicator4"
                 android:layout_width="0dp"
                 android:layout_height="10dp"
                 android:layout_marginStart="6dp"

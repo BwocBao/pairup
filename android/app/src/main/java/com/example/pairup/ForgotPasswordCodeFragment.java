@@ -164,25 +164,7 @@ public class ForgotPasswordCodeFragment extends Fragment {
         if (tvSubtitle == null) {
             return;
         }
-        tvSubtitle.setText(getString(R.string.forgot_code_subtitle, maskEmail(email)));
-    }
-
-    /**
-     * Che phần tên email, chỉ giữ lại đuôi miền: "nhom5@pairup.vn" -> "*****@pairup.vn".
-     */
-    private String maskEmail(String email) {
-        if (email == null) {
-            return "";
-        }
-        int atIndex = email.indexOf('@');
-        if (atIndex <= 0) {
-            return email;
-        }
-        StringBuilder masked = new StringBuilder();
-        for (int i = 0; i < atIndex; i++) {
-            masked.append('*');
-        }
-        return masked.append(email.substring(atIndex)).toString();
+        tvSubtitle.setText(getString(R.string.forgot_code_subtitle, EmailMask.mask(email)));
     }
 
     private void resendCode() {

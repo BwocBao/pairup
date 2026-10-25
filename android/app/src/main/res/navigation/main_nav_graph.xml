@@ -108,7 +108,22 @@
         android:id="@+id/helpFragment"
         android:name="com.example.pairup.HelpFragment"
         android:label="@string/help_title"
-        tools:layout="@layout/fragment_help" />
+        tools:layout="@layout/fragment_help">
+
+        <action
+            android:id="@+id/action_help_to_feedback"
+            app:destination="@id/feedbackFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/feedbackFragment"
+        android:name="com.example.pairup.FeedbackFragment"
+        android:label="@string/help_feedback_title"
+        tools:layout="@layout/fragment_feedback" />
 
     <fragment
         android:id="@+id/termsFragment"

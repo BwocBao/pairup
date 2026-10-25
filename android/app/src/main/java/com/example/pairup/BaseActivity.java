@@ -18,6 +18,12 @@ import androidx.appcompat.app.AppCompatActivity;
  */
 public class BaseActivity extends AppCompatActivity {
 
+    /**
+     * Khung bao rộng hơn ô nhập tối đa bao nhiêu dp thì vẫn coi là một phần của ô nhập.
+     * 24dp đủ cho viền/nền field và nút hiện mật khẩu, nhưng loại các layout lớn.
+     */
+    private static final int MAX_WRAPPER_EXTRA_DP = 24;
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -44,8 +50,10 @@ public class BaseActivity extends AppCompatActivity {
     /**
      * Điểm chạm có nằm trong vùng nhập hay không.
      *
-     * <p>Tính cả khung bao của ô nhập (container có nền/viền chứa EditText) để các nút
-     * phụ như hiện/ẩn mật khẩu vẫn giữ được bàn phím.</p>
+     * <p>Tính cả khung bao của ô nhập (nền/viền của field, nút hiện/ẩn mật khẩu) để các nút
+     * phụ như hiện/ẩn mật khẩu vẫn giữ được bàn phím. Khung bao chỉ được tính khi nó "ôm sát"
+     * ô nhập: nếu không, các layout lớn (ví dụ cả một tab của màn Gửi góp ý) sẽ bị coi là
+     * vùng nhập và bàn phím không hạ xuống khi người dùng chạm ra ngoài ô.</p>
      */
     private static boolean isTouchOnInput(View view, float x, float y) {
         if (view == null || !view.isShown()) {
@@ -53,9 +61,13 @@ public class BaseActivity extends AppCompatActivity {
         }
 
         if (view instanceof EditText) {
+            if (isInside(view, x, y)) {
+                return true;
+            }
             ViewParent parent = view.getParent();
-            return isInside(view, x, y)
-                    || (parent instanceof View && isInside((View) parent, x, y));
+            return parent instanceof View
+                    && isSnugWrapperAround((View) parent, view)
+                    && isInside((View) parent, x, y);
         }
 
         if (view instanceof ViewGroup) {
@@ -67,6 +79,15 @@ public class BaseActivity extends AppCompatActivity {
             }
         }
         return false;
+    }
+
+    /** Khung bao được coi là một phần của ô nhập khi không cao hơn ô nhập quá ngưỡng cho phép. */
+    private static boolean isSnugWrapperAround(View wrapper, View input) {
+        return wrapper.getHeight() - input.getHeight() <= dpToPx(wrapper, MAX_WRAPPER_EXTRA_DP);
+    }
+
+    private static int dpToPx(View view, int dp) {
+        return Math.round(dp * view.getResources().getDisplayMetrics().density);
     }
 
     private static boolean isInside(View view, float x, float y) {

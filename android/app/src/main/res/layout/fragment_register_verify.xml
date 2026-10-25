@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Bước 2 (mới) của luồng đăng ký: xác nhận email đã nhập ở bước 1 bằng mã 6 số.
+    Dựng theo màn "Quên mật khẩu - nhập mã" (fragment_forgot_code.xml) nhưng dùng
+    style của luồng đăng ký. Nút Back + thanh tiến trình nằm ở RegisterActivity.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="24dp">
+
+        <TextView
+            android:id="@+id/tvVerifyTitle"
+            style="@style/PairUpScreenTitle"
+            android:text="@string/register_verify_title" />
+
+        <TextView
+            android:id="@+id/tvVerifySubtitle"
+            style="@style/PairUpScreenSubtitle"
+            tools:text="Mã 6 số đã được gửi tới *****@gmail.com. Nhập mã để xác nhận email của bạn." />
+
+        <!-- 6 ô nhập mã, tự nhảy ô khi gõ và lùi ô khi xoá -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etCode1"
+                style="@style/PairUpCodeBox"
+                android:contentDescription="@string/register_verify_code_box_1"
+                android:importantForAutofill="no" />
+
+            <EditText
+                android:id="@+id/etCode2"
+                style="@style/PairUpCodeBox"
+                android:contentDescription="@string/register_verify_code_box_2"
+                android:importantForAutofill="no" />
+
+            <EditText
+                android:id="@+id/etCode3"
+                style="@style/PairUpCodeBox"
+                android:contentDescription="@string/register_verify_code_box_3"
+                android:importantForAutofill="no" />
+
+            <EditText
+                android:id="@+id/etCode4"
+                style="@style/PairUpCodeBox"
+                android:contentDescription="@string/register_verify_code_box_4"
+                android:importantForAutofill="no" />
+
+            <EditText
+                android:id="@+id/etCode5"
+                style="@style/PairUpCodeBox"
+                android:contentDescription="@string/register_verify_code_box_5"
+                android:importantForAutofill="no" />
+
+            <EditText
+                android:id="@+id/etCode6"
+                style="@style/PairUpCodeBox"
+                android:contentDescription="@string/register_verify_code_box_6"
+                android:importantForAutofill="no" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvResendCode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/inter_regular"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            tools:text="Gửi lại mã sau: 00:45" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="24dp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnConfirmVerify"
+            style="@style/PairUpPrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="32dp"
+            android:text="@string/register_verify_confirm" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_regular"
+                android:text="@string/register_verify_wrong_email"
+                android:textColor="@color/white"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvEnterAgain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/inter_bold"
+                android:minHeight="48dp"
+                android:gravity="center"
+                android:paddingHorizontal="8dp"
+                android:text="@string/register_verify_enter_again"
+                android:textColor="@color/forgot_link_strong"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ô icon kẹp giấy (Figma 321:1653): 50x50 r=5 -> 43x43 r=4dp, nền #8B75C2 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/feedback_attach_icon_box" />
+    <corners android:radius="4dp" />
+</shape>

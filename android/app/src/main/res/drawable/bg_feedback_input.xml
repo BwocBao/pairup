@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ô nhập nội dung (Figma 266:1649 / 321:1633): nền #1E1853, viền 1.5dp #C28FEF 70%, r=24 -> 20dp -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/bg_navy" />
+    <stroke
+        android:width="1.5dp"
+        android:color="@color/feedback_input_stroke" />
+    <corners android:radius="20dp" />
+</shape>

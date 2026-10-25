@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Gửi góp ý / Báo lỗi - Figma 266:1559 (tab Góp ý) và 321:1620 (tab Báo lỗi).
+    Quy đổi khung 420x974 -> 360dp (hệ số 0.857).
+    Hai tab dùng chung header; nội dung đổi qua 2 group_feedback / group_bug.
+    Nút "Gửi góp ý" là thiết kế thêm (frame Figma chưa có), cùng style với "Gửi báo lỗi".
+-->
+
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:scrollbars="none"
+    tools:context=".FeedbackFragment">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="8dp"
+        android:paddingBottom="24dp">
+
+        <!-- Header: quay lại + tiêu đề "Gửi góp ý" -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:paddingHorizontal="14dp">
+
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/forgot_nav_back"
+                android:padding="12dp"
+                android:src="@drawable/ic_back" />
+
+            <TextView
+                style="@style/PairUpScreenTitleSmall"
+                android:layout_gravity="center"
+                android:text="@string/help_feedback_title" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="30dp"
+            android:paddingTop="12dp">
+
+            <!-- LOẠI -->
+            <TextView
+                style="@style/PairUpSectionLabel"
+                android:fontFamily="@font/inter_bold"
+                android:text="@string/feedback_type_section" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:orientation="horizontal">
+
+                <!-- Góp ý (mặc định chọn) -->
+                <LinearLayout
+                    android:id="@+id/btn_type_feedback"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_feedback_type"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="13dp">
+
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_lightbulb" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFamily="@font/inter_bold"
+                        android:text="@string/feedback_type_idea"
+                        android:textColor="@color/white"
+                        android:textSize="17sp" />
+                </LinearLayout>
+
+                <Space
+                    android:layout_width="12dp"
+                    android:layout_height="1dp" />
+
+                <!-- Báo lỗi -->
+                <LinearLayout
+                    android:id="@+id/btn_type_bug"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_feedback_type"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="13dp">
+
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_bug" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFamily="@font/inter_bold"
+                        android:text="@string/feedback_type_bug"
+                        android:textColor="@color/white"
+                        android:textSize="17sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ================= Tab Góp ý ================= -->
+            <LinearLayout
+                android:id="@+id/group_feedback"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PairUpSectionLabel"
+                    android:layout_marginTop="19dp"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/feedback_rating_section" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/star_1"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/feedback_star_desc"
+                        android:focusable="true"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_star" />
+
+                    <ImageView
+                        android:id="@+id/star_2"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/feedback_star_desc"
+                        android:focusable="true"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_star" />
+
+                    <ImageView
+                        android:id="@+id/star_3"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/feedback_star_desc"
+                        android:focusable="true"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_star" />
+
+                    <ImageView
+                        android:id="@+id/star_4"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/feedback_star_desc"
+                        android:focusable="true"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_star" />
+
+                    <ImageView
+                        android:id="@+id/star_5"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:contentDescription="@string/feedback_star_desc"
+                        android:focusable="true"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_star" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/PairUpSectionLabel"
+                    android:layout_marginTop="24dp"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/feedback_content_section" />
+
+                <EditText
+                    android:id="@+id/et_feedback_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="171dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_feedback_input"
+                    android:fontFamily="@font/inter_regular"
+                    android:gravity="top|start"
+                    android:hint="@string/feedback_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLength="1000"
+                    android:paddingHorizontal="22dp"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="18dp"
+                    android:textColor="@color/white"
+                    android:textColorHint="@color/feedback_hint"
+                    android:textSize="14sp" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_send_feedback"
+                    android:layout_width="214dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="32dp"
+                    android:background="@drawable/bg_button_send_feedback"
+                    android:fontFamily="@font/inter_bold"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:text="@string/feedback_send"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="17sp" />
+            </LinearLayout>
+
+            <!-- ================= Tab Báo lỗi ================= -->
+            <LinearLayout
+                android:id="@+id/group_bug"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    style="@style/PairUpSectionLabel"
+                    android:layout_marginTop="19dp"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/feedback_where_section" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/chip_login"
+                        style="@style/PairUpFeedbackChip"
+                        android:text="@string/feedback_problem_login" />
+
+                    <Space
+                        android:layout_width="12dp"
+                        android:layout_height="1dp" />
+
+                    <TextView
+                        android:id="@+id/chip_match"
+                        style="@style/PairUpFeedbackChip"
+                        android:text="@string/feedback_problem_match" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/chip_call"
+                        style="@style/PairUpFeedbackChip"
+                        android:text="@string/feedback_problem_call" />
+
+                    <Space
+                        android:layout_width="12dp"
+                        android:layout_height="1dp" />
+
+                    <TextView
+                        android:id="@+id/chip_ai"
+                        style="@style/PairUpFeedbackChip"
+                        android:text="@string/feedback_problem_ai" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/chip_notification"
+                        style="@style/PairUpFeedbackChip"
+                        android:text="@string/feedback_problem_notification" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/PairUpSectionLabel"
+                    android:layout_marginTop="19dp"
+                    android:fontFamily="@font/inter_bold"
+                    android:text="@string/feedback_description_section" />
+
+                <EditText
+                    android:id="@+id/et_bug_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="86dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_feedback_input"
+                    android:fontFamily="@font/inter_regular"
+                    android:gravity="top|start"
+                    android:hint="@string/feedback_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLength="1000"
+                    android:paddingHorizontal="22dp"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="18dp"
+                    android:textColor="@color/white"
+                    android:textColorHint="@color/feedback_hint"
+                    android:textSize="14sp" />
+
+                <!-- TODO: chưa có API upload ảnh -> chỉ dựng UI theo Figma 321:1652. -->
+                <LinearLayout
+                    android:id="@+id/row_attach"
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_feedback_attach_row"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="14dp">
+
+                    <FrameLayout
+                        android:layout_width="43dp"
+                        android:layout_height="43dp"
+                        android:background="@drawable/bg_feedback_attach_icon">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_attach" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/inter_regular"
+                        android:text="@string/feedback_attach"
+                        android:textColor="@color/white"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_send_bug"
+                    android:layout_width="214dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="32dp"
+                    android:background="@drawable/bg_button_send_feedback"
+                    android:fontFamily="@font/inter_bold"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:text="@string/feedback_send_bug"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="17sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

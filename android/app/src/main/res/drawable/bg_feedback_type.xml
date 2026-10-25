@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Pill chọn LOẠI (Góp ý / Báo lỗi) - Figma 266:1618, 266:1697.
+    Chọn: #7C3AED đặc; chưa chọn: #7C3AED 50%. r=24 -> 20dp.
+
+    View cao 48dp để đủ touch target (Android Studio yêu cầu >= 48dp), nhưng nền
+    được inset 5dp trên/dưới nên pill vẫn vẽ cao 38dp đúng như Figma.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_selected="true">
+        <inset
+            android:insetTop="5dp"
+            android:insetBottom="5dp">
+            <ripple android:color="#33FFFFFF">
+                <item android:id="@android:id/mask">
+                    <shape android:shape="rectangle">
+                        <solid android:color="@color/white" />
+                        <corners android:radius="20dp" />
+                    </shape>
+                </item>
+                <item>
+                    <shape android:shape="rectangle">
+                        <solid android:color="@color/feedback_type" />
+                        <corners android:radius="20dp" />
+                    </shape>
+                </item>
+            </ripple>
+        </inset>
+    </item>
+
+    <item>
+        <inset
+            android:insetTop="5dp"
+            android:insetBottom="5dp">
+            <ripple android:color="#33FFFFFF">
+                <item android:id="@android:id/mask">
+                    <shape android:shape="rectangle">
+                        <solid android:color="@color/white" />
+                        <corners android:radius="20dp" />
+                    </shape>
+                </item>
+                <item>
+                    <shape android:shape="rectangle">
+                        <solid android:color="@color/feedback_type_inactive" />
+                        <corners android:radius="20dp" />
+                    </shape>
+                </item>
+            </ripple>
+        </inset>
+    </item>
+</selector>

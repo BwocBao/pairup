@@ -99,6 +99,20 @@
     <color name="device_active">#50AA9C</color>
     <color name="device_danger">#FF4D4F</color>
 
+    <!--
+        Màn Gửi góp ý / Báo lỗi (Figma 266:1559, 321:1620)
+        pill LOẠI #7C3AED (chưa chọn 50%), viền ô nhập #C28FEF 70%,
+        sao #FFFF00, hàng đính kèm #473E8A + ô icon #8B75C2
+    -->
+    <color name="feedback_type">#7C3AED</color>
+    <color name="feedback_type_inactive">#807C3AED</color>
+    <color name="feedback_input_stroke">#B2C28FEF</color>
+    <color name="feedback_chip_border">#FFC28FEF</color>
+    <color name="feedback_hint">#B3FFFFFF</color>
+    <color name="feedback_star_active">#FFFF00</color>
+    <color name="feedback_star_inactive">#B0B0B0</color>
+    <color name="feedback_attach_icon_box">#8B75C2</color>
+
     <!-- Chỉnh sửa hồ sơ: field email bị khoá -->
     <!-- #4D42B4 @ 10% -->
     <color name="edit_disabled_fill">#1A4D42B4</color>

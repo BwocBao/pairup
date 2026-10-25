@@ -36,6 +36,24 @@
     <string name="register_btn_next">Tiếp tục</string>
     <string name="register_already_have_account">Đã có tài khoản? </string>
     <string name="register_login_link">Đăng nhập</string>
+    <string name="register_email_invalid">Email không hợp lệ</string>
+
+    <!-- Register: xác nhận email sau bước 1 (dựng theo màn Quên mật khẩu - nhập mã) -->
+    <string name="register_verify_title">Xác nhận email</string>
+    <string name="register_verify_subtitle">Mã 6 số đã được gửi tới %1$s. Nhập mã để xác nhận email của bạn.</string>
+    <string name="register_verify_confirm">Xác nhận</string>
+    <string name="register_verify_resend_in">Gửi lại mã sau: %1$s</string>
+    <string name="register_verify_resend">Gửi lại mã</string>
+    <string name="register_verify_resent">Đã gửi lại mã xác nhận</string>
+    <string name="register_verify_incomplete">Vui lòng nhập đủ 6 số xác nhận</string>
+    <string name="register_verify_code_box_1">Số thứ 1</string>
+    <string name="register_verify_code_box_2">Số thứ 2</string>
+    <string name="register_verify_code_box_3">Số thứ 3</string>
+    <string name="register_verify_code_box_4">Số thứ 4</string>
+    <string name="register_verify_code_box_5">Số thứ 5</string>
+    <string name="register_verify_code_box_6">Số thứ 6</string>
+    <string name="register_verify_wrong_email">Sai email?</string>
+    <string name="register_verify_enter_again">Nhập lại</string>
 
     <!-- Register Step 2 Screen: Trình độ tiếng Anh (Figma 211:1428) -->
     <string name="register_step2_title">Trình độ nói tiếng anh của bạn?</string>
@@ -180,6 +198,35 @@
     <string name="devices_dialog_all_title">Đăng xuất khỏi tất cả các thiết bị?</string>
     <string name="devices_dialog_all_message">Các thiết bị sẽ bị đăng xuất và cần đăng nhập lại</string>
     <string name="devices_dialog_all_confirm">Đăng xuất tất cả</string>
+
+    <!-- Gửi góp ý / Báo lỗi (Figma 266:1559, 321:1620) -->
+    <string name="feedback_type_section">LOẠI</string>
+    <string name="feedback_type_idea">Góp ý</string>
+    <string name="feedback_type_bug">Báo lỗi</string>
+    <string name="feedback_rating_section">BẠN HÀI LÒNG VỚI PAIRUP</string>
+    <string name="feedback_content_section">NỘI DUNG</string>
+    <string name="feedback_where_section">LỖI XẢY RA Ở ĐÂU?</string>
+    <string name="feedback_description_section">MÔ TẢ LỖI</string>
+    <string name="feedback_hint">Hãy cho chúng mình biết...</string>
+    <string name="feedback_problem_login">Đăng nhập</string>
+    <string name="feedback_problem_match">Ghép cặp</string>
+    <string name="feedback_problem_call">Âm thanh/Cuộc gọi</string>
+    <string name="feedback_problem_ai">Gia sư AI</string>
+    <string name="feedback_problem_notification">Thông báo</string>
+    <string name="feedback_attach">Ảnh chụp màn hình (nếu có)</string>
+    <string name="feedback_send">Gửi góp ý</string>
+    <string name="feedback_send_bug">Gửi báo lỗi</string>
+    <string name="feedback_star_desc">Số sao đánh giá</string>
+    <!-- Tiếng Việt không chia số nhiều: chỉ cần "other". -->
+    <plurals name="feedback_star">
+        <item quantity="other">%1$d sao</item>
+    </plurals>
+    <string name="feedback_content_required">Bạn nhập nội dung trước khi gửi nhé</string>
+    <string name="feedback_sent_title">Đã gửi góp ý</string>
+    <string name="feedback_sent_message">Cảm ơn bạn! PairUp sẽ xem xét và phản hồi sớm nhất có thể.</string>
+    <string name="feedback_sent_title_bug">Đã gửi báo lỗi</string>
+    <string name="feedback_sent_message_bug">Cảm ơn bạn! Nhóm phát triển sẽ kiểm tra lỗi này ngay.</string>
+    <string name="feedback_sent_ok">Đã hiểu</string>
 
     <!-- Đổi mật khẩu trong Cài đặt (Figma 245:1238) -->
     <string name="change_password_title">Đổi mật khẩu</string>

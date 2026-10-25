@@ -13,8 +13,10 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import java.util.ArrayList;
 
 /**
- * Bước 3 của luồng đăng ký: chọn mục tiêu (nhiều lựa chọn), thời lượng luyện mỗi ngày
- * và bật/tắt nhắc luyện.
+ * Bước chọn mục tiêu (nhiều lựa chọn), thời lượng luyện mỗi ngày và bật/tắt nhắc luyện
+ * (màn "Tạo tài khoản 3" - Figma 227:492).
+ *
+ * <p>Trong luồng hiện tại đây là bước 4 (bước cuối) của luồng đăng ký.</p>
  */
 public class RegisterStep3Fragment extends Fragment {
 

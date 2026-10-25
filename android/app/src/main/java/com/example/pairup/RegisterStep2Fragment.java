@@ -9,7 +9,10 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 /**
- * Bước 2 của luồng đăng ký: chọn trình độ nói tiếng Anh (chọn 1 trong 3).
+ * Bước chọn trình độ nói tiếng Anh (màn "Tạo tài khoản 2" - Figma 211:1428).
+ *
+ * <p>Trong luồng hiện tại đây là bước 3, sau bước xác nhận email
+ * ({@link RegisterVerifyFragment}).</p>
  */
 public class RegisterStep2Fragment extends Fragment {
 
