@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Chip chọn thứ trong tuần - Figma 252:1788 (46x44, r=24, nền #7C3AED @ 50%).
+    View cao 48dp để đủ vùng chạm; phần nhìn thấy thu nhỏ bằng inset (38dp).
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <layer-list>
+            <item
+                android:bottom="5dp"
+                android:left="3dp"
+                android:right="3dp"
+                android:top="5dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/day_chip_on" />
+                    <corners android:radius="20dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item
+                android:bottom="5dp"
+                android:left="3dp"
+                android:right="3dp"
+                android:top="5dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/day_chip_off" />
+                    <corners android:radius="20dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

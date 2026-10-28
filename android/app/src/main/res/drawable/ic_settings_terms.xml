@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon "Điều khoản sử dụng" - Figma 242:1215 (tài liệu, 20x20) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="17dp"
+    android:height="17dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3.25 1.25V18.75H12V20H2V0H12.8887L18.25 5.36133V12.5H17V6.25H12V1.25H3.25ZM13.25 2.13867V5H16.1113L13.25 2.13867ZM4.5 5H10.75V6.25H4.5V5ZM15.75 7.5V8.75H4.5V7.5H15.75ZM4.5 11.25V10H15.75V11.25H4.5ZM4.5 13.75V12.5H12V13.75H4.5ZM4.5 16.25V15H12V16.25H4.5ZM15.75 13.75H22V15H15.75V13.75ZM15.75 17.5V16.25H22V17.5H15.75ZM15.75 20V18.75H22V20H15.75ZM13.25 15V13.75H14.5V15H13.25ZM13.25 17.5V16.25H14.5V17.5H13.25ZM13.25 20V18.75H14.5V20H13.25Z" />
+</vector>

@@ -12,8 +12,8 @@ import androidx.navigation.fragment.NavHostFragment;
 /**
  * Màn Cài đặt - Figma 242:978.
  *
- * <p>Đã nối: Đổi mật khẩu, Trợ giúp và góp ý, Điều khoản sử dụng, Đăng xuất.
- * Các row còn lại chờ màn hình/API tương ứng.</p>
+ * <p>Đã nối đủ các row: Đổi mật khẩu, Thiết bị đăng nhập, Nhắc luyện tập, Giọng gia sư AI,
+ * Quyền riêng tư, Trợ giúp và góp ý, Điều khoản sử dụng, Đăng xuất.</p>
  */
 public class SettingsFragment extends Fragment {
 
@@ -32,14 +32,18 @@ public class SettingsFragment extends Fragment {
                 navController.navigate(R.id.action_settings_to_change_password));
         view.findViewById(R.id.row_devices).setOnClickListener(v ->
                 navController.navigate(R.id.action_settings_to_devices));
+        view.findViewById(R.id.row_reminder).setOnClickListener(v ->
+                navController.navigate(R.id.action_settings_to_reminder));
+        view.findViewById(R.id.row_ai_voice).setOnClickListener(v ->
+                navController.navigate(R.id.action_settings_to_ai_voice));
+        view.findViewById(R.id.row_privacy).setOnClickListener(v ->
+                navController.navigate(R.id.action_settings_to_privacy));
         view.findViewById(R.id.row_help).setOnClickListener(v ->
                 navController.navigate(R.id.action_settings_to_help));
         view.findViewById(R.id.row_terms).setOnClickListener(v ->
                 navController.navigate(R.id.action_settings_to_terms));
 
         view.findViewById(R.id.btn_logout).setOnClickListener(v -> showLogoutDialog());
-
-        // TODO: Giọng gia sư AI / Nhắc nhở luyện tập / Quyền riêng tư chờ màn hình/API.
     }
 
     /** Dialog xác nhận đăng xuất (Figma 192:314). */

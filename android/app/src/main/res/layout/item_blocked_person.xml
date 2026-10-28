@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một dòng trong danh sách "NGƯỜI ĐÃ CHẶN" - Figma 258:2175 (350x80, r=24).
+    Avatar gradient chữ cái đầu, tên và pill "Bỏ chặn".
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="69dp"
+    android:layout_marginBottom="14dp"
+    android:background="@drawable/bg_level_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="20dp"
+    android:paddingEnd="10dp">
+
+    <FrameLayout
+        android:layout_width="43dp"
+        android:layout_height="43dp"
+        android:background="@drawable/bg_blocked_avatar">
+
+        <TextView
+            android:id="@+id/tv_blocked_avatar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:fontFamily="@font/inter_bold"
+            android:includeFontPadding="false"
+            android:textColor="@color/white"
+            android:textSize="17sp" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tv_blocked_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:fontFamily="@font/inter_bold"
+        android:textColor="@color/white"
+        android:textSize="17sp" />
+
+    <TextView
+        android:id="@+id/btn_unblock"
+        android:layout_width="67dp"
+        android:layout_height="30dp"
+        android:background="@drawable/bg_unblock_pill"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="center"
+        android:text="@string/privacy_unblock"
+        android:textColor="@color/white"
+        android:textSize="14sp" />
+</LinearLayout>

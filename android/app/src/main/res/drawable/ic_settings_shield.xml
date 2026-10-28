@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon "Quyền riêng tư" - Figma 2056:2249 (dashicons:shield, 23x23) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="23"
+    android:viewportHeight="23">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11.5002 2.30005C11.5002 2.30005 14.9502 4.60005 19.5502 4.60005C19.5502 17.25 11.5002 20.7 11.5002 20.7C11.5002 20.7 3.4502 17.25 3.4502 4.60005C8.0502 4.60005 11.5002 2.30005 11.5002 2.30005ZM11.5002 11.5H17.2502C17.2502 11.5 18.4002 10.35 18.4002 5.75005C18.4002 5.75005 12.6502 4.60005 11.5002 3.45005V11.5ZM11.5002 11.5H5.7502C6.9002 16.1 11.5002 19.55 11.5002 19.55V11.5Z" />
+</vector>

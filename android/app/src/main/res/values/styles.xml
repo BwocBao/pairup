@@ -251,4 +251,34 @@
         <item name="android:textSize">17sp</item>
     </style>
 
+    <!-- Chip chọn thứ (Nhắc luyện tập) - 7 chip chia đều một hàng, vùng chạm 48dp -->
+    <style name="PairUpDayChip">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_day_chip</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!--
+        Ẩn vạch chia mặc định của NumberPicker (Figma chỉ có pill tím bao quanh hàng đang chọn).
+        NumberPicker lấy màu vạch chia từ colorControlNormal nên đặt màu này thành trong suốt.
+    -->
+    <style name="ThemeOverlay.PairUp.NumberPicker" parent="">
+        <item name="android:colorControlNormal">@android:color/transparent</item>
+        <item name="android:editTextStyle">@style/PairUpNumberPickerInput</item>
+    </style>
+
+    <!-- Ô nhập của NumberPicker: cỡ/màu chữ cũng quyết định cỡ/màu cả bánh xe -->
+    <style name="PairUpNumberPickerInput" parent="@android:style/Widget.EditText">
+        <item name="android:background">@null</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">27sp</item>
+    </style>
+
 </resources>

@@ -87,6 +87,27 @@
     <color name="logout_text">#FF4D4F</color>
 
     <!--
+        Cài đặt > Nhắc luyện tập / Giọng gia sư AI / Quyền riêng tư
+        (Figma 252:1578, 255:1830, 255:2025)
+    -->
+    <!-- Ô giờ nhắc: viền #C28FEF -->
+    <color name="settings_time_stroke">#FFC28FEF</color>
+    <!-- Card gợi ý: nền #473E8A, viền #9C9797 -->
+    <color name="settings_tip_fill">#FF473E8A</color>
+    <color name="settings_tip_stroke">#FF9C9797</color>
+    <!-- Chip thứ: #7C3AED (đã chọn) / 30% (chưa chọn) -->
+    <color name="day_chip_on">#FF7C3AED</color>
+    <color name="day_chip_off">#4D7C3AED</color>
+    <!-- Card "Nghe thử": viền #C28FEF @ 50% -->
+    <color name="voice_preview_stroke">#80C28FEF</color>
+    <!-- Pill "Bỏ chặn" #5B50B2, avatar gradient #C55EDA -> #EC2ABB @ 50% -->
+    <color name="unblock_pill">#FF5B50B2</color>
+    <color name="blocked_avatar_start">#FFC55EDA</color>
+    <color name="blocked_avatar_end">#80EC2ABB</color>
+    <!-- Tay nắm bottom sheet: #89818C @ 40% -->
+    <color name="sheet_handle">#6689818C</color>
+
+    <!--
         Màn Thiết bị đăng nhập (Figma 169:431)
         card #473E8A, ô icon #A98CDA @ 70%, pill "Thiết bị này" #6D22EB + viền #CC96F0 @ 70%,
         pill "Đăng xuất" viền #E83D40 @ 70%, chấm "Đang hoạt động" #50AA9C

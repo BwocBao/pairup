@@ -3,7 +3,8 @@
     Graph của màn hình chính (1 Activity + 4 tab).
     4 destination đầu là 4 tab trên thanh điều hướng dưới; id trùng với
     item trong res/menu/bottom_nav_menu.xml.
-    editProfileFragment, settingsFragment, changePasswordFragment, helpFragment và termsFragment
+    editProfileFragment, settingsFragment, changePasswordFragment, helpFragment, termsFragment,
+    devicesFragment, reminderFragment, aiVoiceFragment và privacyFragment
     là màn phụ (ẩn thanh điều hướng).
 -->
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
@@ -96,6 +97,30 @@
             app:exitAnim="@anim/fade_out"
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_settings_to_reminder"
+            app:destination="@id/reminderFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_settings_to_ai_voice"
+            app:destination="@id/aiVoiceFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_settings_to_privacy"
+            app:destination="@id/privacyFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -136,4 +161,22 @@
         android:name="com.example.pairup.DevicesFragment"
         android:label="@string/devices_title"
         tools:layout="@layout/fragment_devices" />
+
+    <fragment
+        android:id="@+id/reminderFragment"
+        android:name="com.example.pairup.ReminderFragment"
+        android:label="@string/reminder_title"
+        tools:layout="@layout/fragment_reminder" />
+
+    <fragment
+        android:id="@+id/aiVoiceFragment"
+        android:name="com.example.pairup.AiVoiceFragment"
+        android:label="@string/ai_voice_title"
+        tools:layout="@layout/fragment_ai_voice" />
+
+    <fragment
+        android:id="@+id/privacyFragment"
+        android:name="com.example.pairup.PrivacyFragment"
+        android:label="@string/privacy_title"
+        tools:layout="@layout/fragment_privacy" />
 </navigation>

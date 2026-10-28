@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon "Thiết bị đăng nhập" - Figma 2056:2234 (andrsrxn:device-tablet-phone, 24x24) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillAlpha="0.2"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7.75977 21.4C4.92977 21.4 3.51977 21.4 2.63977 20.51C1.75977 19.63 1.75977 18.21 1.75977 15.39V8.60999C1.75977 5.77999 1.75977 4.36999 2.63977 3.48999C3.51977 2.60999 4.92977 2.60999 7.75977 2.60999H13.9398C14.6685 2.6573 15.355 2.96883 15.8705 3.48615C16.386 4.00347 16.695 4.69105 16.7398 5.41999V6.20999C16.7398 7.16999 16.2198 8.04999 15.3798 8.50999C14.9647 8.7352 14.6187 9.06923 14.3791 9.47621C14.1395 9.88318 14.0153 10.3477 14.0198 10.82V15.39C14.0198 18.22 14.0198 19.63 13.1398 20.51C12.2598 21.39 10.8398 21.39 8.01977 21.39L7.75977 21.4Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M16.7498 7.99999C16.7498 5.75999 16.7498 4.63999 16.1798 3.84999C15.9933 3.59257 15.7672 3.36642 15.5098 3.17999C14.7198 2.60999 13.5998 2.60999 11.3498 2.60999H7.74977C4.92977 2.60999 3.51977 2.60999 2.63977 3.48999C1.75977 4.36999 1.75977 5.77999 1.75977 8.60999V15.39C1.75977 18.22 1.75977 19.63 2.63977 20.51C3.51977 21.39 4.92977 21.39 7.75977 21.39H16.2898"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.0398 17.3399C10.0523 17.4505 10.0414 17.5624 10.0076 17.6684C9.97385 17.7744 9.9181 17.872 9.844 17.955C9.76989 18.0379 9.67911 18.1043 9.57758 18.1497C9.47605 18.1952 9.36608 18.2187 9.25484 18.2187C9.14361 18.2187 9.03363 18.1952 8.93211 18.1497C8.83058 18.1043 8.73979 18.0379 8.66569 17.955C8.59159 17.872 8.53583 17.7744 8.50208 17.6684C8.46834 17.5624 8.45735 17.4505 8.46984 17.3399C8.49165 17.147 8.58374 16.9689 8.72854 16.8395C8.87333 16.7102 9.06069 16.6387 9.25484 16.6387C9.449 16.6387 9.63635 16.7102 9.78115 16.8395C9.92594 16.9689 10.018 17.147 10.0398 17.3399Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M13.6899 19.41V10.15C13.6899 9.04546 14.5854 8.15003 15.6899 8.15003H20.2399C21.3445 8.15003 22.2399 9.04546 22.2399 10.15V19.41C22.2399 20.5146 21.3445 21.41 20.2399 21.41H15.6899C14.5854 21.41 13.6899 20.5146 13.6899 19.41Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M19.15 11.0699H16.75"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+</vector>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avatar người đã chặn - Figma 258:2169 (50x50, gradient #C55EDA -> #EC2ABB @ 50%) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="315"
+        android:endColor="@color/blocked_avatar_end"
+        android:startColor="@color/blocked_avatar_start"
+        android:type="linear" />
+</shape>

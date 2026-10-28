@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ô giờ nhắc - Figma 252:1652 (350x100, r=24, viền #C28FEF) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/bg_navy" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/settings_time_stroke" />
+    <corners android:radius="20dp" />
+</shape>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Card "Nghe thử" - Figma 255:1982 (350x80, r=24, viền #C28FEF @ 50%) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/bg_navy" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/voice_preview_stroke" />
+    <corners android:radius="20dp" />
+</shape>

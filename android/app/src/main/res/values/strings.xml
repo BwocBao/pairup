@@ -170,11 +170,72 @@
     <string name="settings_change_password">Đổi mật khẩu</string>
     <string name="settings_devices">Thiết bị đăng nhập</string>
     <string name="settings_ai_voice">Giọng gia sư AI</string>
-    <string name="settings_reminder">Nhắc nhở luyện tập</string>
+    <string name="settings_reminder">Nhắc luyện tập</string>
     <string name="settings_privacy">Quyền riêng tư</string>
     <string name="settings_help">Trợ giúp và góp ý</string>
     <string name="settings_terms">Điều khoản sử dụng</string>
     <string name="settings_logout">Đăng xuất</string>
+
+    <!-- Nhắc luyện tập (Figma 252:1578) -->
+    <string name="reminder_title">Nhắc luyện tập</string>
+    <string name="reminder_card_title">Nhắc luyện mỗi ngày</string>
+    <string name="reminder_off">Đang tắt</string>
+    <string name="reminder_on">Đang bật</string>
+    <string name="reminder_time_label">GIỜ NHẮC</string>
+    <string name="reminder_days_label">NHẮC VÀO CÁC NGÀY</string>
+    <string name="reminder_tip">Bật nhắc để giữ chuỗi ngày. Người luyện đều mỗi ngày tiến bộ nhanh hơn</string>
+    <string name="reminder_save">Lưu</string>
+    <string name="reminder_saved">Đã lưu nhắc luyện tập</string>
+    <string name="reminder_time_default">20 : 00</string>
+    <!-- Bottom sheet chọn giờ (Figma 252:1770) -->
+    <string name="time_picker_title">Chọn giờ nhắc</string>
+    <string name="time_picker_cancel">Hủy</string>
+    <string name="time_picker_done">Xong</string>
+    <string name="day_mon">T2</string>
+    <string name="day_tue">T3</string>
+    <string name="day_wed">T4</string>
+    <string name="day_thu">T5</string>
+    <string name="day_fri">T6</string>
+    <string name="day_sat">T7</string>
+    <string name="day_sun">CN</string>
+
+    <!-- Giọng gia sư AI (Figma 255:1830) -->
+    <string name="ai_voice_title">Giọng gia sư AI</string>
+    <string name="ai_voice_section_speed">TỐC ĐỘ NÓI</string>
+    <string name="ai_voice_section_display">HIỂN THỊ</string>
+    <string name="ai_voice_slow">Chậm</string>
+    <string name="ai_voice_slow_desc">0.75x - Hợp trình độ A1 - A2</string>
+    <string name="ai_voice_normal">Bình thường</string>
+    <string name="ai_voice_normal_desc">1x - Hợp trình độ B1 - B2</string>
+    <string name="ai_voice_fast">Nhanh</string>
+    <string name="ai_voice_fast_desc">1.25x - Hợp trình độ C1 - C2</string>
+    <string name="ai_voice_preview">Nghe thử</string>
+    <string name="ai_voice_previewing">Đang phát thử giọng gia sư...</string>
+    <string name="ai_voice_subtitle_title">Phụ đề tiếng Anh</string>
+    <string name="ai_voice_subtitle_desc">Hiện chữ khi AI nói</string>
+    <string name="ai_voice_translation_title">Bản dịch tiếng Việt</string>
+    <string name="ai_voice_translation_desc">Hiện dưới câu của AI</string>
+    <string name="ai_voice_save">Lưu</string>
+    <string name="ai_voice_saved">Đã lưu giọng gia sư AI</string>
+
+    <!-- Quyền riêng tư (Figma 255:2025) -->
+    <string name="privacy_title">Quyền riêng tư</string>
+    <string name="privacy_section_on">TRÊN PAIRUP</string>
+    <string name="privacy_section_voice">DỮ LIỆU GIỌNG NÓI</string>
+    <string name="privacy_section_blocked">NGƯỜI ĐÃ CHẶN</string>
+    <string name="privacy_online_title">Hiện trạng thái online</string>
+    <string name="privacy_online_desc">Bạn bè thấy khi bạn online</string>
+    <string name="privacy_invite_title">Cho phép nhận lời mời luyện</string>
+    <string name="privacy_invite_desc">Từ bạn bè đã lưu</string>
+    <string name="privacy_memory_title">Cho AI nhớ buổi trước</string>
+    <string name="privacy_memory_desc">Nhắc lại lỗi hay mắc và từ vựng</string>
+    <string name="privacy_unblock">Bỏ chặn</string>
+    <string name="privacy_unblock_dialog_title">Bỏ chặn %1$s?</string>
+    <string name="privacy_unblock_dialog_message">%1$s sẽ có thể nhắn tin và gửi lời mời luyện với bạn.</string>
+    <string name="privacy_unblock_dialog_cancel">Hủy</string>
+    <string name="privacy_unblock_dialog_confirm">Bỏ chặn</string>
+    <string name="privacy_unblocked">Đã bỏ chặn %1$s</string>
+    <string name="privacy_blocked_empty">Bạn chưa chặn ai</string>
 
     <!-- Dialog xác nhận đăng xuất (Figma 192:314) -->
     <string name="logout_dialog_title">Bạn muốn đăng xuất?</string>

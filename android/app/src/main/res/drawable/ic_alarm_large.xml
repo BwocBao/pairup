@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon chuông báo trong card "Nhắc luyện mỗi ngày" - Figma 2056:2253 (32x32) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="27dp"
+    android:height="27dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28 17.333C28 23.9604 22.6274 29.333 16 29.333C9.37258 29.333 4 23.9604 4 17.333C4 10.7056 9.37258 5.33301 16 5.33301C22.6274 5.33301 28 10.7056 28 17.333Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M20.6665 12.6665L15.9998 17.3332M25.3332 25.3332L26.6665 29.3332M6.6665 25.3332L5.33317 29.3332M2.6665 6.6665L6.6665 2.6665M25.3332 2.6665L29.3332 6.6665M15.9998 5.33317V2.6665"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+</vector>

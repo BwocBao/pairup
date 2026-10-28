@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bottom sheet "Chọn giờ nhắc" - Figma 252:1735 (r=50, nền #1E1853) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/bg_navy" />
+    <corners
+        android:topLeftRadius="43dp"
+        android:topRightRadius="43dp" />
+</shape>
