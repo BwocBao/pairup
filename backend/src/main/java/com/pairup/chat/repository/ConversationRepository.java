@@ -1,0 +1,42 @@
+package com.pairup.chat.repository;
+
+import com.pairup.chat.entity.Conversation;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/** Truy cập bảng conversation. */
+public interface ConversationRepository extends JpaRepository<Conversation, Long> {
+
+    /**
+     * Tạo cuộc trò chuyện cho cặp này NẾU CHƯA CÓ (đã có thì không làm gì, không lỗi). Trả 1 nếu vừa tạo, 0 nếu đã có.
+     * Dùng "ON CONFLICT DO NOTHING" để hai yêu cầu tạo cùng lúc không đụng nhau (cùng cách với cài đặt người dùng):
+     * yêu cầu đến sau chờ yêu cầu trước xong rồi bỏ qua, nên chỉ có đúng một dòng và không ai nhận lỗi 500.
+     * Tham số a phải NHỎ HƠN b (CSDL có ràng buộc CHECK).
+     */
+    @Modifying
+    @Query(value = "insert into conversation (user_a_id, user_b_id, pair_key) values (:a, :b, :key)"
+            + " on conflict (pair_key) do nothing", nativeQuery = true)
+    int insertIfAbsent(@Param("a") Long a, @Param("b") Long b, @Param("key") String pairKey);
+
+    Optional<Conversation> findByPairKey(String pairKey);
+
+    /**
+     * Các cuộc trò chuyện của một người, cái có hoạt động mới nhất lên đầu (chưa có tin nào thì tính theo lúc tạo).
+     * Pageable để giới hạn số dòng trả về.
+     */
+    @Query("select c from Conversation c where c.userAId = :me or c.userBId = :me"
+            + " order by coalesce(c.lastMessageAt, c.createdAt) desc, c.id desc")
+    List<Conversation> findOfUser(@Param("me") Long me, Pageable page);
+
+    /** Cập nhật mốc "tin mới nhất", chỉ tiến lên (không bao giờ lùi lại nếu hai tin được ghi gần như đồng thời). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "update conversation set last_message_at = :at"
+            + " where id = :id and (last_message_at is null or last_message_at < :at)", nativeQuery = true)
+    int touchLastMessage(@Param("id") Long id, @Param("at") Instant at);
+}

@@ -43,7 +43,7 @@ Authorization:Bearer eyJhbGciOi...
    ```
    Nếu sai token, server trả `ERROR` rồi đóng kết nối (xem mục 5).
 4. **Đăng ký các kênh** cần nghe bằng `SUBSCRIBE` (xem mục 4). Nên đăng ký `/user/queue/errors` trước tiên.
-5. **Gửi nhịp tim:** cứ 10 giây gửi một tin chữ chỉ có ký tự `\n`. Im lặng quá khoảng 20 giây thì server coi là mất kết nối và đóng.
+5. **Gửi nhịp tim:** cứ 10 giây gửi một tin chữ chỉ có ký tự `\n`. Im lặng quá khoảng **30 đến 40 giây** thì server coi là mất kết nối và đóng.
 6. Khi muốn thoát, gửi `DISCONNECT` rồi đóng WebSocket.
 
 Mẫu đăng ký và gửi:
@@ -82,8 +82,10 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | App gửi | `/app/ping` | `{"echo":"..."}` (tùy chọn, tối đa 200 ký tự) | Dùng để thử đã kết nối đúng tài khoản chưa |
 | Server trả | `/user/queue/pong` | `{"userId":42,"serverTime":"...","echo":"..."}` | Chỉ trả cho đúng kết nối đã gửi ping |
 | Server trả | `/user/queue/errors` | `{"code":"BAD_MESSAGE","message":"...","details":null}` | Lỗi khi xử lý một tin của bạn. **Kết nối vẫn giữ** |
+| App gửi | `/app/dm/send` | `{"conversationId":12,"clientMsgId":"<uuid>","content":"Hi"}` | Gửi tin nhắn riêng (mục 9) |
+| Server trả | `/user/queue/dm` | `{"type":"MESSAGE" / "ACK" / "READ", ...}` | Tin nhắn đến, xác nhận tin mình gửi, báo đã đọc (mục 9) |
 
-Các chức năng sau (ghép cặp, tin nhắn, cuộc gọi đến) sẽ thêm kênh vào bảng này.
+Các chức năng sau (ghép cặp, cuộc gọi đến) sẽ thêm kênh vào bảng này.
 
 **Luôn lấy "người gửi" từ server.** Đừng gửi trường kiểu `fromUserId` trong nội dung vì server không tin nó, danh tính lấy từ token lúc `CONNECT`.
 
@@ -131,10 +133,87 @@ WebSocket **không đảm bảo giao tin**: tin gửi lúc bạn đang rớt m�
 | Kích thước một khung | 64 KB |
 | Tuổi tối đa một kết nối | 24 giờ |
 | Thời gian được im lặng sau khi mở (chưa `CONNECT`) | 5 giây |
-| Nhịp tim | 10 giây một chiều; im lặng khoảng 20 giây thì bị đóng |
+| Nhịp tim | 10 giây một chiều; im lặng khoảng 30 đến 40 giây thì bị đóng |
 
 ## 8. Việc server đóng kết nối khi thu hồi
 
 Khi người dùng đăng xuất một thiết bị, đăng xuất mọi thiết bị, đổi mật khẩu, đặt lại mật khẩu, hoặc server phát hiện dùng lại
 refresh token cũ, **mọi kết nối WebSocket của thiết bị hoặc tài khoản đó bị đóng ngay** với mã `4401`. Riêng khi chính bạn gọi
 đổi mật khẩu thì kết nối của chính thiết bị đó cũng bị đóng: lưu token mới nhận từ API rồi nối lại bằng token mới.
+
+## 9. Tin nhắn riêng (chat giữa hai người)
+
+Gửi và nhận tin theo thời gian thực qua WebSocket. Danh sách cuộc trò chuyện, lịch sử và lấy bù tin đã lỡ dùng API REST (xem nhóm
+**8. Tin nhắn** trong Swagger). **Tin được lưu vào CSDL trước rồi mới đẩy**, nên CSDL luôn là nguồn đúng; WebSocket chỉ là đường báo nhanh.
+
+### Việc cần làm sau khi kết nối
+Đăng ký **hai kênh** ngay sau `CONNECTED`:
+```text
+SUBSCRIBE
+id:dm
+destination:/user/queue/dm
+
+^@
+```
+```text
+SUBSCRIBE
+id:err
+destination:/user/queue/errors
+
+^@
+```
+Rồi gọi `GET /api/conversations` để có danh sách và số tin chưa đọc.
+
+### Gửi một tin
+```text
+SEND
+destination:/app/dm/send
+content-type:application/json
+
+{"conversationId":12,"clientMsgId":"5f8e2c1a-7b3d-4e90-a1c2-9d8e7f6a5b4c","content":"Hi, how are you?"}^@
+```
+- `clientMsgId`: **mã do app tự sinh cho mỗi tin** (UUID là tốt nhất; chữ, số, gạch, tối đa 40 ký tự). Gửi lại cùng mã (khi chưa thấy ACK, thử lại) thì server **không tạo tin thứ hai**.
+- `content`: 1 đến 1000 ký tự, khoảng trắng hai đầu bị cắt. Không có trường người gửi: server lấy từ kết nối (gửi thêm `senderId` cũng bị bỏ qua).
+- Hiện tin lên màn hình **ngay** ở trạng thái "đang gửi" (kèm `clientMsgId`), khi nhận ACK thì đổi sang "đã gửi".
+
+### Sự kiện nhận về ở `/user/queue/dm`
+Đọc trường `type`:
+
+| `type` | Khi nào | Trường có giá trị | App làm gì |
+|---|---|---|---|
+| `ACK` | Server đã ghi tin **mình** gửi | `message` (có `id`, `createdAt` chính thức) | Tìm tin đang "đang gửi" theo `message.clientMsgId`, gán `id` và đổi sang "đã gửi". **Máy khác của mình cũng nhận ACK**: nếu không thấy tin nào chờ với `clientMsgId` đó thì là tin gửi từ máy khác, cứ thêm vào |
+| `MESSAGE` | Người kia gửi tin cho mình | `message` | Thêm vào màn chat; cuộc trò chuyện chưa có trong danh sách thì gọi lại `GET /api/conversations` |
+| `READ` | Người kia đã đọc tin của mình | `conversationId`, `readerId`, `upToMessageId` | Mọi tin của mình có `id` tới `upToMessageId` hiện dấu "đã xem" |
+
+Các trường không dùng là `null`. **Tin có thể đến không đúng thứ tự**: luôn **sắp theo `message.id`**, đừng sắp theo thứ tự nhận.
+
+### Lỗi khi gửi, ở `/user/queue/errors`
+Dạng `{"code":"...","message":"...","details":{"clientMsgId":"...","conversationId":"..."}}`. Dùng `details.clientMsgId` để đánh dấu **đúng tin** bị lỗi (hiện nút gửi lại). **Kết nối vẫn giữ.**
+
+| `code` | Nguyên nhân | App làm gì |
+|---|---|---|
+| `VALIDATION_ERROR` | Nội dung rỗng hoặc quá 1000 ký tự, `clientMsgId` sai dạng, thiếu trường | Sửa lỗi, không thử lại nguyên văn |
+| `NOT_FOUND` | Cuộc trò chuyện không tồn tại hoặc mình không thuộc về nó | Làm mới danh sách cuộc trò chuyện |
+| `BLOCKED` | Một trong hai người đang chặn người kia | Hiện dòng Đã chặn, tắt ô nhập |
+| `TOO_MANY_REQUESTS` | Quá 20 tin trong 10 giây | Chờ vài giây rồi gửi lại tin đó |
+| `CLIENT_MSG_ID_REUSED` | Dùng lại `clientMsgId` ở cuộc trò chuyện khác | Lỗi lập trình, sinh mã mới cho mỗi tin |
+| `BAD_MESSAGE` | JSON hỏng hoặc sai kiểu (không có `clientMsgId`) | Lỗi lập trình |
+
+### Lấy bù tin sau khi mất kết nối (BẮT BUỘC)
+WebSocket **không giữ tin** cho người đang rớt mạng. Mỗi lần nối lại (và khi mở app từ nền):
+1. Nối lại, gửi `CONNECT`, đăng ký lại hai kênh (mục 6).
+2. `GET /api/conversations` để cập nhật danh sách và số chưa đọc.
+3. Với cuộc trò chuyện đang mở (và các cuộc có tin mới): `GET /api/conversations/{id}/messages?after=<mã tin lớn nhất đang có>`.
+   Kết quả **cũ nhất trước**, nối đuôi vào danh sách. `hasMore = true` thì gọi tiếp với mã tin cuối.
+4. Gửi lại các tin còn ở trạng thái "đang gửi" **với đúng `clientMsgId` cũ** (server loại trùng).
+
+### Báo đã đọc
+Khi người dùng xem tin: `POST /api/conversations/{id}/read` với `{"upToMessageId": <mã tin mới nhất đã thấy>}`. Người kia nhận sự kiện `READ`.
+
+### Người chưa là bạn
+Vẫn nhắn được. Chỉ **gọi** mới cần là bạn: dùng `friendStatus` trong danh sách cuộc trò chuyện (`FRIENDS` thì mới bật nút gọi ở góc phải).
+Khi `blockStatus` khác `NONE`, thay ô nhập bằng dòng **Đã chặn** (kèm nút Bỏ chặn nếu là `BLOCKED_BY_ME`).
+
+### Tạo cuộc trò chuyện trong giai đoạn phát triển
+Cuộc trò chuyện thật sự chỉ xuất hiện sau khi hai người được ghép cặp luyện chung (chức năng chưa làm). Trong lúc chờ, máy chủ dev bật API tạm
+`POST /api/conversations {"userId": <mã người kia>}` (cần `CHAT_DEV_CREATE=true` trong `.env` của backend). API này sẽ bị bỏ.

@@ -16,20 +16,16 @@ import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.stereotype.Component;
 
 /**
- * "Người gác cổng" của WebSocket: MỌI khung STOMP app gửi lên đều đi qua đây trước khi tới code xử lý. Đây là chỗ thay cho
- * JwtAuthFilter của HTTP (kết nối WebSocket chỉ có một lần bắt tay, không có header Authorization cho từng tin).
+ * LỚP BẢO VỆ GÁC CỔNG WEBSOCKET (Channel Interceptor)
  *
- * LUỒNG:
- * 1. CONNECT (khung đầu tiên): đọc header "Authorization: Bearer <accessToken>" trong KHUNG CONNECT, kiểm tra bằng đúng
- *    JwtService và TokenRevocationService (Redis) đã dùng cho HTTP. Hợp lệ thì gắn StompPrincipal vào kết nối, ghi vào sổ
- *    (WebSocketSessionRegistry). Sai thì ném StompAuthException, Spring gửi khung ERROR và đóng kết nối.
- * 2. Mọi khung khác khi CHƯA CONNECT (không có người dùng): từ chối NOT_CONNECTED.
- * 3. SUBSCRIBE: chỉ cho đăng ký kênh mà một SubscriptionRule cho phép (mặc định chỉ "/user/queue/..." của chính mình).
- * 4. SEND: chỉ cho gửi tới "/app/..." (nơi code của server xử lý). Cấm gửi thẳng tới "/topic/..." hay "/queue/...", nếu không
- *    bộ phát tin sẽ phát nguyên tin đó cho mọi người đang nghe (app có thể giả mạo tin của server).
- * 5. DISCONNECT và nhịp tim: cho qua.
+ * Khác với HTTP (mỗi request đều có Token), WebSocket chỉ mở cửa 1 lần duy nhất rồi duy trì kết nối.
+ * Do đó, ta không dùng JwtAuthFilter của HTTP được. Class này đóng vai trò như một ông "Trưởng ban an ninh",
+ * đứng chốt ở đường ống tin nhắn, xét hỏi MỌI khung tin (STOMP frame) mà App gửi lên trước khi cho vào Server.
  *
- * Token KHÔNG đặt trên đường dẫn (/ws?token=...) vì đường dẫn bị ghi vào log; chỉ đặt trong header của khung CONNECT.
+ * NGUYÊN TẮC BẢO MẬT QUAN TRỌNG:
+ * Tuyệt đối không truyền Token trên URL (VD: ws://domain.com/ws?token=abc) vì URL sẽ bị ghi lại vào
+ * lịch sử truy cập (Access Log) của Server/Nginx, hacker đọc log sẽ lấy được Token.
+ * Chỉ gửi Token ẩn bên trong Header của khung lệnh CONNECT.
  */
 @Component
 public class StompAuthChannelInterceptor implements ChannelInterceptor {
@@ -52,53 +48,90 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         this.maxPerUser = maxPerUser;
     }
 
+    /**
+     * HÀM XÉT HỎI CHÍNH (Được gọi mỗi khi có 1 khung tin nhắn bay qua)
+     */
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+
+        // 1. Nếu là nhịp tim (ping/pong) hoặc tin nội bộ server tự gửi cho nhau -> Cho qua luôn không xét hỏi
         if (accessor == null || accessor.getCommand() == null) {
-            return message;                                         // nhịp tim hoặc tin nội bộ, không phải khung của app
+            return message;
         }
         StompCommand command = accessor.getCommand();
 
+        // 2. Lệnh CONNECT: App mới vào xin mở kết nối -> Yêu cầu trình Token, kiểm tra và gắn danh tính
         if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
             authenticate(accessor);
             return message;
         }
+
+        // 3. Lệnh DISCONNECT: User chủ động xin ngắt kết nối -> Cho qua
         if (command == StompCommand.DISCONNECT) {
             return message;
         }
+
+        // 4. KIỂM TRA ĐEO THẺ TÊN:
+        // Trừ CONNECT và DISCONNECT, mọi lệnh khác (SEND, SUBSCRIBE...) đều bắt buộc phải có thẻ (StompPrincipal).
+        // Thẻ này đã được cấp ở bước CONNECT bên trên. Ai chưa có thẻ mà dám đi lại trong hệ thống -> Đuổi!
         if (!(accessor.getUser() instanceof StompPrincipal user)) {
             throw new StompAuthException("NOT_CONNECTED");
         }
+
+        // 5. Lệnh SUBSCRIBE: User xin đăng ký "nghe" một kênh nào đó
         if (command == StompCommand.SUBSCRIBE) {
             authorizeSubscribe(user, accessor.getDestination());
-        } else if (command == StompCommand.SEND) {
+        }
+        // 6. Lệnh SEND: User muốn gửi 1 tin nhắn
+        else if (command == StompCommand.SEND) {
             authorizeSend(accessor.getDestination());
         }
-        return message;
+
+        return message; // Vượt qua hết các vòng xét hỏi thì cho thư đi tiếp vào Controller xử lý
     }
 
     /**
-     * Xác thực khung CONNECT. Mọi lý do thất bại đều báo CÙNG một mã UNAUTHORIZED (không cho biết token sai, hết hạn hay bị thu
-     * hồi, giống nguyên tắc ở HTTP). Riêng việc mở quá nhiều kết nối báo mã riêng vì đó là lỗi hợp lệ của người dùng thật.
+     * QUY TRÌNH KIỂM TRA TOKEN (Dành riêng cho lệnh CONNECT)
      */
     private void authenticate(StompHeaderAccessor accessor) {
+        // 1. Yêu cầu xuất trình Token từ Header
         String header = accessor.getFirstNativeHeader("Authorization");
         if (header == null || !header.startsWith(BEARER)) {
             throw new StompAuthException("UNAUTHORIZED");
         }
-        Optional<AuthPrincipal> auth = jwtService.parse(header.substring(BEARER.length()).trim())
-                .filter(p -> !revocation.isRevoked(p));              // Redis chết thì ném lỗi: từ chối, không cho lọt (fail-closed)
+
+        // Lấy chuỗi Token (cắt bỏ chữ "Bearer ")
+        String token = header.substring(BEARER.length()).trim();
+
+        // 2. Kiểm tra Token: Giải mã xem có phải Token do mình cấp không + có bị hết hạn/chỉnh sửa không
+        // Đồng thời check qua Redis (revocation) xem Token này có đang bị "cấm túc" (log out) không.
+        // *Lưu ý Fail-closed: Nếu Redis sập, hàm filter sẽ văng lỗi -> từ chối luôn, thà giết lầm còn hơn bỏ sót.
+        Optional<AuthPrincipal> auth = jwtService.parse(token)
+                .filter(p -> !revocation.isRevoked(p));
+
+        // Lỗi chung chung UNAUTHORIZED: Không cho hacker biết chính xác là thiếu token, sai token hay token bị thu hồi.
         if (auth.isEmpty()) {
             throw new StompAuthException("UNAUTHORIZED");
         }
+
+        // 3. Kiểm tra số lượng thiết bị (VD: 1 user chỉ được đăng nhập trên tối đa 5 điện thoại cùng lúc)
         if (!registry.tryRegister(accessor.getSessionId(), auth.get(), maxPerUser)) {
             throw new StompAuthException("TOO_MANY_CONNECTIONS");
         }
-        // Gắn người dùng vào kết nối: từ đây mọi khung sau của kết nối này đều mang theo StompPrincipal
+
+        // 4. Cấp "Thẻ tên" (StompPrincipal):
+        // Gắn danh tính user vào cái phiên kết nối (Session) này.
+        // Từ nay về sau, user nhắn tin gì, server chỉ cần nhìn thẻ tên là biết ai gửi, không cần bắt gửi Token nữa.
         accessor.setUser(new StompPrincipal(auth.get()));
     }
 
+    /**
+     * KHÁM XÉT LỆNH SUBSCRIBE (Đăng ký nghe kênh)
+     * Chống nghe lén: Ví dụ, User A (ID=1) chỉ được phép đăng ký nghe kênh /user/1/queue/messages.
+     * Nếu User A cố tình đăng ký nghe kênh /user/2/queue/messages của User B -> Chặn ngay!
+     * Việc được nghe kênh nào sẽ do danh sách các quy tắc (SubscriptionRule) quyết định.
+     */
     private void authorizeSubscribe(StompPrincipal user, String destination) {
         boolean allowed = subscriptionRules.stream().anyMatch(rule -> rule.allows(user, destination));
         if (!allowed) {
@@ -106,6 +139,14 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         }
     }
 
+    /**
+     * KHÁM XÉT LỆNH SEND (Gửi tin)
+     * Chống mạo danh hệ thống: Ép buộc App chỉ được gửi tin tới Code của Server (phải bắt đầu bằng /app/).
+     * Sau đó Server sẽ tự xử lý, kiểm duyệt, lưu Database rồi mới phát đi.
+     *
+     * Nếu App múa rìu qua mắt thợ, gửi thẳng lên loa phường (/topic/) hoặc gửi thẳng vào hòm thư riêng
+     * của người khác (/queue/) mà không qua /app/ -> Chặn ngay lập tức!
+     */
     private void authorizeSend(String destination) {
         if (destination == null || !destination.startsWith("/app/")) {
             throw new StompAuthException("FORBIDDEN_DESTINATION");

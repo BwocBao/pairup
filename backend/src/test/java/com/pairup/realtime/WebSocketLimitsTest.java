@@ -71,7 +71,7 @@ class WebSocketLimitsTest extends IntegrationTest {
         assertThat(ws.connect(acc.accessToken(), "10000,10000").command()).isEqualTo("CONNECTED");
         assertThat(wsRegistry.countOf(userId(acc.email()))).isEqualTo(1);
 
-        // Từ đây app không gửi gì nữa, kể cả nhịp tim. Server chờ khoảng 2 lần chu kỳ (20 giây) rồi đóng.
+        // Từ đây app không gửi gì nữa, kể cả nhịp tim. Server coi là chết sau 3 chu kỳ im lặng (30 giây) cộng chu kỳ kiểm tra (10 giây).
         CloseStatus status = ws.awaitClose(Duration.ofSeconds(45));
 
         assertThat(status).as("kết nối chết phải bị đóng nhờ nhịp tim").isNotNull();

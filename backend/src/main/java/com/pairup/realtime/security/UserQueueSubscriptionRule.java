@@ -4,19 +4,27 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * Cho phép đăng ký các kênh RIÊNG của chính mình: "/user/queue/<tên>" (ví dụ /user/queue/pong, /user/queue/match).
+ * QUY TẮC: CHỈ ĐƯỢC NGHE HÒM THƯ CỦA CHÍNH MÌNH
  *
- * Vì sao an toàn: app đăng ký "/user/queue/x" không kèm id. Spring tự gắn nó với NGƯỜI ĐÃ XÁC THỰC của kết nối này
- * (StompPrincipal), nên người khác đăng ký cùng chuỗi đó cũng chỉ nhận tin của chính họ, không nhận được tin của mình.
- * Chỉ nhận tên đơn giản (chữ, số, dấu chấm, gạch): chặn các chuỗi lạ như "/user/queue/*" hay "/user/42/queue/x".
+ * Cho phép App đăng ký các kênh riêng có dạng: "/user/queue/<tên_sự_kiện>" (VD: /user/queue/pong)
+ *
+ * Vì sao cách này an toàn tuyệt đối?
+ * Khi App của ông A (ID=1) gửi yêu cầu SUBSCRIBE "/user/queue/pong", Spring sẽ nhìn vào thẻ đeo cổ
+ * của ông A (StompPrincipal) và tự động ngầm chuyển đổi thành "/queue/pong-user1".
+ * Kể cả ông B (ID=2) cố tình gửi y hệt "/user/queue/pong", Spring sẽ chuyển thành "/queue/pong-user2".
+ * Không ai có thể nghe lén được hộp thư của ai!
  */
 @Component
 public class UserQueueSubscriptionRule implements SubscriptionRule {
 
+    // Regex chặn chặt: Chỉ nhận chữ cái, số, dấu chấm, gạch ngang.
+    // Ngăn chặn hacker gửi các chuỗi lạ như "/user/queue/*" (đòi nghe tất cả)
+    // hay "/user/42/queue/x" (đòi nghe trộm user 42).
     private static final Pattern OWN_QUEUE = Pattern.compile("^/user/queue/[A-Za-z0-9._-]+$");
 
     @Override
     public boolean allows(StompPrincipal user, String destination) {
+        // Trả về true (cho phép) nếu chuỗi yêu cầu khớp đúng với định dạng an toàn
         return destination != null && OWN_QUEUE.matcher(destination).matches();
     }
 }

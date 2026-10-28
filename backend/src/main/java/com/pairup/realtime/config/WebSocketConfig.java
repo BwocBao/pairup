@@ -17,26 +17,25 @@ import org.springframework.web.socket.handler.WebSocketHandlerDecorator;
 import org.springframework.web.socket.server.standard.ServletServerContainerFactoryBean;
 
 /**
- * Cấu hình WebSocket + STOMP. Toàn cảnh một tin đi qua hệ thống:
+ * CẤU HÌNH WEBSOCKET & STOMP (Giao thức nhắn tin thời gian thực)
  *
- *   app ──(bắt tay HTTP GET /ws)──► HandshakeRateLimitInterceptor (giới hạn theo IP) ──► kết nối WebSocket mở
- *   app ──CONNECT──► StompAuthChannelInterceptor (kiểm tra JWT) ──► gắn người dùng vào kết nối
- *   app ──SEND /app/xxx──► hàm @MessageMapping("/xxx") trong controller ──► SimpMessagingTemplate
- *   server ──MESSAGE──► bộ phát tin (SimpleBroker, trong bộ nhớ) ──► app đã SUBSCRIBE kênh đó
+ * [TOÀN CẢNH ĐƯỜNG ĐI CỦA MỘT TIN NHẮN]:
+ * 1. Mở kết nối: App gọi HTTP GET /ws -> Bị chặn lại kiểm tra chống spam (HandshakeRateLimitInterceptor).
+ * 2. Xác thực: App gửi lệnh CONNECT kèm Token -> StompAuthChannelInterceptor kiểm tra JWT hợp lệ mới cho vào.
+ * 3. Gửi tin: App gửi tin vào đích "/app/chat" -> Chạy vào hàm @MessageMapping("/chat") trong Controller.
+ * 4. Phát tin: Server dùng SimpleBroker phát tin xuống các app đang nghe (SUBSCRIBE).
  *
- * Quy ước tên kênh (destination):
- *   /app/...        app gửi tới CODE của server xử lý
- *   /user/queue/... tin RIÊNG cho một người (Spring tự gắn với người đã xác thực của kết nối)
- *   /topic/...      phát cho nhiều người (mặc định cấm đăng ký, mỗi chức năng tự khai báo quy tắc, xem SubscriptionRule)
- *
- * Bộ phát tin SimpleBroker nằm trong bộ nhớ một server, đủ cho một VPS. Muốn chạy nhiều server sau này chỉ cần đổi sang
- * enableStompBrokerRelay (RabbitMQ) ở đúng một chỗ này, các controller không phải sửa.
+ * [QUY ƯỚC ĐỊA CHỈ (KÊNH)]:
+ * - /app/...   : Kênh nhận tin từ App gửi LÊN Server.
+ * - /user/...  : Kênh phát tin RIÊNG cho 1 user cụ thể (VD: người A nhắn cho người B).
+ * - /topic/... : Kênh phát tin CHUNG cho nhiều người (VD: thông báo toàn hệ thống).
  */
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
-    private static final int MAX_MESSAGE_BYTES = 64 * 1024;          // một khung STOMP tối đa 64 KB, lớn hơn bị đóng kết nối
+    // Giới hạn 1 tin nhắn tối đa 64KB (64 * 1024 bytes). Tránh user gửi file/text quá to làm sập RAM.
+    private static final int MAX_MESSAGE_BYTES = 64 * 1024;
 
     private final StompAuthChannelInterceptor authInterceptor;
     private final HandshakeRateLimitInterceptor handshakeInterceptor;
@@ -53,12 +52,20 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     }
 
     /**
-     * Lịch chạy riêng cho nhịp tim (heartbeat) của bộ phát tin: server gửi và chờ tín hiệu mỗi 10 giây để phát hiện kết nối chết
-     * (điện thoại mất sóng không báo "tôi đóng kết nối"). Không có bộ lịch này thì heartbeat không chạy.
+     * BỘ ĐẾM NHỊP TIM (Heartbeat Scheduler)
+     *
+     * Tại sao ở đây chỉ cấu hình 1 luồng (PoolSize = 1)?
+     * 1. Luồng "ws-heartbeat" này chỉ đóng vai trò như "Người quản đốc" cầm đồng hồ.
+     *    Cứ đúng 10s, nó quét danh sách và ra lệnh: "Đến giờ gửi Ping kiểm tra rồi!".
+     * 2. Nó KHÔNG tự tay gửi tin nhắn. Việc truyền tải dữ liệu qua mạng (Network I/O) nặng nhọc
+     *    sẽ được ném cho "Đội quân Shipper" - tức là Thread Pool có sẵn của Tomcat (khoảng 200 luồng) xử lý.
+     * 3. Nhờ vậy, chỉ với 1 luồng bấm giờ, Server dư sức quản lý nhịp tim cho hàng ngàn kết nối
+     *    mà cực kỳ tiết kiệm RAM và không bị quá tải.
      */
     @Bean
     public ThreadPoolTaskScheduler wsHeartbeatScheduler() {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        // Chỉ cần 1 luồng chạy ngầm để làm nhiệm vụ "bấm giờ" và "phân việc"
         scheduler.setPoolSize(1);
         scheduler.setThreadNamePrefix("ws-heartbeat-");
         return scheduler;
@@ -75,36 +82,55 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         }
     }
 
+    /**
+     * CẤU HÌNH BỘ TRUNG CHUYỂN TIN (Message Broker)
+     */
     @Override
     public void configureMessageBroker(MessageBrokerRegistry broker) {
+        // Bật 2 kênh phát tin mặc định. Kèm theo cấu hình Heartbeat 10 giây.
         broker.enableSimpleBroker("/topic", "/queue")
                 .setHeartbeatValue(new long[] {10_000, 10_000})
                 .setTaskScheduler(wsHeartbeatScheduler());
+
+        // Tiền tố cho tin nhắn gửi lên Controller
         broker.setApplicationDestinationPrefixes("/app");
+        // Tiền tố cho tin nhắn riêng tư
         broker.setUserDestinationPrefix("/user");
     }
 
-    /** Gắn người gác cổng vào đường vào: mọi khung app gửi lên đều qua StompAuthChannelInterceptor. */
+    /**
+     * GÁC CỔNG BẢO MẬT:
+     * Bắt mọi khung tin nhắn STOMP phải đi qua StompAuthChannelInterceptor để check Token.
+     */
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
         registration.interceptors(authInterceptor);
     }
 
     /**
-     * Giới hạn truyền tải và ghi nhận kết nối vật lý:
-     * - kích thước khung, thời gian và bộ đệm gửi (một app đọc chậm không được làm server giữ bộ nhớ vô hạn);
-     * - kết nối mở rồi mà im lặng không gửi CONNECT thì bị WebSocketSessionRegistry đóng sau 5 giây (cấu hình "time to first
-     *   message" của Spring kiểm tra quá thưa nên không dùng);
-     * - decorator: ghi mỗi kết nối vào sổ lúc mở và xóa lúc đóng (WebSocketSessionRegistry), để có cái mà đóng khi bị thu hồi.
+     * CẤU HÌNH BỘ ĐỆM & THEO DÕI KẾT NỐI VẬT LÝ (Tầng thấp TCP/WebSocket)
+     *
+     * Giải quyết 2 bài toán lớn:
+     * 1. Chống sập Server (Slow-read Attack): Ngăn chặn các App cố tình gửi/nhận tin
+     *    nhỏ giọt siêu chậm để "ngâm" RAM của Server cho đến chết.
+     * 2. Quản lý phiên (Session): Lắng nghe sự kiện mở/đóng kết nối vật lý để ghi sổ,
+     *    nhờ đó Server mới có quyền chủ động "rút phích cắm" (kick/ban user) khi cần.
      */
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration transport) {
-        transport.setMessageSizeLimit(MAX_MESSAGE_BYTES)
-                .setSendTimeLimit(10_000)
-                .setSendBufferSizeLimit(512 * 1024);
+
+        // --- 1. GIỚI HẠN ĐƯỜNG TRUYỀN ĐỂ BẢO VỆ RAM ---
+        transport.setMessageSizeLimit(MAX_MESSAGE_BYTES)           // Cấm nhận 1 tin nhắn to vượt mức cho phép (VD: 64KB).
+                .setSendTimeLimit(10_000)                          // Ép App phải nhận xong tin từ Server trong 10 giây, chậm hơn -> Cắt kết nối.
+                .setSendBufferSizeLimit(512 * 1024);               // Hàng gửi đi bị ứ đọng chờ App nhận mà vượt 512KB -> Cắt kết nối ngay để giải phóng RAM.
+
+        // --- 2. DECORATOR: LẮNG NGHE SỰ KIỆN ĐÓNG/MỞ KẾT NỐI ---
+        // Bọc thêm 1 lớp vỏ (Decorator) bên ngoài Handler gốc để "nghe lén" sự kiện vật lý.
         transport.addDecoratorFactory(handler -> new WebSocketHandlerDecorator(handler) {
+
             @Override
             public void afterConnectionEstablished(WebSocketSession session) throws Exception {
+                // Vừa mở kết nối thành công: Ghi danh ID session vào sổ (registry)
                 registry.socketOpened(session);
                 super.afterConnectionEstablished(session);
             }
@@ -112,6 +138,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             @Override
             public void afterConnectionClosed(WebSocketSession session,
                                               org.springframework.web.socket.CloseStatus closeStatus) throws Exception {
+                // Kết nối bị đứt (rớt mạng, văng app): Gạch tên ID session khỏi sổ để dọn rác
                 registry.socketClosed(session.getId());
                 super.afterConnectionClosed(session, closeStatus);
             }
@@ -119,8 +146,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     }
 
     /**
-     * Mặc định máy chủ Tomcat chỉ nhận khung WebSocket tới 8 KB rồi tự đóng kết nối. Nâng lên bằng giới hạn của ta (64 KB) để tin
-     * nhắn chat dài không bị cắt; quá 64 KB vẫn bị đóng (mã 1009), đúng ý.
+     * MỞ KHÓA GIỚI HẠN CỦA TOMCAT:
+     * Mặc định Tomcat (Server chạy ngầm của Spring Boot) rụt rè chỉ cho phép tin nhắn WebSocket to tối đa 8KB.
+     * Hàm này chọc thẳng vào Tomcat, ép nó phải cho phép nhận tin nhắn text/binary lên đến mức 64KB mà ta đã định.
      */
     @Bean
     public ServletServerContainerFactoryBean webSocketContainer() {

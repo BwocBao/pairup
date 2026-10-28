@@ -1,0 +1,484 @@
+package com.pairup.reference;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.pairup.reference.ApiModels.ApiError;
+import com.pairup.reference.ApiModels.AuthResponse;
+import com.pairup.reference.ApiModels.ChangePasswordRequest;
+import com.pairup.reference.ApiModels.Conversation;
+import com.pairup.reference.ApiModels.EmailRequest;
+import com.pairup.reference.ApiModels.LoginRequest;
+import com.pairup.reference.ApiModels.MarkReadRequest;
+import com.pairup.reference.ApiModels.MessagePage;
+import com.pairup.reference.ApiModels.OpenConversationRequest;
+import com.pairup.reference.ApiModels.RegisterRequest;
+import com.pairup.reference.ApiModels.ResetPasswordRequest;
+import com.pairup.reference.ApiModels.Session;
+import com.pairup.reference.ApiModels.Settings;
+import com.pairup.reference.ApiModels.UpdateProfileRequest;
+import com.pairup.reference.ApiModels.UpdateSettingsRequest;
+import com.pairup.reference.ApiModels.User;
+import com.pairup.reference.ApiModels.VerifyEmailRequest;
+import com.pairup.reference.ApiModels.VerifyResetCodeRequest;
+import com.pairup.reference.PairUpAuth.Client;
+import com.pairup.reference.PairUpAuth.InMemoryTokenStore;
+import com.pairup.support.ChatTestBase;
+import com.pairup.support.DmSocket;
+import com.pairup.support.TokenForge;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javax.imageio.ImageIO;
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.OkHttpClient;
+import okhttp3.Protocol;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
+/**
+ * Kiểm chứng lớp gọi API mẫu cho Android (ApiModels, PairUpApi, PairUpAuth) chạy với server THẬT qua Retrofit và OkHttp: các lớp dữ liệu
+ * khớp JSON của server, token tự gắn và tự làm mới đúng một lần, lỗi đọc đúng. Nếu test này đỏ thì đoạn mã mẫu trong
+ * docs/android-guide.md không còn đúng và phải sửa.
+ */
+class ReferenceApiTest extends ChatTestBase {
+
+    @Value("${pairup.jwt.secret}") String secret;
+
+    private String baseUrl() {
+        return "http://127.0.0.1:" + port() + "/";
+    }
+
+    /** Một "máy" Android: kho token riêng, cờ báo phiên đã hết. */
+    private final class Phone {
+        final InMemoryTokenStore store = new InMemoryTokenStore();
+        final AtomicBoolean sessionExpired = new AtomicBoolean();
+        final Client client = PairUpAuth.create(baseUrl(), store, () -> sessionExpired.set(true));
+
+        /** Đăng nhập bằng Retrofit và lưu token như app thật. */
+        AuthResponse login(Account acc, String device) throws IOException {
+            retrofit2.Response<AuthResponse> r = client.api.login(new LoginRequest(acc.email(), acc.password(), device)).execute();
+            assertThat(r.isSuccessful()).as("đăng nhập: %s", r.code()).isTrue();
+            client.session.onLoggedIn(r.body());
+            return r.body();
+        }
+
+        /** Giả lập access token đã hết hạn (đã qua 15 phút) mà refresh token vẫn còn tốt. */
+        void expireAccessToken(Account acc) {
+            store.save(TokenForge.forge(userId(acc.email()), secret, Instant.now().minusSeconds(120)), store.refreshToken());
+        }
+    }
+
+    private int refreshRowCount(java.util.UUID family) {
+        return jdbc.queryForObject("select count(*) from refresh_token where family_id = ?", Integer.class, family);
+    }
+
+    // ------------------------------------------------------------------ đăng ký, đăng nhập, lỗi
+
+    @Test
+    @DisplayName("Đăng ký, nhập mã email, nhận token và hồ sơ: đúng thứ tự gọi, các lớp dữ liệu đọc đúng JSON")
+    void onboardingFlow() throws Exception {
+        Phone phone = new Phone();
+        String email = newEmail();
+        RegisterRequest request = new RegisterRequest(email, PASSWORD, "Nguyễn An", "B1");
+        request.goals = Arrays.asList("TRAVEL", "WORK");
+        request.dailyGoalMinutes = 15;
+
+        var registered = phone.client.api.register(request).execute();
+        assertThat(registered.code()).isEqualTo(201);
+        assertThat(registered.body().verificationRequired).isTrue();
+        assertThat(registered.body().codeExpiresInSeconds).isEqualTo(600);
+        assertThat(registered.body().resendAfterSeconds).isEqualTo(60);
+
+        var verified = phone.client.api.verifyEmail(new VerifyEmailRequest(email, awaitCode(email), "Pixel 8")).execute();
+        assertThat(verified.code()).isEqualTo(200);
+        phone.client.session.onLoggedIn(verified.body());
+        assertThat(verified.body().expiresIn).isEqualTo(900);
+
+        User me = phone.client.api.me().execute().body();
+        assertThat(me.email).isEqualTo(email);
+        assertThat(me.displayName).isEqualTo("Nguyễn An");
+        assertThat(me.level).isEqualTo("B1");
+        assertThat(me.goals).containsExactly("TRAVEL", "WORK");
+        assertThat(me.dailyGoalMinutes).isEqualTo(15);
+        assertThat(me.avatarUrl).isNull();
+    }
+
+    @Test
+    @DisplayName("Đọc lỗi chuẩn: sai mật khẩu, dữ liệu sai (có details), chưa xác nhận email, chưa đăng nhập (không có nội dung)")
+    void errorParsing() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        String pending = newEmail();
+        register(pending, PASSWORD);
+
+        var wrongPassword = phone.client.api.login(new LoginRequest(acc.email(), "Sai12345", "D")).execute();
+        ApiError e1 = PairUpAuth.parseError(wrongPassword);
+        assertThat(wrongPassword.code()).isEqualTo(401);
+        assertThat(e1.code).isEqualTo("INVALID_CREDENTIALS");
+        assertThat(e1.message).isNotBlank();
+
+        var weak = phone.client.api.register(new RegisterRequest(newEmail(), "abc", "X", "B1")).execute();
+        ApiError e2 = PairUpAuth.parseError(weak);
+        assertThat(e2.code).isEqualTo("VALIDATION_ERROR");
+        assertThat(e2.details).containsKey("password");
+
+        ApiError e3 = PairUpAuth.parseError(phone.client.api.login(new LoginRequest(pending, PASSWORD, "D")).execute());
+        assertThat(e3.code).isEqualTo("EMAIL_NOT_VERIFIED");
+
+        var noToken = phone.client.api.me().execute();
+        assertThat(noToken.code()).isEqualTo(401);
+        assertThat(PairUpAuth.parseError(noToken).code).isEqualTo("HTTP_401");
+        assertThat(phone.sessionExpired.get()).as("401 do chưa đăng nhập hoặc sai mật khẩu không được coi là hết phiên").isFalse() ;
+    }
+
+    @Test
+    @DisplayName("401 của chính API đăng nhập (sai mật khẩu) KHÔNG kích hoạt làm mới token")
+    void loginFailureDoesNotTriggerRefresh() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        int tokensBefore = jdbc.queryForObject("select count(*) from refresh_token", Integer.class);
+        phone.store.save("token-bat-ky", "refresh-bat-ky");
+
+        var r = phone.client.api.login(new LoginRequest(acc.email(), "Sai12345", "D")).execute();
+
+        assertThat(r.code()).isEqualTo(401);
+        assertThat(jdbc.queryForObject("select count(*) from refresh_token", Integer.class)).isEqualTo(tokensBefore);
+        assertThat(phone.sessionExpired.get()).isFalse();
+        assertThat(phone.store.refreshToken()).as("không bị xóa nhầm").isEqualTo("refresh-bat-ky");
+    }
+
+    @Test
+    @DisplayName("Quên mật khẩu 3 bước bằng Retrofit, rồi đăng nhập bằng mật khẩu mới")
+    void forgotPasswordFlow() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        int before = mail.count(acc.email());
+
+        assertThat(phone.client.api.forgotPassword(new EmailRequest(acc.email())).execute().code()).isEqualTo(204);
+        String code = awaitCode(acc.email(), before);
+        var reset = phone.client.api.verifyResetCode(new VerifyResetCodeRequest(acc.email(), code)).execute();
+        assertThat(reset.body().resetToken).isNotBlank();
+        assertThat(reset.body().expiresInSeconds).isEqualTo(600);
+        assertThat(phone.client.api.resetPassword(new ResetPasswordRequest(reset.body().resetToken, NEW_PASSWORD)).execute().code())
+                .isEqualTo(204);
+
+        var login = phone.client.api.login(new LoginRequest(acc.email(), NEW_PASSWORD, "D")).execute();
+        assertThat(login.code()).isEqualTo(200);
+    }
+
+    // ------------------------------------------------------------------ làm mới token
+
+    @Test
+    @DisplayName("Access token hết hạn: yêu cầu tự được làm mới và gửi lại, app không thấy lỗi; CẢ HAI token trong kho được thay")
+    void expiredTokenIsRefreshedTransparently() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        phone.login(acc, "Pixel 8");
+        String oldRefresh = phone.store.refreshToken();
+        phone.expireAccessToken(acc);
+        String expired = phone.store.accessToken();
+
+        var r = phone.client.api.me().execute();
+
+        assertThat(r.code()).isEqualTo(200);
+        assertThat(r.body().email).isEqualTo(acc.email());
+        assertThat(phone.store.accessToken()).isNotEqualTo(expired);
+        assertThat(phone.store.refreshToken()).as("refresh token cũ chỉ dùng một lần nên phải được thay").isNotEqualTo(oldRefresh);
+        assertThat(phone.sessionExpired.get()).isFalse();
+    }
+
+    @Test
+    @DisplayName("8 yêu cầu CÙNG LÚC gặp token hết hạn: chỉ làm mới MỘT lần (không bị coi là dùng lại token và đăng xuất), cả 8 đều thành công")
+    void concurrentRequestsRefreshOnlyOnce() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        AuthResponse first = phone.login(acc, "Pixel 8");
+        java.util.UUID family = jwtService.parse(first.accessToken).orElseThrow().familyId();
+        phone.expireAccessToken(acc);
+
+        ExecutorService pool = Executors.newFixedThreadPool(8);
+        try {
+            List<Callable<Integer>> jobs = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                jobs.add(() -> phone.client.api.me().execute().code());
+            }
+            List<Integer> codes = new ArrayList<>();
+            for (Future<Integer> f : pool.invokeAll(jobs)) {
+                codes.add(f.get());
+            }
+            assertThat(codes).as("mã trạng thái: %s", codes).containsOnly(200);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(refreshRowCount(family)).as("1 token lúc đăng nhập + đúng 1 token do làm mới").isEqualTo(2);
+        assertThat(phone.sessionExpired.get()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Refresh token cũng bị thu hồi (đã đăng xuất mọi thiết bị ở máy khác): yêu cầu trả 401, kho token bị xóa, onSessionExpired được gọi")
+    void sessionExpiresWhenRefreshTokenRevoked() throws Exception {
+        Phone phone = new Phone();
+        Phone other = new Phone();
+        var acc = newVerifiedAccount();
+        phone.login(acc, "Pixel 8");
+        other.login(acc, "Laptop");
+        assertThat(other.client.api.logoutAll().execute().code()).isEqualTo(204);
+
+        var r = phone.client.api.me().execute();
+
+        assertThat(r.code()).isEqualTo(401);
+        assertThat(phone.sessionExpired.get()).isTrue();
+        assertThat(phone.store.accessToken()).isNull();
+        assertThat(phone.store.refreshToken()).isNull();
+    }
+
+    @Test
+    @DisplayName("Làm mới token gặp lỗi tạm thời (server 503): yêu cầu thất bại bằng IOException nhưng KHÔNG bị đăng xuất, token giữ nguyên")
+    void transientRefreshFailureKeepsSession() throws Exception {
+        var acc = newVerifiedAccount();
+        InMemoryTokenStore store = new InMemoryTokenStore();
+        AtomicBoolean expired = new AtomicBoolean();
+        // "Mạng" chỉ làm hỏng API làm mới (trả 503), các API khác đi bình thường
+        OkHttpClient failingRefresh = new OkHttpClient.Builder().addInterceptor(chain -> {
+            if (chain.request().url().encodedPath().endsWith("/api/auth/refresh")) {
+                return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(503).message("Unavailable")
+                        .body(ResponseBody.create("", MediaType.parse("application/json"))).build();
+            }
+            return chain.proceed(chain.request());
+        }).build();
+        PairUpApi bare = new Retrofit.Builder().baseUrl(baseUrl()).client(failingRefresh)
+                .addConverterFactory(GsonConverterFactory.create()).build().create(PairUpApi.class);
+        PairUpAuth.SessionManager session = new PairUpAuth.SessionManager(bare, store, () -> expired.set(true));
+        OkHttpClient http = new OkHttpClient.Builder().addInterceptor(new PairUpAuth.AuthInterceptor(store))
+                .authenticator(new PairUpAuth.TokenAuthenticator(session)).build();
+        PairUpApi api = new Retrofit.Builder().baseUrl(baseUrl()).client(http)
+                .addConverterFactory(GsonConverterFactory.create()).build().create(PairUpApi.class);
+        store.save(TokenForge.forge(userId(acc.email()), secret, Instant.now().minusSeconds(60)), "refresh-con-tot");
+
+        assertThatThrownBy(() -> api.me().execute()).isInstanceOf(IOException.class);
+
+        assertThat(expired.get()).isFalse();
+        assertThat(store.refreshToken()).isEqualTo("refresh-con-tot");
+    }
+
+    @Test
+    @DisplayName("SessionManager.accessToken(): token còn hạn trả nguyên (không làm mới); sắp hết hạn (dưới 30 giây) thì làm mới trước")
+    void proactiveRefresh() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        AuthResponse login = phone.login(acc, "Pixel 8");
+
+        assertThat(phone.client.session.accessToken(false)).as("còn hạn thì giữ nguyên").isEqualTo(login.accessToken);
+
+        String almostExpired = TokenForge.forge(userId(acc.email()), secret, Instant.now().plusSeconds(10));
+        phone.store.save(almostExpired, phone.store.refreshToken());
+        String renewed = phone.client.session.accessToken(false);
+        assertThat(renewed).isNotEqualTo(almostExpired);
+        assertThat(me(renewed).status()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("SessionManager làm TokenProvider cho PairUpStompClient: WebSocket tự làm mới token hết hạn rồi nối được")
+    void sessionManagerFeedsTheWebSocketClient() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        phone.login(acc, "Pixel 8");
+        phone.expireAccessToken(acc);
+        java.util.concurrent.CountDownLatch connected = new java.util.concurrent.CountDownLatch(1);
+        PairUpStompClient ws = new PairUpStompClient("ws://127.0.0.1:" + port() + "/ws", phone.client.http, phone.client.session,
+                new PairUpStompClient.Listener() {
+                    @Override
+                    public void onConnected() {
+                        connected.countDown();
+                    }
+                }, 100, 1_000);
+        try {
+            ws.start();
+
+            assertThat(connected.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        } finally {
+            ws.stop();
+        }
+    }
+
+    // ------------------------------------------------------------------ hồ sơ, cài đặt, thiết bị, ảnh
+
+    @Test
+    @DisplayName("Sửa hồ sơ từng phần: chỉ trường được gán mới được gửi, các trường khác giữ nguyên")
+    void partialProfileUpdate() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        phone.login(acc, "Pixel 8");
+
+        UpdateProfileRequest nameOnly = new UpdateProfileRequest();
+        nameOnly.displayName = "Tên Mới";
+        User afterName = phone.client.api.updateProfile(nameOnly).execute().body();
+        assertThat(afterName.displayName).isEqualTo("Tên Mới");
+        assertThat(afterName.goals).containsExactly("TRAVEL");
+        assertThat(afterName.dailyGoalMinutes).isEqualTo(10);
+
+        UpdateProfileRequest goalsOnly = new UpdateProfileRequest();
+        goalsOnly.goals = Arrays.asList("WORK", "FUN");
+        goalsOnly.dailyGoalMinutes = 30;
+        User afterGoals = phone.client.api.updateProfile(goalsOnly).execute().body();
+        assertThat(afterGoals.displayName).isEqualTo("Tên Mới");
+        assertThat(afterGoals.goals).containsExactly("WORK", "FUN");
+        assertThat(afterGoals.dailyGoalMinutes).isEqualTo(30);
+
+        UpdateProfileRequest bad = new UpdateProfileRequest();
+        bad.dailyGoalMinutes = 7;
+        assertThat(PairUpAuth.parseError(phone.client.api.updateProfile(bad).execute()).code).isEqualTo("VALIDATION_ERROR");
+    }
+
+    @Test
+    @DisplayName("Cài đặt: lấy mặc định, sửa từng phần, giờ nhắc đổi dạng HH:mm thành HH:mm:ss, tốc độ AI đọc đúng kiểu số")
+    void settingsRoundTrip() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        phone.login(acc, "Pixel 8");
+
+        Settings defaults = phone.client.api.settings().execute().body();
+        assertThat(defaults.reminderEnabled).isFalse();
+        assertThat(defaults.reminderDays).isEqualTo(127);
+        assertThat(defaults.aiSpeed).isEqualTo(1.0);
+        assertThat(defaults.reminderTime).isNull();
+
+        UpdateSettingsRequest update = new UpdateSettingsRequest();
+        update.reminderEnabled = true;
+        update.reminderTime = "20:00";
+        update.reminderDays = 31;
+        update.aiSpeed = 0.75;
+        Settings saved = phone.client.api.updateSettings(update).execute().body();
+        assertThat(saved.reminderEnabled).isTrue();
+        assertThat(saved.reminderTime).isEqualTo("20:00:00");
+        assertThat(saved.reminderDays).isEqualTo(31);
+        assertThat(saved.aiSpeed).isEqualTo(0.75);
+        assertThat(saved.showOnline).as("trường không gửi giữ nguyên").isTrue();
+    }
+
+    @Test
+    @DisplayName("Đổi mật khẩu: nhận token MỚI, token cũ chết ngay; app lưu token mới thì gọi tiếp bình thường")
+    void changePasswordReplacesTokens() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        AuthResponse old = phone.login(acc, "Pixel 8");
+
+        var r = phone.client.api.changePassword(new ChangePasswordRequest(PASSWORD, NEW_PASSWORD, "Pixel 8")).execute();
+        assertThat(r.code()).isEqualTo(200);
+        assertThat(me(old.accessToken).status()).as("token cũ chết ngay").isEqualTo(401);
+
+        phone.client.session.onLoggedIn(r.body());
+        assertThat(phone.client.api.me().execute().code()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("Thiết bị đăng nhập: danh sách có cờ current đúng; đăng xuất thiết bị khác từ danh sách; đăng xuất thiết bị này trả 204")
+    void sessionsAndLogout() throws Exception {
+        Phone phone = new Phone();
+        Phone tablet = new Phone();
+        var acc = newVerifiedAccount();
+        phone.login(acc, "Pixel 8");
+        tablet.login(acc, "Tablet");
+
+        List<Session> list = phone.client.api.sessions().execute().body();
+        Session current = list.stream().filter(s -> s.current).findFirst().orElseThrow();
+        assertThat(current.deviceName).isEqualTo("Pixel 8");
+        Session other = list.stream().filter(s -> "Tablet".equals(s.deviceName)).findFirst().orElseThrow();
+
+        assertThat(phone.client.api.revokeSession(other.familyId).execute().code()).isEqualTo(204);
+        assertThat(tablet.client.api.me().execute().code()).as("máy bảng đã bị đăng xuất từ xa").isEqualTo(401);
+
+        assertThat(phone.client.api.logout().execute().code()).isEqualTo(204);
+        phone.client.session.onLoggedOut();
+        assertThat(phone.store.accessToken()).isNull();
+    }
+
+    @Test
+    @DisplayName("Tải ảnh đại diện bằng multipart (phần tên 'file'), rồi xóa")
+    void avatarUploadAndDelete() throws Exception {
+        Phone phone = new Phone();
+        var acc = newVerifiedAccount();
+        phone.login(acc, "Pixel 8");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(300, 200, BufferedImage.TYPE_INT_RGB), "jpg", out);
+        MultipartBody.Part part = MultipartBody.Part.createFormData("file", "avatar.jpg",
+                RequestBody.create(out.toByteArray(), MediaType.parse("image/jpeg")));
+
+        User uploaded = phone.client.api.uploadAvatar(part).execute().body();
+
+        assertThat(uploaded.avatarUrl).startsWith("https://");
+        assertThat(phone.client.api.deleteAvatar().execute().code()).isEqualTo(204);
+        assertThat(phone.client.api.me().execute().body().avatarUrl).isNull();
+    }
+
+    // ------------------------------------------------------------------ tin nhắn
+
+    @Test
+    @DisplayName("Chat qua Retrofit: mở cuộc trò chuyện, danh sách, lịch sử (before/after), đã đọc, chặn và bỏ chặn; tin do người kia gửi qua WebSocket")
+    void chatApis() throws Exception {
+        Phone phone = new Phone();
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        phone.login(a, "Pixel 8");
+        DmSocket sockB = dmSocket(b);
+
+        var opened = phone.client.api.openConversation(new OpenConversationRequest(userId(b.email()))).execute();
+        assertThat(opened.code()).isEqualTo(201);
+        long conv = opened.body().id;
+        assertThat(opened.body().peer.id).isEqualTo(userId(b.email()));
+        assertThat(opened.body().friendStatus).isEqualTo("NONE");
+        assertThat(opened.body().blockStatus).isEqualTo("NONE");
+        assertThat(opened.body().lastMessage).isNull();
+
+        for (int i = 1; i <= 3; i++) {
+            sockB.send(conv, "b-" + i, "tin " + i);
+            sockB.awaitEvent("ACK", WAIT);
+        }
+
+        List<Conversation> list = phone.client.api.conversations().execute().body();
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).unreadCount).isEqualTo(3);
+        assertThat(list.get(0).lastMessage.content).isEqualTo("tin 3");
+
+        MessagePage newest = phone.client.api.messages(conv, null, null, 2).execute().body();
+        assertThat(newest.messages).extracting(m -> m.content).containsExactly("tin 3", "tin 2");
+        assertThat(newest.hasMore).isTrue();
+        MessagePage older = phone.client.api.messages(conv, newest.messages.get(1).id, null, null).execute().body();
+        assertThat(older.messages).extracting(m -> m.content).containsExactly("tin 1");
+        MessagePage catchUp = phone.client.api.messages(conv, null, older.messages.get(0).id, null).execute().body();
+        assertThat(catchUp.messages).extracting(m -> m.content).containsExactly("tin 2", "tin 3");
+
+        var read = phone.client.api.markRead(conv, new MarkReadRequest(newest.messages.get(0).id)).execute();
+        assertThat(read.body().readCount).isEqualTo(3);
+        assertThat(phone.client.api.conversations().execute().body().get(0).unreadCount).isZero();
+
+        assertThat(phone.client.api.block(conv).execute().code()).isEqualTo(204);
+        assertThat(phone.client.api.conversations().execute().body().get(0).blockStatus).isEqualTo("BLOCKED_BY_ME");
+        assertThat(phone.client.api.unblock(conv).execute().code()).isEqualTo(204);
+        assertThat(phone.client.api.conversations().execute().body().get(0).blockStatus).isEqualTo("NONE");
+
+        var outsider = phone.client.api.messages(999_999L, null, null, null).execute();
+        assertThat(outsider.code()).isEqualTo(404);
+        assertThat(PairUpAuth.parseError(outsider).code).isEqualTo("NOT_FOUND");
+        assertThat(Duration.ofSeconds(1)).isPositive();
+    }
+}
