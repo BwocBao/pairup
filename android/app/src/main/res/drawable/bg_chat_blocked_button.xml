@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nút trong khối "đã chặn" (Bỏ chặn / Hủy) - Figma 337:1616:
+    nền #262364, bán kính 44/2 = 22 -> 19dp.
+-->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/chat_blocked_button" />
+            <corners android:radius="19dp" />
+        </shape>
+    </item>
+</ripple>

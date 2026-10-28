@@ -192,6 +192,11 @@
     <color name="chat_dialog_fill">#FF3C3288</color>
     <color name="chat_dialog_danger">#FFFF435E</color>
 
+    <!-- Đoạn chat khi bị chặn (Figma 337:1616): viền #4B47A5, nút #262364 -->
+    <color name="chat_blocked_divider">#FF4B47A5</color>
+    <color name="chat_blocked_button">#FF262364</color>
+    <color name="chat_blocked_title">#FFE5E5EA</color>
+
     <!-- Hẹn lịch luyện (Figma 337:1779): ngày đang chọn #F50AAF @ 90% -->
     <color name="schedule_day_selected">#E5F50AAF</color>
 

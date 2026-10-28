@@ -238,6 +238,13 @@
     <string name="chat_block_dialog_confirm">Chặn</string>
     <string name="chat_block_done">Đã chặn %1$s</string>
 
+    <!-- Đoạn chat khi bị chặn (Figma 337:1616) -->
+    <string name="chat_blocked_title">Bạn đã chặn %1$s</string>
+    <string name="chat_blocked_message">Các bạn không thể nhắn tin hay mời luyện cùng nhau trong đoạn chat này</string>
+    <string name="chat_blocked_unblock">Bỏ chặn</string>
+    <string name="chat_blocked_cancel">Hủy</string>
+    <string name="chat_unblock_done">Đã bỏ chặn %1$s</string>
+
     <!-- Hẹn lịch luyện (Figma 337:1779) -->
     <string name="schedule_title">Hẹn lịch luyện</string>
     <string name="schedule_day_label">NGÀY LUYỆN</string>

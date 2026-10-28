@@ -11,14 +11,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
 
@@ -26,13 +23,15 @@ import com.example.pairup.R;
  * Dialog "Chặn" - Figma 337:1474 (Frame 230).
  *
  * <p>Mở từ bottom sheet tùy chọn của màn Đoạn chat. "Hủy" chỉ đóng dialog;
- * "Chặn" sẽ chặn người này rồi quay về danh sách tin nhắn. Cụm "Cài đặt quyền
- * riêng tư" trong nội dung được tô trắng như Figma.
+ * "Chặn" gửi kết quả {@link #REQUEST_KEY} cho {@link ChatFragment} để đoạn chat
+ * chuyển sang trạng thái bị chặn - Figma 337:1616. Cụm "Cài đặt quyền riêng tư"
+ * trong nội dung được tô trắng như Figma.
  * TODO: gọi API chặn người dùng khi backend sẵn sàng.</p>
  */
 public class BlockUserDialogFragment extends DialogFragment {
 
     public static final String TAG = "block_user_dialog";
+    public static final String REQUEST_KEY = "block_user_result";
 
     private static final String ARG_NAME = "name";
     private static final String ARG_AVATAR_RES = "avatarRes";
@@ -71,7 +70,7 @@ public class BlockUserDialogFragment extends DialogFragment {
         TextView messageView = view.findViewById(R.id.tv_chat_dialog_message);
         messageView.setText(buildMessage(name));
         view.findViewById(R.id.btn_chat_dialog_cancel).setOnClickListener(v -> dismiss());
-        view.findViewById(R.id.btn_chat_dialog_confirm).setOnClickListener(v -> confirm(name));
+        view.findViewById(R.id.btn_chat_dialog_confirm).setOnClickListener(v -> confirm());
     }
 
     /** Nội dung có hai màu: câu chính #E0C7EB, "Cài đặt quyền riêng tư" màu trắng. */
@@ -108,15 +107,9 @@ public class BlockUserDialogFragment extends DialogFragment {
         window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
-    private void confirm(@NonNull String name) {
-        // TODO: gọi API chặn người dùng; hiện chỉ báo trên máy.
-        Toast.makeText(requireContext(),
-                getString(R.string.chat_block_done, name), Toast.LENGTH_SHORT).show();
-
-        Fragment parent = getParentFragment();
+    private void confirm() {
+        // TODO: gọi API chặn người dùng; hiện chỉ báo về màn Đoạn chat.
+        getParentFragmentManager().setFragmentResult(REQUEST_KEY, new Bundle());
         dismiss();
-        if (parent != null) {
-            NavHostFragment.findNavController(parent).navigateUp();
-        }
     }
 }
