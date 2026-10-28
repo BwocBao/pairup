@@ -67,12 +67,12 @@ public class RegisterStep1Fragment extends Fragment {
     }
 
     private void setupListeners() {
-        // Nút Tiếp tục: kiểm tra dữ liệu rồi chuyển sang bước xác nhận email
+        // Nút Tiếp tục: kiểm tra dữ liệu rồi sang bước chọn trình độ.
         btnNext.setOnClickListener(v -> {
             if (validateInputs()) {
                 RegisterActivity activity = (RegisterActivity) requireActivity();
-                activity.setDisplayName(getUsername());
-                activity.submitAccountInfo(getEmail());
+                activity.getViewModel().saveAccount(getUsername(), getEmail(), getPassword());
+                activity.goToLevelStep();
             }
         });
 
@@ -93,11 +93,18 @@ public class RegisterStep1Fragment extends Fragment {
         return etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
     }
 
+    /** Không trim: khoảng trắng có thể là một phần của mật khẩu người dùng đặt. */
+    private String getPassword() {
+        return etPassword.getText() != null ? etPassword.getText().toString() : "";
+    }
+
     private boolean validateInputs() {
         String username = getUsername();
         String email = getEmail();
-        String password = etPassword.getText() != null ? etPassword.getText().toString().trim() : "";
-        String confirmPassword = etConfirmPassword.getText() != null ? etConfirmPassword.getText().toString().trim() : "";
+        String password = getPassword();
+        String confirmPassword = etConfirmPassword.getText() != null
+                ? etConfirmPassword.getText().toString()
+                : "";
 
         if (username.isEmpty()) {
             etUsername.setError("Vui lòng nhập tên người dùng");
@@ -111,7 +118,7 @@ public class RegisterStep1Fragment extends Fragment {
             return false;
         }
 
-        // Bước tiếp theo gửi mã xác nhận tới email nên phải là email hợp lệ.
+        // Bước cuối gửi email xác nhận nên phải là email hợp lệ.
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             etEmail.setError(getString(R.string.register_email_invalid));
             etEmail.requestFocus();
@@ -120,6 +127,18 @@ public class RegisterStep1Fragment extends Fragment {
 
         if (password.isEmpty()) {
             etPassword.setError("Vui lòng nhập mật khẩu");
+            etPassword.requestFocus();
+            return false;
+        }
+
+        // Cùng quy tắc với backend: 8-72 ký tự, có chữ hoa, chữ thường và số.
+        if (!PasswordRules.meetsAll(password)) {
+            etPassword.setError(getString(R.string.register_password_rule));
+            etPassword.requestFocus();
+            return false;
+        }
+        if (password.length() > 72) {
+            etPassword.setError(getString(R.string.register_password_too_long));
             etPassword.requestFocus();
             return false;
         }

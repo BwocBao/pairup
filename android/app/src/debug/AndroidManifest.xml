@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Chỉ bản debug mới cho phép HTTP thường để điện thoại gọi được backend đang chạy
+    trong LAN (http://192.168.1.173:8080/). Bản release giữ mặc định: chỉ HTTPS.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:usesCleartextTraffic="true"
+        tools:targetApi="28" />
+
+</manifest>

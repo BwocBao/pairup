@@ -8,6 +8,7 @@ import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
 import android.view.KeyEvent;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,22 +18,20 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.example.pairup.viewmodel.RegisterViewModel;
+
 import java.util.Locale;
 
 /**
- * Bước 2 (mới) của luồng đăng ký: xác nhận email đã nhập ở bước 1.
+ * Bước 4 của luồng đăng ký: xác nhận email đã dùng để đăng ký.
  *
- * <p>Người dùng nhập mã 6 số đã gửi tới email. Chỉ khi mã được xác nhận mới sang được
- * các bước chọn trình độ / mục tiêu. Có bộ đếm ngược "Gửi lại mã sau: mm:ss";
- * "Nhập lại" quay về bước 1 để sửa email.</p>
- *
- * <p>Dựng theo {@link ForgotPasswordCodeFragment} nhưng dùng khung của luồng đăng ký.
- * Chưa có backend nên mã nào đủ 6 số cũng được chấp nhận (xem TODO trong {@link #confirmCode()}).</p>
+ * <p>Tài khoản đã được tạo ở bước 3 (server gửi mã 6 số, sống 10 phút). Nhập đúng mã thì
+ * server trả token, app lưu phiên và mở màn hình hoàn tất. Bộ đếm "Gửi lại mã sau: mm:ss"
+ * chạy theo {@code resendAfterSeconds} của server; "Nhập lại" quay về bước 1 để sửa email.</p>
  */
 public class RegisterVerifyFragment extends Fragment {
 
     private static final int CODE_LENGTH = 6;
-    private static final long RESEND_COOLDOWN_MS = 45_000L;
     private static final long COUNTDOWN_INTERVAL_MS = 1_000L;
 
     private static final int[] CODE_BOX_IDS = new int[]{
@@ -48,8 +47,10 @@ public class RegisterVerifyFragment extends Fragment {
 
     private TextView tvSubtitle;
     private TextView tvResendCode;
+    private Button btnConfirm;
     private CountDownTimer resendTimer;
     private String email = "";
+    private RegisterViewModel viewModel;
 
     public RegisterVerifyFragment() {
         super(R.layout.fragment_register_verify);
@@ -59,22 +60,27 @@ public class RegisterVerifyFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        RegisterActivity activity = (RegisterActivity) requireActivity();
+        viewModel = activity.getViewModel();
+
         tvSubtitle = view.findViewById(R.id.tvVerifySubtitle);
         tvResendCode = view.findViewById(R.id.tvResendCode);
+        btnConfirm = view.findViewById(R.id.btnConfirmVerify);
 
         bindCodeBoxes(view);
 
-        RegisterActivity activity = (RegisterActivity) requireActivity();
         if (email.isEmpty()) {
-            email = activity.getEmail();
+            email = viewModel.getEmail();
         }
         renderSubtitle();
 
-        view.findViewById(R.id.btnConfirmVerify).setOnClickListener(v -> confirmCode());
+        btnConfirm.setOnClickListener(v -> confirmCode());
         view.findViewById(R.id.tvEnterAgain).setOnClickListener(v -> activity.backToAccountStep());
 
         tvResendCode.setOnClickListener(v -> resendCode());
-        startResendCountdown();
+        observeVerification();
+
+        startResendCountdown(viewModel.getResendAfterSeconds());
     }
 
     @Override
@@ -83,7 +89,7 @@ public class RegisterVerifyFragment extends Fragment {
         super.onDestroyView();
     }
 
-    /** Activity gọi khi người dùng quay lại bước 1 và đổi email: xoá mã cũ, đếm lại từ đầu. */
+    /** Activity gọi khi đăng ký lại (có thể đổi email): xoá mã cũ, đếm lại từ đầu. */
     public void resetForEmail(String email) {
         this.email = email != null ? email : "";
 
@@ -92,7 +98,50 @@ public class RegisterVerifyFragment extends Fragment {
         }
         clearCodeInputs();
         renderSubtitle();
-        startResendCountdown();
+        startResendCountdown(viewModel.getResendAfterSeconds());
+    }
+
+    private void observeVerification() {
+        viewModel.getVerifyBusy().observe(getViewLifecycleOwner(), busy -> {
+            boolean running = Boolean.TRUE.equals(busy);
+            btnConfirm.setEnabled(!running);
+            btnConfirm.setText(running
+                    ? R.string.register_verify_confirming
+                    : R.string.register_verify_confirm);
+        });
+
+        viewModel.getVerifySuccess().observe(getViewLifecycleOwner(), event -> {
+            if (event.getContentIfNotHandled() == null) {
+                return;
+            }
+            ((RegisterActivity) requireActivity()).completeRegistration();
+        });
+
+        viewModel.getVerifyError().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
+
+        viewModel.getResendSuccess().observe(getViewLifecycleOwner(), event -> {
+            Long seconds = event.getContentIfNotHandled();
+            if (seconds == null) {
+                return;
+            }
+            Toast.makeText(requireContext(), R.string.register_verify_resent, Toast.LENGTH_SHORT).show();
+            clearCodeInputs();
+            startResendCountdown(seconds);
+        });
+
+        viewModel.getResendError().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message == null) {
+                return;
+            }
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            showResendReady();
+        });
     }
 
     private void bindCodeBoxes(View view) {
@@ -140,10 +189,15 @@ public class RegisterVerifyFragment extends Fragment {
             Toast.makeText(requireContext(), R.string.register_verify_incomplete, Toast.LENGTH_SHORT).show();
             return;
         }
+        viewModel.verifyEmail(getCode());
+    }
 
-        // TODO: kiểm tra mã xác nhận với server khi có API; hiện tại chấp nhận mã đủ 6 số.
-        RegisterActivity activity = (RegisterActivity) requireActivity();
-        activity.goToNextStep();
+    private String getCode() {
+        StringBuilder code = new StringBuilder(CODE_LENGTH);
+        for (EditText input : codeInputs) {
+            code.append(input.getText());
+        }
+        return code.toString();
     }
 
     private boolean isCodeComplete() {
@@ -174,62 +228,72 @@ public class RegisterVerifyFragment extends Fragment {
     }
 
     private void resendCode() {
-        if (tvResendCode == null) {
+        if (tvResendCode == null || !tvResendCode.isClickable()) {
             return;
         }
-        // TODO: gọi API gửi lại mã xác nhận khi có backend.
-        Toast.makeText(requireContext(), R.string.register_verify_resent, Toast.LENGTH_SHORT).show();
-        clearCodeInputs();
-        startResendCountdown();
+        // Khoá nút ngay để tránh bấm liên tiếp; server cũng chặn 60 giây giữa hai lần gửi.
+        tvResendCode.setClickable(false);
+        viewModel.resendVerification();
     }
 
-    private void startResendCountdown() {
+    private void startResendCountdown(long cooldownSeconds) {
         cancelCountdown();
-        if (tvResendCode == null) {
+        if (tvResendCode == null || cooldownSeconds <= 0) {
+            showResendReady();
             return;
         }
 
         tvResendCode.setClickable(false);
         tvResendCode.setTextColor(ContextCompat.getColor(requireContext(), R.color.white));
+        renderResendRemaining(cooldownSeconds * 1000L);
 
-        resendTimer = new CountDownTimer(RESEND_COOLDOWN_MS, COUNTDOWN_INTERVAL_MS) {
+        resendTimer = new CountDownTimer(cooldownSeconds * 1000L, COUNTDOWN_INTERVAL_MS) {
             @Override
             public void onTick(long millisUntilFinished) {
                 if (tvResendCode == null || !isAdded()) {
                     return;
                 }
-                long totalSeconds = (millisUntilFinished + 999) / 1000;
-                String time = String.format(
-                        Locale.getDefault(),
-                        "%02d:%02d",
-                        totalSeconds / 60,
-                        totalSeconds % 60
-                );
-
-                String text = getString(R.string.register_verify_resend_in, time);
-                SpannableString spannable = new SpannableString(text);
-                int timeStart = text.length() - time.length();
-                spannable.setSpan(
-                        new ForegroundColorSpan(ContextCompat.getColor(
-                                requireContext(), R.color.forgot_resend_time)),
-                        timeStart,
-                        text.length(),
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                );
-                tvResendCode.setText(spannable);
+                renderResendRemaining(millisUntilFinished);
             }
 
             @Override
             public void onFinish() {
-                if (tvResendCode == null || !isAdded()) {
-                    return;
-                }
-                tvResendCode.setText(R.string.register_verify_resend);
-                tvResendCode.setTextColor(ContextCompat.getColor(
-                        requireContext(), R.color.forgot_resend_time));
-                tvResendCode.setClickable(true);
+                resendTimer = null;
+                showResendReady();
             }
         }.start();
+    }
+
+    private void renderResendRemaining(long millisUntilFinished) {
+        long totalSeconds = (millisUntilFinished + 999) / 1000;
+        String time = String.format(
+                Locale.getDefault(),
+                "%02d:%02d",
+                totalSeconds / 60,
+                totalSeconds % 60
+        );
+
+        String text = getString(R.string.register_verify_resend_in, time);
+        SpannableString spannable = new SpannableString(text);
+        int timeStart = text.length() - time.length();
+        spannable.setSpan(
+                new ForegroundColorSpan(ContextCompat.getColor(
+                        requireContext(), R.color.forgot_resend_time)),
+                timeStart,
+                text.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        );
+        tvResendCode.setText(spannable);
+    }
+
+    private void showResendReady() {
+        if (tvResendCode == null || !isAdded()) {
+            return;
+        }
+        tvResendCode.setText(R.string.register_verify_resend);
+        tvResendCode.setTextColor(ContextCompat.getColor(
+                requireContext(), R.color.forgot_resend_time));
+        tvResendCode.setClickable(true);
     }
 
     private void cancelCountdown() {

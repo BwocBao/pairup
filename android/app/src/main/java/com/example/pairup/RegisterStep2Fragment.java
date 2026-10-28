@@ -11,8 +11,8 @@ import androidx.fragment.app.Fragment;
 /**
  * Bước chọn trình độ nói tiếng Anh (màn "Tạo tài khoản 2" - Figma 211:1428).
  *
- * <p>Trong luồng hiện tại đây là bước 3, sau bước xác nhận email
- * ({@link RegisterVerifyFragment}).</p>
+ * <p>Trong luồng hiện tại đây là bước 2, ngay sau khi nhập thông tin tài khoản.
+ * Nhãn hiển thị "A1 - A2"/"B1 - B2"/"C1 - C2" tương ứng mã backend "A1"/"B1"/"C1".</p>
  */
 public class RegisterStep2Fragment extends Fragment {
 
@@ -25,6 +25,9 @@ public class RegisterStep2Fragment extends Fragment {
             R.string.register_level_b,
             R.string.register_level_c
     };
+
+    /** Mã trình độ backend chấp nhận cho từng card. */
+    private static final String[] LEVEL_CODES = new String[]{"A1", "B1", "C1"};
 
     private final View[] levelCards = new View[3];
     private int selectedLevel = NO_SELECTION;
@@ -57,7 +60,7 @@ public class RegisterStep2Fragment extends Fragment {
                 return;
             }
             RegisterActivity activity = (RegisterActivity) requireActivity();
-            activity.setEnglishLevel(getSelectedLevelLabel());
+            activity.getViewModel().saveLevel(getSelectedLevelCode(), getSelectedLevelLabel());
             activity.goToNextStep();
         });
     }
@@ -70,6 +73,14 @@ public class RegisterStep2Fragment extends Fragment {
             return "";
         }
         return getString(LEVEL_LABEL_RES[selectedLevel]);
+    }
+
+    /** Mã trình độ gửi lên backend, ví dụ "B1" (rỗng nếu chưa chọn). */
+    public String getSelectedLevelCode() {
+        if (selectedLevel < 0 || selectedLevel >= LEVEL_CODES.length) {
+            return "";
+        }
+        return LEVEL_CODES[selectedLevel];
     }
 
     @Override

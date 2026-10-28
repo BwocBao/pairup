@@ -1,0 +1,263 @@
+package com.example.pairup.network;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * CÁC LỚP DỮ LIỆU (DTO) CỦA APP, khớp với JSON của server (Gson).
+ * Quy ước: thời gian là chuỗi ISO-8601 giờ UTC (ví dụ "2026-10-26T08:30:00Z"); app tự đổi sang giờ máy khi hiển thị.
+ * Trường để null thì Gson KHÔNG gửi lên, nên các lớp "Update..." dùng cho sửa TỪNG PHẦN (chỉ gửi trường nào có giá trị).
+ * Chỉ gồm các API ĐÃ LÀM. API chưa làm sẽ được thêm khi có.
+ */
+public final class ApiModels {
+
+    private ApiModels() {
+    }
+
+    // ------------------------------------------------------------------ lỗi
+
+    /** Mọi lỗi của server đều có dạng này (xem ApiErrors.parse). details chỉ có khi code = VALIDATION_ERROR (tên trường -> lý do). */
+    public static class ApiError {
+        public String code;
+        public String message;
+        public Map<String, String> details;
+    }
+
+    // ------------------------------------------------------------------ tài khoản
+
+    public static class RegisterRequest {
+        public String email;
+        public String password;
+        public String displayName;
+        public String level;                  // "A1", "B1" hoặc "C1"
+        public List<String> goals;            // tùy chọn: DAILY, TRAVEL, WORK, EXAM, FUN
+        public Integer dailyGoalMinutes;      // tùy chọn: 5, 10, 15, 30
+
+        public RegisterRequest(String email, String password, String displayName, String level) {
+            this.email = email;
+            this.password = password;
+            this.displayName = displayName;
+            this.level = level;
+        }
+    }
+
+    public static class RegisterResponse {
+        public String email;
+        public boolean verificationRequired;
+        public long codeExpiresInSeconds;
+        public long resendAfterSeconds;
+    }
+
+    public static class VerifyEmailRequest {
+        public String email;
+        public String code;
+        public String deviceName;
+
+        public VerifyEmailRequest(String email, String code, String deviceName) {
+            this.email = email;
+            this.code = code;
+            this.deviceName = deviceName;
+        }
+    }
+
+    public static class EmailRequest {
+        public String email;
+
+        public EmailRequest(String email) {
+            this.email = email;
+        }
+    }
+
+    public static class VerifyResetCodeRequest {
+        public String email;
+        public String code;
+
+        public VerifyResetCodeRequest(String email, String code) {
+            this.email = email;
+            this.code = code;
+        }
+    }
+
+    public static class ResetTokenResponse {
+        public String resetToken;
+        public long expiresInSeconds;
+    }
+
+    public static class ResetPasswordRequest {
+        public String resetToken;
+        public String newPassword;
+
+        public ResetPasswordRequest(String resetToken, String newPassword) {
+            this.resetToken = resetToken;
+            this.newPassword = newPassword;
+        }
+    }
+
+    public static class LoginRequest {
+        public String email;
+        public String password;
+        public String deviceName;
+
+        public LoginRequest(String email, String password, String deviceName) {
+            this.email = email;
+            this.password = password;
+            this.deviceName = deviceName;
+        }
+    }
+
+    public static class RefreshRequest {
+        public String refreshToken;
+
+        public RefreshRequest(String refreshToken) {
+            this.refreshToken = refreshToken;
+        }
+    }
+
+    public static class AuthResponse {
+        public String accessToken;
+        public long expiresIn;
+        public String refreshToken;
+        public User user;
+    }
+
+    public static class ChangePasswordRequest {
+        public String currentPassword;
+        public String newPassword;
+        public String deviceName;
+
+        public ChangePasswordRequest(String currentPassword, String newPassword, String deviceName) {
+            this.currentPassword = currentPassword;
+            this.newPassword = newPassword;
+            this.deviceName = deviceName;
+        }
+    }
+
+    public static class Session {
+        public String familyId;
+        public String deviceName;
+        public String lastActiveAt;
+        public boolean current;
+    }
+
+    // ------------------------------------------------------------------ hồ sơ, cài đặt
+
+    public static class User {
+        public long id;
+        public String email;
+        public String displayName;
+        public String level;
+        public List<String> goals;
+        public int dailyGoalMinutes;
+        public String avatarUrl;              // null nếu chưa có ảnh
+    }
+
+    /** Sửa từng phần: chỉ trường nào khác null mới được gửi. */
+    public static class UpdateProfileRequest {
+        public String displayName;
+        public List<String> goals;
+        public Integer dailyGoalMinutes;
+    }
+
+    public static class Settings {
+        public boolean reminderEnabled;
+        public String reminderTime;           // "HH:mm:ss", null nếu chưa đặt
+        public int reminderDays;              // mặt nạ bit: bit0 = Thứ 2 ... bit6 = Chủ nhật
+        public double aiSpeed;                // 0.75, 1.0 hoặc 1.25
+        public boolean aiShowSubtitle;
+        public boolean aiShowTranslation;
+        public boolean showOnline;
+        public boolean allowInvites;
+        public boolean aiMemoryEnabled;
+        public boolean pushEnabled;
+    }
+
+    /** Sửa từng phần: chỉ trường nào khác null mới được gửi. */
+    public static class UpdateSettingsRequest {
+        public Boolean reminderEnabled;
+        public String reminderTime;           // "HH:mm"
+        public Integer reminderDays;
+        public Double aiSpeed;
+        public Boolean aiShowSubtitle;
+        public Boolean aiShowTranslation;
+        public Boolean showOnline;
+        public Boolean allowInvites;
+        public Boolean aiMemoryEnabled;
+        public Boolean pushEnabled;
+    }
+
+    // ------------------------------------------------------------------ tin nhắn
+
+    public static class Peer {
+        public long id;
+        public String displayName;
+        public String avatarUrl;
+    }
+
+    public static class Message {
+        public long id;
+        public long conversationId;
+        public long senderId;
+        public String content;
+        public String clientMsgId;
+        public String createdAt;
+        public String readAt;                 // null nếu chưa đọc
+    }
+
+    public static class Conversation {
+        public long id;
+        public Peer peer;
+        public Message lastMessage;           // null nếu chưa có tin
+        public long unreadCount;
+        public String friendStatus;           // NONE, REQUEST_SENT, REQUEST_RECEIVED, FRIENDS
+        public String blockStatus;            // NONE, BLOCKED_BY_ME, BLOCKED_ME
+        public String lastMessageAt;
+        public String createdAt;
+    }
+
+    public static class MessagePage {
+        public List<Message> messages;
+        public boolean hasMore;
+    }
+
+    public static class OpenConversationRequest {
+        public long userId;
+
+        public OpenConversationRequest(long userId) {
+            this.userId = userId;
+        }
+    }
+
+    public static class MarkReadRequest {
+        public long upToMessageId;
+
+        public MarkReadRequest(long upToMessageId) {
+            this.upToMessageId = upToMessageId;
+        }
+    }
+
+    public static class MarkReadResponse {
+        public int readCount;
+    }
+
+    /** Sự kiện ở kênh /user/queue/dm: đọc "type" (MESSAGE, ACK, READ) rồi dùng các trường tương ứng, còn lại là null. */
+    public static class DmEvent {
+        public String type;
+        public Message message;
+        public Long conversationId;
+        public Long readerId;
+        public Long upToMessageId;
+    }
+
+    /** Nội dung gửi tới /app/dm/send. */
+    public static class DmSendRequest {
+        public long conversationId;
+        public String clientMsgId;
+        public String content;
+
+        public DmSendRequest(long conversationId, String clientMsgId, String content) {
+            this.conversationId = conversationId;
+            this.clientMsgId = clientMsgId;
+            this.content = content;
+        }
+    }
+}

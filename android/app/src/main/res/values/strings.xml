@@ -37,14 +37,18 @@
     <string name="register_already_have_account">Đã có tài khoản? </string>
     <string name="register_login_link">Đăng nhập</string>
     <string name="register_email_invalid">Email không hợp lệ</string>
+    <string name="register_password_rule">Mật khẩu phải có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số</string>
+    <string name="register_password_too_long">Mật khẩu tối đa 72 ký tự</string>
 
     <!-- Register: xác nhận email sau bước 1 (dựng theo màn Quên mật khẩu - nhập mã) -->
     <string name="register_verify_title">Xác nhận email</string>
     <string name="register_verify_subtitle">Mã 6 số đã được gửi tới %1$s. Nhập mã để xác nhận email của bạn.</string>
     <string name="register_verify_confirm">Xác nhận</string>
+    <string name="register_verify_confirming">Đang xác nhận…</string>
     <string name="register_verify_resend_in">Gửi lại mã sau: %1$s</string>
     <string name="register_verify_resend">Gửi lại mã</string>
     <string name="register_verify_resent">Đã gửi lại mã xác nhận</string>
+    <string name="register_verify_sent">Mã xác nhận đã được gửi tới email của bạn</string>
     <string name="register_verify_incomplete">Vui lòng nhập đủ 6 số xác nhận</string>
     <string name="register_verify_code_box_1">Số thứ 1</string>
     <string name="register_verify_code_box_2">Số thứ 2</string>
@@ -79,6 +83,7 @@
     <string name="register_reminder_time">Lúc 20:00</string>
     <string name="register_step3_required">Vui lòng chọn ít nhất một mục tiêu</string>
     <string name="register_btn_finish">Hoàn tất</string>
+    <string name="register_btn_processing">Đang tạo tài khoản…</string>
 
     <!-- Register Step 4: màn hình hoàn tất (Figma 230:426) -->
     <string name="register_complete_title">Lộ trình học của bạn đã sẵn sàng!</string>

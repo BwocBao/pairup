@@ -17,6 +17,8 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.pairup.network.ApiClient;
+
 public class SplashActivity extends AppCompatActivity {
 
     private final Handler handler =
@@ -104,10 +106,11 @@ public class SplashActivity extends AppCompatActivity {
                                 return;
                             }
 
-                            Intent intent = new Intent(
-                                    SplashActivity.this,
-                                    LoginActivity.class
-                            );
+                            // Đã có token trên máy thì vào thẳng app, chưa có thì về Đăng nhập.
+                            Class<?> nextScreen = ApiClient.get().hasSession()
+                                    ? MainActivity.class
+                                    : LoginActivity.class;
+                            Intent intent = new Intent(SplashActivity.this, nextScreen);
 
                             startActivity(intent);
                             finish();

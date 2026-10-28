@@ -2,6 +2,10 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+/** Địa chỉ backend, đổi trong gradle.properties (pairup.apiBaseUrl) mà không cần sửa code. */
+val apiBaseUrl = providers.gradleProperty("pairup.apiBaseUrl")
+    .getOrElse("http://10.0.2.2:8080/")
+
 android {
     namespace = "com.example.pairup"
     compileSdk = 37
@@ -14,6 +18,14 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Retrofit yêu cầu URL kết thúc bằng "/".
+        val normalizedBaseUrl = if (apiBaseUrl.endsWith("/")) apiBaseUrl else "$apiBaseUrl/"
+        buildConfigField("String", "API_BASE_URL", "\"$normalizedBaseUrl\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
@@ -33,10 +45,16 @@ dependencies {
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
+    implementation(libs.lifecycle.livedata)
+    implementation(libs.lifecycle.viewmodel)
     implementation(libs.material)
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)
+    implementation(libs.okhttp)
     implementation(libs.recyclerview)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.security.crypto)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

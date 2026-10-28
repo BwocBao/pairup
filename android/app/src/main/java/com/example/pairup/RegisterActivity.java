@@ -16,8 +16,9 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.lifecycle.ViewModelProvider;
 
-import java.util.ArrayList;
+import com.example.pairup.viewmodel.RegisterViewModel;
 
 /**
  * Màn hình chính của luồng đăng ký.
@@ -26,15 +27,19 @@ import java.util.ArrayList;
  * {@code fragmentContainer}. Nội dung từng bước được tách thành 4 fragment:</p>
  * <ul>
  *     <li>Bước 1 - {@link RegisterStep1Fragment}: nhập thông tin tài khoản.</li>
- *     <li>Bước 2 - {@link RegisterVerifyFragment}: nhập mã 6 số xác nhận email ở bước 1.</li>
- *     <li>Bước 3 - {@link RegisterStep2Fragment}: chọn trình độ tiếng Anh.</li>
- *     <li>Bước 4 - {@link RegisterStep3Fragment}: chọn mục tiêu và thời lượng luyện.</li>
+ *     <li>Bước 2 - {@link RegisterStep2Fragment}: chọn trình độ tiếng Anh.</li>
+ *     <li>Bước 3 - {@link RegisterStep3Fragment}: chọn mục tiêu, thời lượng rồi gọi API đăng ký.</li>
+ *     <li>Bước 4 - {@link RegisterVerifyFragment}: nhập mã 6 số xác nhận email; thành công là đã đăng nhập.</li>
  * </ul>
  *
- * <p>Các bước được add/hide (không dùng replace) để dữ liệu người dùng đã nhập ở
- * bước trước vẫn còn khi quay lại.</p>
+ * <p>Thứ tự này do backend quy định: {@code POST /api/auth/register} cần đủ tài khoản,
+ * trình độ, mục tiêu trong một lần gọi nên phải gom ở bước 3; sau đó mới xác nhận email.</p>
  *
- * <p>Sau bước 4, {@link #completeRegistration(ArrayList, int)} mở
+ * <p>Các bước được add/hide (không dùng replace) để dữ liệu người dùng đã nhập ở
+ * bước trước vẫn còn khi quay lại. Dữ liệu form nằm trong {@link RegisterViewModel}
+ * dùng chung cho cả 4 fragment, activity không giữ mật khẩu.</p>
+ *
+ * <p>Sau bước 4, {@link #completeRegistration()} mở
  * {@link RegisterCompleteActivity} - màn hình "Tạo tài khoản 4" (Figma 230:426) -
  * để tóm tắt lựa chọn của người dùng trước khi vào app.</p>
  */
@@ -42,49 +47,31 @@ public class RegisterActivity extends BaseActivity {
 
     /** Bước 1: nhập tên, email, ngôn ngữ, mật khẩu. */
     public static final int STEP_ACCOUNT = 1;
-    /** Bước 2: nhập mã xác nhận email đã nhập ở bước 1. */
-    public static final int STEP_VERIFY = 2;
-    /** Bước 3: chọn trình độ tiếng Anh (RegisterStep2Fragment). */
-    public static final int STEP_LEVEL = 3;
-    /** Bước 4: chọn mục tiêu và thời lượng luyện (RegisterStep3Fragment). */
-    public static final int STEP_GOALS = 4;
+    /** Bước 2: chọn trình độ tiếng Anh (RegisterStep2Fragment). */
+    public static final int STEP_LEVEL = 2;
+    /** Bước 3: chọn mục tiêu và thời lượng luyện (RegisterStep3Fragment). */
+    public static final int STEP_GOALS = 3;
+    /** Bước 4: nhập mã xác nhận email đã đăng ký. */
+    public static final int STEP_VERIFY = 4;
 
     private static final String STATE_CURRENT_STEP = "state_current_step";
-    private static final String STATE_DISPLAY_NAME = "state_display_name";
-    private static final String STATE_ENGLISH_LEVEL = "state_english_level";
-    private static final String STATE_EMAIL = "state_email";
     private static final String STEP_TAG_PREFIX = "register_step_";
 
     private final View[] stepIndicators = new View[4];
     private int currentStep = STEP_ACCOUNT;
 
-    /** Tên người dùng lấy từ bước 1, dùng để tóm tắt ở màn hình hoàn tất. */
-    private String displayName = "";
-    /** Trình độ tiếng Anh lấy từ bước 3, dùng để tóm tắt ở màn hình hoàn tất. */
-    private String englishLevel = "";
-    /** Email nhập ở bước 1, dùng để hiển thị (đã che) ở bước xác nhận. */
-    private String email = "";
+    private RegisterViewModel viewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Khôi phục dữ liệu TRƯỚC khi setContentView: FragmentContainerView tạo view cho các
-        // fragment được khôi phục ngay trong setContentView, và bước xác nhận cần email này.
+        viewModel = new ViewModelProvider(this).get(RegisterViewModel.class);
+
+        // Khôi phục bước đang mở TRƯỚC khi setContentView: FragmentContainerView tạo view cho
+        // các fragment được khôi phục ngay trong setContentView.
         if (savedInstanceState != null) {
             currentStep = savedInstanceState.getInt(STATE_CURRENT_STEP, STEP_ACCOUNT);
-            displayName = savedInstanceState.getString(STATE_DISPLAY_NAME, "");
-            englishLevel = savedInstanceState.getString(STATE_ENGLISH_LEVEL, "");
-            email = savedInstanceState.getString(STATE_EMAIL, "");
-            if (displayName == null) {
-                displayName = "";
-            }
-            if (englishLevel == null) {
-                englishLevel = "";
-            }
-            if (email == null) {
-                email = "";
-            }
         }
 
         EdgeToEdge.enable(
@@ -124,16 +111,17 @@ public class RegisterActivity extends BaseActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_CURRENT_STEP, currentStep);
-        outState.putString(STATE_DISPLAY_NAME, displayName);
-        outState.putString(STATE_ENGLISH_LEVEL, englishLevel);
-        outState.putString(STATE_EMAIL, email);
+    }
+
+    public RegisterViewModel getViewModel() {
+        return viewModel;
     }
 
     /**
      * Chuyển sang bước kế tiếp (dùng cho nút "Tiếp tục" ở các fragment).
      */
     public void goToNextStep() {
-        if (currentStep < STEP_GOALS) {
+        if (currentStep < STEP_VERIFY) {
             showStep(currentStep + 1);
         }
     }
@@ -151,35 +139,23 @@ public class RegisterActivity extends BaseActivity {
         return currentStep;
     }
 
-    /** Lưu tên người dùng nhập ở bước 1 để hiển thị ở màn hình hoàn tất. */
-    public void setDisplayName(String displayName) {
-        this.displayName = displayName != null ? displayName : "";
-    }
-
-    /** Lưu trình độ tiếng Anh chọn ở bước 3 để hiển thị ở màn hình hoàn tất. */
-    public void setEnglishLevel(String englishLevel) {
-        this.englishLevel = englishLevel != null ? englishLevel : "";
-    }
-
-    /** Email người dùng nhập ở bước 1 (bước xác nhận dùng để hiển thị email đã che). */
-    public String getEmail() {
-        return email;
+    /** Bước 1 xong: sang chọn trình độ. */
+    public void goToLevelStep() {
+        showStep(STEP_LEVEL);
     }
 
     /**
-     * Bước 1 -> bước xác nhận: lưu email và mở màn hình nhập mã.
-     * Nếu fragment xác nhận đã tồn tại (người dùng quay lại sửa email) thì xoá mã cũ.
+     * Đăng ký thành công ở bước 3: mở màn nhập mã xác nhận.
+     * Đồng bộ lại email cho trường hợp người dùng quay lại sửa email rồi đăng ký lại.
      */
-    public void submitAccountInfo(String email) {
-        this.email = email != null ? email : "";
+    public void goToVerificationStep() {
+        showStep(STEP_VERIFY);
 
         Fragment verifyStep = getSupportFragmentManager()
                 .findFragmentByTag(STEP_TAG_PREFIX + STEP_VERIFY);
         if (verifyStep instanceof RegisterVerifyFragment) {
-            ((RegisterVerifyFragment) verifyStep).resetForEmail(this.email);
+            ((RegisterVerifyFragment) verifyStep).resetForEmail(viewModel.getEmail());
         }
-
-        showStep(STEP_VERIFY);
     }
 
     /** Bấm "Nhập lại" ở bước xác nhận: quay về bước 1 để sửa email. */
@@ -188,15 +164,15 @@ public class RegisterActivity extends BaseActivity {
     }
 
     /**
-     * Kết thúc 4 bước đăng ký: mở màn hình hoàn tất ("Tạo tài khoản 4")
-     * và đóng luồng đăng ký để phím Back không quay lại form.
+     * Kết thúc đăng ký (đã xác nhận email và có token): mở màn hình hoàn tất
+     * ("Tạo tài khoản 4") và đóng luồng đăng ký để phím Back không quay lại form.
      */
-    public void completeRegistration(ArrayList<String> goals, int dailyMinutes) {
+    public void completeRegistration() {
         Intent intent = new Intent(this, RegisterCompleteActivity.class);
-        intent.putExtra(RegisterCompleteActivity.EXTRA_DISPLAY_NAME, displayName);
-        intent.putExtra(RegisterCompleteActivity.EXTRA_ENGLISH_LEVEL, englishLevel);
-        intent.putStringArrayListExtra(RegisterCompleteActivity.EXTRA_GOALS, goals);
-        intent.putExtra(RegisterCompleteActivity.EXTRA_DAILY_MINUTES, dailyMinutes);
+        intent.putExtra(RegisterCompleteActivity.EXTRA_DISPLAY_NAME, viewModel.getDisplayName());
+        intent.putExtra(RegisterCompleteActivity.EXTRA_ENGLISH_LEVEL, viewModel.getLevelLabel());
+        intent.putStringArrayListExtra(RegisterCompleteActivity.EXTRA_GOALS, viewModel.getGoalLabels());
+        intent.putExtra(RegisterCompleteActivity.EXTRA_DAILY_MINUTES, viewModel.getDailyGoalMinutes());
         startActivity(intent);
         finish();
     }
@@ -213,7 +189,7 @@ public class RegisterActivity extends BaseActivity {
      * Hiển thị fragment của bước {@code step} và cập nhật thanh tiến trình.
      */
     private void showStep(int step) {
-        if (step < STEP_ACCOUNT || step > STEP_GOALS) {
+        if (step < STEP_ACCOUNT || step > STEP_VERIFY) {
             return;
         }
 
@@ -238,7 +214,7 @@ public class RegisterActivity extends BaseActivity {
             transaction.show(target);
         }
 
-        for (int otherStep = STEP_ACCOUNT; otherStep <= STEP_GOALS; otherStep++) {
+        for (int otherStep = STEP_ACCOUNT; otherStep <= STEP_VERIFY; otherStep++) {
             if (otherStep == step) {
                 continue;
             }
@@ -256,12 +232,12 @@ public class RegisterActivity extends BaseActivity {
 
     private Fragment createFragmentForStep(int step) {
         switch (step) {
-            case STEP_VERIFY:
-                return new RegisterVerifyFragment();
             case STEP_LEVEL:
                 return new RegisterStep2Fragment();
             case STEP_GOALS:
                 return new RegisterStep3Fragment();
+            case STEP_VERIFY:
+                return new RegisterVerifyFragment();
             case STEP_ACCOUNT:
             default:
                 return new RegisterStep1Fragment();

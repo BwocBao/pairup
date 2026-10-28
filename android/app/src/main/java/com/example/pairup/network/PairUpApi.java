@@ -1,0 +1,134 @@
+package com.example.pairup.network;
+
+import com.example.pairup.network.ApiModels.AuthResponse;
+import com.example.pairup.network.ApiModels.ChangePasswordRequest;
+import com.example.pairup.network.ApiModels.Conversation;
+import com.example.pairup.network.ApiModels.EmailRequest;
+import com.example.pairup.network.ApiModels.LoginRequest;
+import com.example.pairup.network.ApiModels.MarkReadRequest;
+import com.example.pairup.network.ApiModels.MarkReadResponse;
+import com.example.pairup.network.ApiModels.MessagePage;
+import com.example.pairup.network.ApiModels.OpenConversationRequest;
+import com.example.pairup.network.ApiModels.RefreshRequest;
+import com.example.pairup.network.ApiModels.RegisterRequest;
+import com.example.pairup.network.ApiModels.RegisterResponse;
+import com.example.pairup.network.ApiModels.ResetPasswordRequest;
+import com.example.pairup.network.ApiModels.ResetTokenResponse;
+import com.example.pairup.network.ApiModels.Session;
+import com.example.pairup.network.ApiModels.Settings;
+import com.example.pairup.network.ApiModels.UpdateProfileRequest;
+import com.example.pairup.network.ApiModels.UpdateSettingsRequest;
+import com.example.pairup.network.ApiModels.User;
+import com.example.pairup.network.ApiModels.VerifyEmailRequest;
+import com.example.pairup.network.ApiModels.VerifyResetCodeRequest;
+import java.util.List;
+import okhttp3.MultipartBody;
+import retrofit2.Call;
+import retrofit2.http.Body;
+import retrofit2.http.DELETE;
+import retrofit2.http.GET;
+import retrofit2.http.Multipart;
+import retrofit2.http.POST;
+import retrofit2.http.PUT;
+import retrofit2.http.Part;
+import retrofit2.http.Path;
+import retrofit2.http.Query;
+
+/**
+ * GIAO DIỆN RETROFIT cho các API của backend PairUp.
+ *
+ * Địa chỉ gốc (baseUrl) phải kết thúc bằng "/": máy ảo Android "http://10.0.2.2:8080/", chạy thật "https://api.ten-mien.com/".
+ * Các API công khai (đăng ký, đăng nhập, quên mật khẩu...) không cần token; các API còn lại cần header Authorization, đã được
+ * AuthInterceptor gắn tự động (xem PairUpAuth). Kết quả 204 (không nội dung) dùng Call&lt;Void&gt;.
+ * Lỗi (mã 4xx/5xx) KHÔNG làm Retrofit ném ngoại lệ: kiểm tra response.isSuccessful() rồi đọc lỗi bằng PairUpAuth.parseError(response).
+ */
+public interface PairUpApi {
+
+    // ------------------------------------------------------------------ đăng ký, đăng nhập (công khai)
+
+    @POST("api/auth/register")
+    Call<RegisterResponse> register(@Body RegisterRequest body);
+
+    @POST("api/auth/verify-email")
+    Call<AuthResponse> verifyEmail(@Body VerifyEmailRequest body);
+
+    @POST("api/auth/resend-verification")
+    Call<Void> resendVerification(@Body EmailRequest body);
+
+    @POST("api/auth/login")
+    Call<AuthResponse> login(@Body LoginRequest body);
+
+    @POST("api/auth/refresh")
+    Call<AuthResponse> refresh(@Body RefreshRequest body);
+
+    @POST("api/auth/forgot-password")
+    Call<Void> forgotPassword(@Body EmailRequest body);
+
+    @POST("api/auth/verify-reset-code")
+    Call<ResetTokenResponse> verifyResetCode(@Body VerifyResetCodeRequest body);
+
+    @POST("api/auth/reset-password")
+    Call<Void> resetPassword(@Body ResetPasswordRequest body);
+
+    // ------------------------------------------------------------------ cần đăng nhập
+
+    @POST("api/auth/logout")
+    Call<Void> logout();
+
+    @POST("api/auth/logout-all")
+    Call<Void> logoutAll();
+
+    @GET("api/users/me")
+    Call<User> me();
+
+    @PUT("api/users/me")
+    Call<User> updateProfile(@Body UpdateProfileRequest body);
+
+    @PUT("api/users/me/password")
+    Call<AuthResponse> changePassword(@Body ChangePasswordRequest body);
+
+    @GET("api/users/me/sessions")
+    Call<List<Session>> sessions();
+
+    @DELETE("api/users/me/sessions/{familyId}")
+    Call<Void> revokeSession(@Path("familyId") String familyId);
+
+    @GET("api/users/me/settings")
+    Call<Settings> settings();
+
+    @PUT("api/users/me/settings")
+    Call<Settings> updateSettings(@Body UpdateSettingsRequest body);
+
+    /** Phần tên PHẢI là "file". Nén ảnh bằng Bitmap.compress(JPEG, 85) trước khi gửi (xem docs/android-guide.md). */
+    @Multipart
+    @POST("api/users/me/avatar")
+    Call<User> uploadAvatar(@Part MultipartBody.Part file);
+
+    @DELETE("api/users/me/avatar")
+    Call<Void> deleteAvatar();
+
+    // ------------------------------------------------------------------ tin nhắn (gửi và nhận tin qua WebSocket, xem PairUpStompClient)
+
+    /** API TẠM cho giai đoạn phát triển (cần CHAT_DEV_CREATE=true ở backend). */
+    @POST("api/conversations")
+    Call<Conversation> openConversation(@Body OpenConversationRequest body);
+
+    @GET("api/conversations")
+    Call<List<Conversation>> conversations();
+
+    /** Không tham số: trang mới nhất (mới nhất trước). before: cuộn lên. after: lấy bù tin đã lỡ (cũ nhất trước). */
+    @GET("api/conversations/{id}/messages")
+    Call<MessagePage> messages(@Path("id") long conversationId,
+                               @Query("before") Long before,
+                               @Query("after") Long after,
+                               @Query("limit") Integer limit);
+
+    @POST("api/conversations/{id}/read")
+    Call<MarkReadResponse> markRead(@Path("id") long conversationId, @Body MarkReadRequest body);
+
+    @POST("api/conversations/{id}/block")
+    Call<Void> block(@Path("id") long conversationId);
+
+    @POST("api/conversations/{id}/unblock")
+    Call<Void> unblock(@Path("id") long conversationId);
+}
