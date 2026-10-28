@@ -109,6 +109,9 @@ Người **làm backend** thì dùng `deploy/docker-compose.dev.yml` (chỉ bậ
 - Đưa địa chỉ vào `BuildConfig` theo từng `buildType`, đừng viết cứng trong code.
 
 ### 3.3 Chép code mẫu vào dự án
+
+> Dự án `android/` **đã chép sẵn** 4 file này vào thư mục `network/` (đổi tên gói). Phần dưới dành cho ai dựng dự án mới; chỗ đặt file cho app hiện tại xem mục 3.4.
+
 Thư mục `backend/src/test/java/com/pairup/reference/` có sẵn các file **Java 8, đã test với server thật**. Chép và **đổi tên gói**:
 
 | File | Việc |
@@ -134,6 +137,103 @@ PairUpApi api = client.api;                  // gọi API
 PairUpAuth.SessionManager session = client.session;   // sau đăng nhập: session.onLoggedIn(authResponse)
 OkHttpClient http = client.http;             // dùng chung cho WebSocket
 ```
+
+### 3.4 Cấu trúc thư mục của app và quy tắc thêm file
+
+Dự án nằm ở `android/` (gói `com.example.pairup`). Mã Java chia **theo chức năng**: mỗi chức năng một thư mục chứa đủ màn hình,
+ViewModel, adapter và lớp dữ liệu của nó. Tìm một màn hình thì đi theo tên chức năng, không phải lục trong một thư mục phẳng 50 file.
+
+```text
+com/example/pairup/
+├── PairUpApp.java                 Application: dựng tầng mạng, xử lý "hết phiên → về màn Đăng nhập"
+│
+├── core/                          DÙNG CHUNG, không thuộc chức năng nào
+│   ├── BaseActivity.java          Activity cha (cấu hình chung cho các màn)
+│   ├── Event.java                 Bọc sự kiện dùng một lần cho LiveData (toast, điều hướng)
+│   ├── PasswordRules.java         Luật mật khẩu (khớp server: 8-72 ký tự, hoa, thường, số)
+│   └── EmailMask.java             Che email: a***@gmail.com
+│
+├── network/                       TẦNG MẠNG, không biết gì về màn hình
+│   ├── ApiClient.java             Điểm truy cập duy nhất: api(), session(), hasSession()
+│   ├── PairUpApi.java             Giao diện Retrofit (mọi endpoint)
+│   ├── ApiModels.java             Lớp dữ liệu JSON (request/response) khớp server
+│   ├── PairUpAuth.java            Token, tự gắn Authorization, tự làm mới token đúng một lần, đọc lỗi
+│   └── PairUpStompClient.java     WebSocket/STOMP (tin nhắn, ghép cặp... thời gian thực)
+│
+├── data/                          REPOSITORY: nơi duy nhất gọi network, đổi lỗi thành câu tiếng Việt, đẩy kết quả về main thread
+│   ├── AuthRepository.java        Đăng ký, xác nhận email, gửi lại mã (sắp có: đăng nhập)
+│   └── EncryptedTokenStore.java   Lưu token mã hóa (EncryptedSharedPreferences)
+│
+├── splash/        SplashActivity               Màn khởi động; có token → Main, chưa → Đăng nhập
+├── auth/                                       ĐĂNG NHẬP / ĐĂNG KÝ / QUÊN MẬT KHẨU
+│   ├── login/     LoginActivity
+│   ├── register/  RegisterActivity (khung + thanh tiến trình), RegisterStep1/2/3Fragment, RegisterVerifyFragment,
+│   │              RegisterCompleteActivity, RegisterViewModel (giữ dữ liệu cả 4 bước)
+│   └── forgot/    ForgotPasswordActivity + Email/Code/Reset Fragment (3 bước quên mật khẩu) + ResetPasswordSuccessDialogFragment
+├── main/          MainActivity                 Khung app: thanh điều hướng dưới + NavHost (res/navigation/main_nav_graph.xml)
+├── home/          HomeFragment                 Tab Trang chủ
+├── chat/                                       TAB TIN NHẮN: MessagesFragment (danh sách), ChatFragment (một cuộc trò chuyện),
+│                                               ChatSearchFragment, các Adapter, ChatConversation/ChatMessage/ChatUser,
+│                                               ChatSampleData (DỮ LIỆU GIẢ, xóa khi nối API thật)
+├── ai/            AiVoiceFragment              Gia sư AI (nói chuyện với AI)
+├── notifications/ NotificationsFragment        Thông báo
+└── profile/                                    TAB HỒ SƠ
+    ├── ProfileFragment, EditProfileFragment
+    ├── settings/  SettingsFragment, ReminderFragment (+ TimePicker), PrivacyFragment (+ bỏ chặn),
+    │              ChangePasswordFragment, LogoutDialog, SettingsPrefs (lưu cục bộ, sẽ thay bằng /settings của server)
+    ├── devices/   DevicesFragment, DeviceSession, DeviceSessionStore (thiết bị đăng nhập)
+    └── support/   HelpFragment, FeedbackFragment (+ dialog thành công), TermsFragment
+```
+
+**Ghi chú trạng thái:** phần *đăng ký* đã nối API thật. Các màn *Hồ sơ, Cài đặt, Thiết bị, Chat, Home...* hiện còn là giao diện
+dữ liệu giả; khi nối API thì giữ nguyên vị trí file, chỉ thêm Repository/ViewModel theo các quy tắc dưới đây.
+
+#### Quy tắc phụ thuộc (một chiều, không được đảo)
+
+```text
+màn hình (Activity/Fragment)  →  ViewModel  →  Repository (data/)  →  network/
+```
+- Màn hình **không gọi Retrofit/`ApiClient` trực tiếp** (trừ `SplashActivity` chỉ hỏi `hasSession()`); mọi cuộc gọi đi qua Repository.
+- `network/` và `data/` **không import** class của màn hình (Activity/Fragment). Cần "làm gì đó với giao diện" (ví dụ về màn Đăng nhập khi
+  hết phiên) thì **truyền một `Runnable`/callback từ ngoài vào**, như `PairUpApp` làm với `ApiClient.init(...)`.
+- Các thư mục chức năng **không import lẫn nhau** tùy tiện (`chat/` không gọi vào `profile/`). Thứ cần dùng chung thì chuyển vào `core/`.
+  Ngoại lệ hiện có: `profile/settings/ChangePasswordFragment` mở `auth/forgot` (link "Quên mật khẩu" và dialog thành công). Chỉ nên thêm ngoại lệ khi điều hướng sang màn của chức năng khác.
+- `core/` không import bất kỳ thư mục chức năng nào.
+
+#### Khi thêm chức năng mới, làm theo thứ tự này
+1. **Tạo thư mục theo tên chức năng** (chữ thường, một từ): ví dụ `friends/`, `matching/`, `progress/`, `call/`.
+   Chức năng con thì lồng một cấp, như `profile/settings/`. Không lồng quá 2 cấp.
+2. **Đặt file màn hình vào đó**, tên kết thúc bằng loại của nó: `...Activity`, `...Fragment`, `...Adapter`,
+   `...DialogFragment`, `...BottomSheetFragment`, `...ViewModel`. Cần ViewModel thì đặt **cạnh màn hình dùng nó**, không tạo thư mục `viewmodel/` chung.
+3. **Dữ liệu từ server**: thêm endpoint vào `network/PairUpApi.java`, lớp JSON vào `network/ApiModels.java`, rồi tạo
+   `data/<ChucNang>Repository.java` (ví dụ `data/ProfileRepository.java`, `data/ChatRepository.java`). **Mỗi chức năng một Repository**, đừng nhồi vào `AuthRepository`.
+4. **Lớp chỉ phục vụ giao diện của chức năng đó** (ví dụ `ChatConversation`, `DeviceSession`) để trong thư mục chức năng.
+   Lớp dùng ở từ 2 chức năng trở lên và **không phụ thuộc chức năng nào** thì chuyển vào `core/` (nếu cần nhiều file cùng loại thì tạo `core/ui/`).
+5. **Màn hình mới trong app chính** thì thêm vào `res/navigation/main_nav_graph.xml`. **Activity mới** phải khai báo trong
+   `AndroidManifest.xml` bằng đường dẫn theo thư mục, ví dụ `android:name=".auth.login.LoginActivity"`.
+6. **Chuỗi chữ** để trong `res/values/strings.xml`, đừng viết cứng trong Java. Màu/kích thước vào `colors.xml` / `dimens.xml`.
+7. **Dữ liệu giả tạm** đặt tên có chữ `Sample` hoặc `Fake` (như `ChatSampleData`) và ghi chú rõ để xóa khi nối API thật.
+
+#### Quy tắc đặt tên resource
+Android không cho thư mục con trong `res/layout`, nên dùng tiền tố để gom nhóm:
+
+| Loại | Mẫu tên | Ví dụ |
+|---|---|---|
+| Màn hình Activity | `activity_<chức năng>_<màn>` | `activity_register`, `activity_forgot_password` |
+| Fragment | `fragment_<chức năng>_<màn>` | `fragment_register_step1`, `fragment_forgot_code`, `fragment_chat_thread` |
+| Dòng trong danh sách | `item_<chức năng>_<mô tả>` | `item_chat_conversation`, `item_device_other` |
+| Dialog | `dialog_<mô tả>` | `dialog_logout` |
+| Icon | `ic_<mô tả>` | `ic_eye`, `ic_eye_off` |
+| Nền / khung vẽ | `bg_<mô tả>` | `bg_step_active`, `bg_code_box_focused` |
+| Ảnh | `img_<mô tả>` | `img_profile_avatar` |
+
+Tên file Java và tên layout nên **cùng gốc**: `RegisterStep1Fragment` ↔ `fragment_register_step1`, để nhìn tên là biết cặp.
+
+#### Những điều đừng làm
+- Đừng kéo-thả file giữa các thư mục bằng File Explorer. Dùng Android Studio: **chuột phải → Refactor → Move** (IDE tự cập nhật `import`, `AndroidManifest.xml`, `main_nav_graph.xml`).
+- Đừng đặt file mới thẳng vào `com/example/pairup/` (chỉ `PairUpApp` ở đó) và đừng tạo thư mục kiểu `utils/`, `helpers/`, `common/` chứa đủ thứ.
+- Đừng để một PR vừa **di chuyển file** vừa **đổi logic**: tách riêng để review và để `git` giữ được lịch sử file.
+- Đừng ghi token, mật khẩu vào log hoặc `SharedPreferences` thường; chỉ dùng `EncryptedTokenStore` (mục 4.5).
 
 ---
 
