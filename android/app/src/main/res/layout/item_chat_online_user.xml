@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một người đang online trong danh sách ngang - Figma 361:1856 / 361:1863.
+    Avatar 60px -> 51dp, tên 16px -> 14sp, khoảng cách giữa 2 người 26px -> 22dp.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="22dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="51dp"
+        android:layout_height="51dp">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/iv_chat_avatar"
+            android:layout_width="51dp"
+            android:layout_height="51dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/PairUpAvatarCircle" />
+
+        <TextView
+            android:id="@+id/tv_chat_avatar_letter"
+            android:layout_width="51dp"
+            android:layout_height="51dp"
+            android:background="@drawable/bg_chat_avatar_online"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:textColor="@color/white"
+            android:textSize="27sp"
+            android:visibility="gone"
+            tools:text="A" />
+
+        <View
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="3dp"
+            android:background="@drawable/bg_chat_online_dot" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tv_chat_user_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/inter_regular"
+        android:textColor="@color/register_subtitle"
+        android:textSize="14sp"
+        tools:text="Hana" />
+</LinearLayout>

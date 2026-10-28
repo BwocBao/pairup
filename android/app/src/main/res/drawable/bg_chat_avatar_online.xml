@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avatar chữ cái của người đang online - Figma 361:1861 (#AD54D5 -> #DB4BD2) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="270"
+        android:endColor="@color/chat_avatar_online_end"
+        android:startColor="@color/chat_avatar_online_start" />
+</shape>

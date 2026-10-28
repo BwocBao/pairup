@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avatar chữ cái trong danh sách trò chuyện - Figma 363:1966 (#8B5CF6 -> #EC4899) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="270"
+        android:endColor="@color/chat_avatar_letter_end"
+        android:startColor="@color/chat_avatar_letter_start" />
+</shape>

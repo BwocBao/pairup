@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tab Tin nhắn - Figma "Chat" (2090:2289).
+    Quy đổi khung 420x912 -> 360dp (hệ số 0.857).
+
+    Toàn bộ nội dung nằm trong NestedScrollView để cả trang cuộn như một khối:
+    danh sách người online dùng RecyclerView ngang, danh sách trò chuyện gần đây
+    dùng RecyclerView dọc (tắt nested scrolling để NestedScrollView xử lý cuộn).
+-->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:scrollbars="none"
+    tools:context=".MessagesFragment">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="96dp">
+
+        <!-- Tiêu đề "Tin nhắn" - Figma 2090:2284 (32px -> 27sp) -->
+        <TextView
+            android:id="@+id/tv_chat_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="39dp"
+            android:layout_marginTop="21dp"
+            android:fontFamily="@font/inter_bold"
+            android:letterSpacing="-0.02"
+            android:text="@string/chat_title"
+            android:textColor="@color/white"
+            android:textSize="27sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Ô tìm kiếm bạn bè - Figma 2090:2285 -->
+        <LinearLayout
+            android:id="@+id/layout_chat_search"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="37dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="37dp"
+            android:background="@drawable/bg_chat_search"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_chat_title">
+
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chat_search" />
+
+            <EditText
+                android:id="@+id/et_chat_search"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="9dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:fontFamily="@font/inter_regular"
+                android:gravity="center_vertical"
+                android:hint="@string/chat_search_hint"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:includeFontPadding="false"
+                android:inputType="text"
+                android:maxLines="1"
+                android:padding="0dp"
+                android:singleLine="true"
+                android:textColor="@color/white"
+                android:textColorHint="@color/chat_search_hint"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- Người đang online: RecyclerView ngang - Figma 361:1856 / 361:1863 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_online_users"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:clipToPadding="false"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never"
+            android:paddingStart="39dp"
+            android:scrollbars="none"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/layout_chat_search"
+            tools:itemCount="2"
+            tools:listitem="@layout/item_chat_online_user" />
+
+        <!-- Trò chuyện gần đây: RecyclerView dọc - Figma 363:1886..363:1997 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_conversations"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="17dp"
+            android:clipToPadding="false"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never"
+            android:paddingStart="33dp"
+            android:paddingEnd="21dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/rv_online_users"
+            tools:itemCount="4"
+            tools:listitem="@layout/item_chat_conversation" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.core.widget.NestedScrollView>
