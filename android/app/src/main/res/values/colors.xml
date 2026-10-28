@@ -188,6 +188,13 @@
     <color name="chat_option_accent">#FF42ADE2</color>
     <color name="chat_sheet_handle">#FF89818C</color>
 
+    <!-- Dialog Hủy bạn luyện / Chặn (Figma 335:2542, 337:1474) -->
+    <color name="chat_dialog_fill">#FF3C3288</color>
+    <color name="chat_dialog_danger">#FFFF435E</color>
+
+    <!-- Hẹn lịch luyện (Figma 337:1779): ngày đang chọn #F50AAF @ 90% -->
+    <color name="schedule_day_selected">#E5F50AAF</color>
+
     <!--
         Màn Thiết bị đăng nhập (Figma 169:431)
         card #473E8A, ô icon #A98CDA @ 70%, pill "Thiết bị này" #6D22EB + viền #CC96F0 @ 70%,

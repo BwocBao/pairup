@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Dialog "Hủy bạn luyện" - Figma 335:2542 (Frame 229), khung 400x522 -> 343x447dp.
+    Avatar 120px -> 103dp, tiêu đề 32px -> 27sp, nội dung 20px -> 17sp,
+    hai nút pill 107x41 -> 92x42dp.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_chat_dialog"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingStart="61dp"
+    android:paddingTop="45dp"
+    android:paddingEnd="61dp"
+    android:paddingBottom="39dp"
+    tools:context=".chat.CancelPracticeDialogFragment">
+
+    <FrameLayout
+        android:layout_width="103dp"
+        android:layout_height="103dp">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/iv_chat_avatar"
+            android:layout_width="103dp"
+            android:layout_height="103dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/PairUpAvatarCircle" />
+
+        <TextView
+            android:id="@+id/tv_chat_avatar_letter"
+            android:layout_width="103dp"
+            android:layout_height="103dp"
+            android:background="@drawable/bg_chat_avatar_letter"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:textColor="@color/white"
+            android:textSize="40sp"
+            android:visibility="gone"
+            tools:text="H" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tv_chat_dialog_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:fontFamily="@font/inter_bold"
+        android:gravity="center"
+        android:letterSpacing="-0.02"
+        android:textColor="@color/white"
+        android:textSize="27sp"
+        tools:text="Hủy bạn với Hana?" />
+
+    <TextView
+        android:id="@+id/tv_chat_dialog_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="13dp"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="center"
+        android:textColor="@color/register_subtitle"
+        android:textSize="17sp"
+        tools:text="Tin nhắn giữa bạn và Hana sẽ không được tiếp tục." />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="25dp"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_chat_dialog_cancel"
+            android:layout_width="92dp"
+            android:layout_height="35dp"
+            android:background="@drawable/bg_chat_dialog_button_outline"
+            android:fontFamily="@font/inter_medium"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="@string/chat_cancel_practice_dialog_keep"
+            android:textAllCaps="false"
+            android:textColor="@color/register_subtitle"
+            android:textSize="14sp" />
+
+        <Space
+            android:layout_width="37dp"
+            android:layout_height="1dp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_chat_dialog_confirm"
+            android:layout_width="92dp"
+            android:layout_height="35dp"
+            android:background="@drawable/bg_chat_dialog_button_danger"
+            android:fontFamily="@font/inter_medium"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="@string/chat_cancel_practice_dialog_confirm"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+</LinearLayout>

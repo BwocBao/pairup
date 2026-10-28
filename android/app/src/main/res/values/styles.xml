@@ -251,6 +251,17 @@
         <item name="android:textSize">17sp</item>
     </style>
 
+    <!-- Thứ trong tuần của lịch Hẹn lịch luyện - Figma 337:1880 (13px -> 11sp) -->
+    <style name="PairUpScheduleWeekday">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
     <!-- Chip chọn thứ (Nhắc luyện tập) - 7 chip chia đều một hàng, vùng chạm 48dp -->
     <style name="PairUpDayChip">
         <item name="android:layout_width">0dp</item>

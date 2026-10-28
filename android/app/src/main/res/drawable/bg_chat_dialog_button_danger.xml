@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nút chính trong dialog đoạn chat (Hủy bạn / Chặn) - Figma 335:2319, 337:1484:
+    #FF435E, bán kính 100 -> 21dp.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/chat_dialog_danger" />
+    <corners android:radius="21dp" />
+</shape>

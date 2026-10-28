@@ -20,12 +20,18 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 /**
  * Bottom sheet tùy chọn đoạn chat - Figma 346:1530 (Frame 234).
  *
- * <p>Ba hành động: Hủy bạn luyện, Chặn, Hẹn lịch. Hiện chỉ đóng sheet;
- * TODO: nối API khi backend sẵn sàng.</p>
+ * <p>Ba hành động: Hủy bạn luyện, Chặn, Hẹn lịch. Chọn hàng nào thì gửi
+ * {@link #REQUEST_KEY} kèm {@link #RESULT_ACTION} cho {@code ChatFragment} rồi đóng sheet;
+ * màn cha mở dialog/màn hình tương ứng.</p>
  */
 public class ChatOptionsBottomSheetFragment extends BottomSheetDialogFragment {
 
     public static final String TAG = "chat_options_sheet";
+    public static final String REQUEST_KEY = "chat_options_request";
+    public static final String RESULT_ACTION = "action";
+    public static final String ACTION_CANCEL_PRACTICE = "cancel_practice";
+    public static final String ACTION_BLOCK = "block";
+    public static final String ACTION_SCHEDULE = "schedule";
 
     public ChatOptionsBottomSheetFragment() {
         super(R.layout.fragment_chat_options_bottom_sheet);
@@ -35,9 +41,20 @@ public class ChatOptionsBottomSheetFragment extends BottomSheetDialogFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.row_cancel_practice).setOnClickListener(v -> dismiss());
-        view.findViewById(R.id.row_block).setOnClickListener(v -> dismiss());
-        view.findViewById(R.id.row_schedule).setOnClickListener(v -> dismiss());
+        view.findViewById(R.id.row_cancel_practice)
+                .setOnClickListener(v -> sendAction(ACTION_CANCEL_PRACTICE));
+        view.findViewById(R.id.row_block)
+                .setOnClickListener(v -> sendAction(ACTION_BLOCK));
+        view.findViewById(R.id.row_schedule)
+                .setOnClickListener(v -> sendAction(ACTION_SCHEDULE));
+    }
+
+    /** Trả hành động đã chọn về màn cha (ChatFragment) rồi đóng sheet. */
+    private void sendAction(@NonNull String action) {
+        Bundle result = new Bundle();
+        result.putString(RESULT_ACTION, action);
+        getParentFragmentManager().setFragmentResult(REQUEST_KEY, result);
+        dismiss();
     }
 
     @Override

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nút phụ trong dialog đoạn chat (Giữ lại / Hủy) - Figma 335:2318, 337:1482:
+    nền trong suốt, viền #C28FEF, bán kính 100 -> 21dp.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <stroke
+        android:width="1.5dp"
+        android:color="@color/settings_time_stroke" />
+    <corners android:radius="21dp" />
+</shape>

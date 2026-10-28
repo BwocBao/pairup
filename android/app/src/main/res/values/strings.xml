@@ -224,6 +224,39 @@
     <string name="chat_options_block">Chặn</string>
     <string name="chat_options_schedule">Hẹn lịch</string>
 
+    <!-- Dialog Hủy bạn luyện / Chặn (Figma 335:2542, 337:1474) -->
+    <string name="chat_cancel_practice_dialog_title">Hủy bạn với %1$s?</string>
+    <string name="chat_cancel_practice_dialog_message">Tin nhắn giữa bạn và %1$s sẽ không được tiếp tục. Hai bạn chỉ trở thành bạn khi Lưu bạn luyện ở một buổi gọi sau</string>
+    <string name="chat_cancel_practice_dialog_keep">Giữ lại</string>
+    <string name="chat_cancel_practice_dialog_confirm">Hủy bạn</string>
+    <string name="chat_cancel_practice_done">Đã hủy bạn luyện với %1$s</string>
+
+    <string name="chat_block_dialog_title">Chặn %1$s?</string>
+    <string name="chat_block_dialog_message">%1$s và bạn sẽ không được ghép cặp hoặc mời luyện cùng với nhau. Bạn có thể bỏ chặn trong %2$s</string>
+    <string name="chat_block_dialog_privacy">Cài đặt quyền riêng tư</string>
+    <string name="chat_block_dialog_cancel">Hủy</string>
+    <string name="chat_block_dialog_confirm">Chặn</string>
+    <string name="chat_block_done">Đã chặn %1$s</string>
+
+    <!-- Hẹn lịch luyện (Figma 337:1779) -->
+    <string name="schedule_title">Hẹn lịch luyện</string>
+    <string name="schedule_day_label">NGÀY LUYỆN</string>
+    <string name="schedule_time_label">GIỜ LUYỆN</string>
+    <string name="schedule_month">Tháng %1$d, %2$d</string>
+    <string name="schedule_prev_month">&lt;</string>
+    <string name="schedule_next_month">&gt;</string>
+    <string name="schedule_weekday_mon">Mon</string>
+    <string name="schedule_weekday_tue">Tue</string>
+    <string name="schedule_weekday_wed">Wed</string>
+    <string name="schedule_weekday_thu">Thu</string>
+    <string name="schedule_weekday_fri">Fri</string>
+    <string name="schedule_weekday_sat">Sat</string>
+    <string name="schedule_weekday_sun">Sun</string>
+    <string name="schedule_reminder_title">Nhắc tôi trước 10 phút</string>
+    <string name="schedule_book">Đặt lịch</string>
+    <string name="schedule_booked">Đã đặt lịch luyện lúc %1$s ngày %2$s</string>
+    <string name="schedule_time_picker_title">Chọn giờ luyện</string>
+
     <!-- Chỉnh sửa hồ sơ (Figma 245:1311) -->
     <string name="edit_profile_title">Chỉnh sửa hồ sơ</string>
     <string name="edit_profile_avatar_hint">Chạm vào ảnh để thay đổi</string>

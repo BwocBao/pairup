@@ -38,6 +38,10 @@ public class ChatFragment extends Fragment {
     private RecyclerView threadView;
     private EditText input;
 
+    private String conversationName = DEFAULT_NAME;
+    private int conversationAvatarRes;
+    private String conversationAvatarLetter;
+
     public ChatFragment() {
         super(R.layout.fragment_chat_thread);
     }
@@ -57,6 +61,7 @@ public class ChatFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         bindHeader(view);
+        bindOptions();
 
         threadView = view.findViewById(R.id.rv_chat_thread);
         threadView.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -87,12 +92,12 @@ public class ChatFragment extends Fragment {
 
     private void bindHeader(@NonNull View view) {
         Bundle args = getArguments();
-        String name = args != null ? args.getString(ARG_NAME, DEFAULT_NAME) : DEFAULT_NAME;
-        int avatarRes = args != null ? args.getInt(ARG_AVATAR_RES, 0) : 0;
-        String avatarLetter = args != null ? args.getString(ARG_AVATAR_LETTER) : null;
+        conversationName = args != null ? args.getString(ARG_NAME, DEFAULT_NAME) : DEFAULT_NAME;
+        conversationAvatarRes = args != null ? args.getInt(ARG_AVATAR_RES, 0) : 0;
+        conversationAvatarLetter = args != null ? args.getString(ARG_AVATAR_LETTER) : null;
 
-        ((TextView) view.findViewById(R.id.tv_chat_name)).setText(name);
-        ChatAvatar.bind(view, avatarRes, avatarLetter);
+        ((TextView) view.findViewById(R.id.tv_chat_name)).setText(conversationName);
+        ChatAvatar.bind(view, conversationAvatarRes, conversationAvatarLetter);
 
         view.findViewById(R.id.btn_chat_back).setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigateUp());
@@ -104,6 +109,39 @@ public class ChatFragment extends Fragment {
         view.findViewById(R.id.btn_chat_more).setOnClickListener(v ->
                 new ChatOptionsBottomSheetFragment()
                         .show(getChildFragmentManager(), ChatOptionsBottomSheetFragment.TAG));
+    }
+
+    /** Nhận hành động từ bottom sheet "..." và mở dialog/màn hình tương ứng. */
+    private void bindOptions() {
+        getChildFragmentManager().setFragmentResultListener(
+                ChatOptionsBottomSheetFragment.REQUEST_KEY,
+                getViewLifecycleOwner(),
+                (requestKey, bundle) -> handleOption(
+                        bundle.getString(ChatOptionsBottomSheetFragment.RESULT_ACTION)));
+    }
+
+    private void handleOption(@Nullable String action) {
+        if (action == null) {
+            return;
+        }
+        switch (action) {
+            case ChatOptionsBottomSheetFragment.ACTION_CANCEL_PRACTICE:
+                CancelPracticeDialogFragment
+                        .newInstance(conversationName, conversationAvatarRes, conversationAvatarLetter)
+                        .show(getChildFragmentManager(), CancelPracticeDialogFragment.TAG);
+                break;
+            case ChatOptionsBottomSheetFragment.ACTION_BLOCK:
+                BlockUserDialogFragment
+                        .newInstance(conversationName, conversationAvatarRes, conversationAvatarLetter)
+                        .show(getChildFragmentManager(), BlockUserDialogFragment.TAG);
+                break;
+            case ChatOptionsBottomSheetFragment.ACTION_SCHEDULE:
+                NavHostFragment.findNavController(this)
+                        .navigate(R.id.action_chat_to_schedule);
+                break;
+            default:
+                break;
+        }
     }
 
     /** Gửi tin nhắn trên máy; sẽ thay bằng API gửi tin khi backend sẵn sàng. */

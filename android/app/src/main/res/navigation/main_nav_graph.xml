@@ -94,6 +94,14 @@
         android:label="@string/nav_messages"
         tools:layout="@layout/fragment_chat_thread">
 
+        <action
+            android:id="@+id/action_chat_to_schedule"
+            app:destination="@id/schedulePracticeFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
         <argument
             android:name="conversationName"
             android:defaultValue="Hana"
@@ -110,6 +118,13 @@
             app:argType="string"
             app:nullable="true" />
     </fragment>
+
+    <!-- Màn Hẹn lịch luyện, mở từ bottom sheet tùy chọn của đoạn chat (Figma 337:1779) -->
+    <fragment
+        android:id="@+id/schedulePracticeFragment"
+        android:name="com.example.pairup.chat.SchedulePracticeFragment"
+        android:label="@string/schedule_title"
+        tools:layout="@layout/fragment_chat_schedule_practice" />
 
     <fragment
         android:id="@+id/editProfileFragment"
