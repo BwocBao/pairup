@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ngọn lửa nhỏ trong hàng ngày - Figma 2048:2295 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="22dp"
+    android:viewportWidth="18"
+    android:viewportHeight="22">
+    <path
+        android:fillColor="@color/profile_day_flame"
+        android:pathData="M9,22C13.971,22 18,19.25 18,14.4375C18,12.375 17.25,8.9375 14.25,6.1875C14.625,8.25 12.375,8.9375 12.375,8.9375C13.5,5.5 10.5,0.6875 6,0C6.5355,2.75 6.75,5.5 3,8.25C1.125,9.625 0,12.0024 0,14.4375C0,19.25 4.029,22 9,22ZM9,20.625C6.5145,20.625 4.5,19.25 4.5,16.8438C4.5,15.8125 4.875,14.0938 6.375,12.7188C6.1875,13.75 7.5,14.4375 7.5,14.4375C6.9375,12.7188 8.25,9.96875 10.5,9.625C10.2315,11 10.125,12.375 12,13.75C12.9375,14.4375 13.5,15.6255 13.5,16.8438C13.5,19.25 11.4855,20.625 9,20.625Z" />
+</vector>

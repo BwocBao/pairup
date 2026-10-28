@@ -108,6 +108,25 @@
     <color name="sheet_handle">#6689818C</color>
 
     <!--
+        Hồ sơ cá nhân - 1 (Figma 236:870)
+        Thẻ chuỗi #8B52EB -> #F37DB6 @ 70%, thẻ thống kê nền #1E1853 viền trắng,
+        thẻ kỹ năng #473E8A viền #C28FEF, thanh tiến độ #8B52EB -> #FF5CAA trên nền #1E1853 @ 80%
+    -->
+    <color name="profile_streak_start">#B28B52EB</color>
+    <color name="profile_streak_end">#B2F37DB6</color>
+    <color name="profile_outline">#FFC28FEF</color>
+    <color name="profile_stat_stroke">#FFFFFFFF</color>
+    <color name="profile_skill_fill">#FF473E8A</color>
+    <color name="profile_progress_track">#CC1E1853</color>
+    <color name="profile_link">#FFFF383C</color>
+    <color name="profile_history_stroke">#FF918D8D</color>
+    <color name="profile_day_check">#FF2ECC71</color>
+    <color name="profile_day_flame">#E6FF8A00</color>
+    <color name="profile_day_empty">#FF5D5454</color>
+    <color name="profile_footprints">#FFF28C42</color>
+    <color name="profile_footprints_stroke">#FFDEDEDE</color>
+
+    <!--
         Màn Thiết bị đăng nhập (Figma 169:431)
         card #473E8A, ô icon #A98CDA @ 70%, pill "Thiết bị này" #6D22EB + viền #CC96F0 @ 70%,
         pill "Đăng xuất" viền #E83D40 @ 70%, chấm "Đang hoạt động" #50AA9C

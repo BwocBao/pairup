@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ngày chưa luyện - Figma 287:916 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="17dp"
+    android:height="17dp"
+    android:viewportWidth="17"
+    android:viewportHeight="17">
+    <path
+        android:fillColor="@color/profile_day_empty"
+        android:pathData="M8.33333,0C3.73333,0 0,3.73333 0,8.33333C0,12.9333 3.73333,16.6667 8.33333,16.6667C12.9333,16.6667 16.6667,12.9333 16.6667,8.33333C16.6667,3.73333 12.9333,0 8.33333,0ZM8.33333,15C4.65,15 1.66667,12.0167 1.66667,8.33333C1.66667,4.65 4.65,1.66667 8.33333,1.66667C12.0167,1.66667 15,4.65 15,8.33333C15,12.0167 12.0167,15 8.33333,15Z" />
+</vector>

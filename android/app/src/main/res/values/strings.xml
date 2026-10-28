@@ -151,6 +151,33 @@
     <string name="profile_level">Trình độ B1</string>
     <string name="profile_language">VN  Tiếng Việt</string>
 
+    <!-- Hồ sơ cá nhân - 1 (Figma 236:870): chuỗi ngày, thống kê tuần, kỹ năng -->
+    <string name="profile_streak_days">12 ngày liên tiếp</string>
+    <string name="profile_streak_open">Xem chi tiết chuỗi ngày luyện tập</string>
+    <string name="profile_week_title">TUẦN NÀY</string>
+    <string name="profile_see_progress">Xem tiến bộ &gt;</string>
+    <string name="profile_stat_minutes">85’</string>
+    <string name="profile_stat_minutes_label">Phút nói</string>
+    <string name="profile_stat_sessions">9</string>
+    <string name="profile_stat_sessions_label">Buổi luyện</string>
+    <string name="profile_stat_score">78</string>
+    <string name="profile_stat_score_label">Điểm TB</string>
+    <string name="profile_skills_title">KỸ NĂNG TRUNG BÌNH</string>
+    <string name="profile_skill_pronunciation">Phát âm</string>
+    <string name="profile_skill_grammar">Ngữ pháp</string>
+    <string name="profile_skill_vocabulary">Từ vựng</string>
+    <string name="profile_skill_pronunciation_score">78%</string>
+    <string name="profile_skill_grammar_score">62%</string>
+    <string name="profile_skill_vocabulary_score">70%</string>
+    <string name="profile_history">Lịch sử luyện tập</string>
+    <string name="profile_day_mon">Mon</string>
+    <string name="profile_day_tue">Tue</string>
+    <string name="profile_day_wed">Wed</string>
+    <string name="profile_day_thu">Thu</string>
+    <string name="profile_day_fri">Fri</string>
+    <string name="profile_day_sat">Sat</string>
+    <string name="profile_day_sun">Sun</string>
+
     <!-- Chỉnh sửa hồ sơ (Figma 245:1311) -->
     <string name="edit_profile_title">Chỉnh sửa hồ sơ</string>
     <string name="edit_profile_avatar_hint">Chạm vào ảnh để thay đổi</string>

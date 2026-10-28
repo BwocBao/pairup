@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hàng "Lịch sử luyện tập" - Figma 495:2429 (24px -> 21dp, viền 2px) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/profile_skill_fill" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/profile_history_stroke" />
+    <corners android:radius="21dp" />
+</shape>
