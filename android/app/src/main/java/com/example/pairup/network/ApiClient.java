@@ -1,9 +1,6 @@
 package com.example.pairup.network;
 
-import android.content.Context;
-
 import com.example.pairup.BuildConfig;
-import com.example.pairup.data.EncryptedTokenStore;
 
 /**
  * Điểm truy cập duy nhất tới backend.
@@ -16,11 +13,11 @@ public final class ApiClient {
 
     private static volatile ApiClient instance;
 
-    private final EncryptedTokenStore tokenStore;
+    private final PairUpAuth.TokenStore tokenStore;
     private final PairUpAuth.Client client;
 
-    private ApiClient(Context appContext, Runnable onSessionExpired) {
-        tokenStore = new EncryptedTokenStore(appContext);
+    private ApiClient(PairUpAuth.TokenStore tokenStore, Runnable onSessionExpired) {
+        this.tokenStore = tokenStore;
         client = PairUpAuth.create(
                 BuildConfig.API_BASE_URL,
                 tokenStore,
@@ -31,15 +28,17 @@ public final class ApiClient {
     /**
      * Gọi một lần khi app khởi động (Application.onCreate).
      *
+     * @param tokenStore       nơi lưu token, do tầng ngoài tạo và truyền vào (thường là
+     *                         {@code data.EncryptedTokenStore}) để {@code network/} không phụ thuộc {@code data/}.
      * @param onSessionExpired chạy khi refresh token hết hạn/bị thu hồi (token đã bị xóa). Có thể được gọi từ luồng
      *                         OkHttp nên phía gọi phải tự chuyển sang main thread. Truyền từ ngoài vào để tầng
      *                         network không phụ thuộc vào màn hình nào.
      */
-    public static void init(Context context, Runnable onSessionExpired) {
+    public static void init(PairUpAuth.TokenStore tokenStore, Runnable onSessionExpired) {
         if (instance == null) {
             synchronized (ApiClient.class) {
                 if (instance == null) {
-                    instance = new ApiClient(context.getApplicationContext(), onSessionExpired);
+                    instance = new ApiClient(tokenStore, onSessionExpired);
                 }
             }
         }

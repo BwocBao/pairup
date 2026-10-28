@@ -10,7 +10,6 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.example.pairup.R;
-import com.example.pairup.network.ApiModels.RegisterResponse;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.util.ArrayList;
@@ -115,8 +114,8 @@ public class RegisterStep3Fragment extends Fragment {
         });
 
         viewModel.getRegisterSuccess().observe(getViewLifecycleOwner(), event -> {
-            RegisterResponse response = event.getContentIfNotHandled();
-            if (response == null) {
+            Boolean registered = event.getContentIfNotHandled();
+            if (!Boolean.TRUE.equals(registered)) {
                 return;
             }
             Toast.makeText(requireContext(), R.string.register_verify_sent, Toast.LENGTH_SHORT).show();

@@ -37,7 +37,7 @@ public class RegisterViewModel extends ViewModel {
     // ------------------------------------------------------------------ trạng thái cho UI
 
     private final MutableLiveData<Boolean> registerBusy = new MutableLiveData<>(false);
-    private final MutableLiveData<Event<RegisterResponse>> registerSuccess = new MutableLiveData<>();
+    private final MutableLiveData<Event<Boolean>> registerSuccess = new MutableLiveData<>();
     private final MutableLiveData<Event<String>> registerError = new MutableLiveData<>();
 
     private final MutableLiveData<Boolean> verifyBusy = new MutableLiveData<>(false);
@@ -125,7 +125,7 @@ public class RegisterViewModel extends ViewModel {
                 if (data != null && data.resendAfterSeconds > 0) {
                     resendAfterSeconds = data.resendAfterSeconds;
                 }
-                registerSuccess.setValue(new Event<>(data));
+                registerSuccess.setValue(new Event<>(true));
             }
 
             @Override
@@ -196,7 +196,7 @@ public class RegisterViewModel extends ViewModel {
         return registerBusy;
     }
 
-    public LiveData<Event<RegisterResponse>> getRegisterSuccess() {
+    public LiveData<Event<Boolean>> getRegisterSuccess() {
         return registerSuccess;
     }
 

@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.example.pairup.auth.login.LoginActivity;
+import com.example.pairup.data.EncryptedTokenStore;
 import com.example.pairup.network.ApiClient;
 
 /** Application: dựng sẵn tầng mạng (token store + Retrofit) trước khi màn đầu tiên mở. */
@@ -14,7 +15,7 @@ public class PairUpApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        ApiClient.init(this, this::openLoginScreen);
+        ApiClient.init(new EncryptedTokenStore(this), this::openLoginScreen);
     }
 
     /**
