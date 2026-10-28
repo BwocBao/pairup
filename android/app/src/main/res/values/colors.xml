@@ -128,12 +128,15 @@
 
     <!--
         Tab Tin nhắn - Chat (Figma 2090:2289)
-        Ô tìm kiếm viền #8F39B4, chấm online #22C55E viền #2A2869,
+        Ô tìm kiếm viền trắng (Figma #8F39B4, đổi theo yêu cầu), chấm online #22C55E viền #2A2869,
         chấm tin nhắn mới #0095FF, giờ #A7A6A7,
         avatar gradient: online #AD54D5 -> #DB4BD2, chữ cái #8B5CF6 -> #EC4899
     -->
-    <color name="chat_search_stroke">#FF8F39B4</color>
+    <color name="chat_search_stroke">#FFFFFF</color>
     <color name="chat_search_hint">#CCFFFFFF</color>
+    <!-- Tìm chat (Figma 365:1937): "Hủy" #FF4D4F, nhãn kết quả #E0C7EB -->
+    <color name="chat_search_cancel">#FFFF4D4F</color>
+    <color name="chat_search_result_count">#FFE0C7EB</color>
     <color name="chat_online_dot">#FF22C55E</color>
     <color name="chat_online_dot_stroke">#FF2A2869</color>
     <color name="chat_unread_dot">#FF0095FF</color>

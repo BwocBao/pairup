@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Tìm chat - Figma 365:1937.
+    Quy đổi khung 420x912 -> 360dp (hệ số 0.857).
+
+    Ô tìm kiếm giữ viền trắng (Figma #8F39B4) theo yêu cầu; "Hủy" quay lại
+    danh sách trò chuyện. Kết quả lọc trên máy theo tên người trò chuyện.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".ChatSearchFragment">
+
+    <!-- Ô tìm kiếm: 280px -> 240dp, viền trắng - Figma 365:2023 -->
+    <LinearLayout
+        android:id="@+id/layout_chat_search_field"
+        android:layout_width="0dp"
+        android:layout_height="34dp"
+        android:layout_marginStart="27dp"
+        android:layout_marginTop="34dp"
+        android:layout_marginEnd="26dp"
+        android:background="@drawable/bg_chat_search"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        app:layout_constraintEnd_toStartOf="@id/tv_search_cancel"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chat_search" />
+
+        <EditText
+            android:id="@+id/et_chat_search"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="9dp"
+            android:layout_weight="1"
+            android:background="@null"
+            android:fontFamily="@font/inter_regular"
+            android:gravity="center_vertical"
+            android:hint="@string/chat_search_hint"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:includeFontPadding="false"
+            android:inputType="text"
+            android:maxLines="1"
+            android:padding="0dp"
+            android:singleLine="true"
+            android:textColor="@color/white"
+            android:textColorHint="@color/chat_search_hint"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- "Hủy" quay lại danh sách trò chuyện - Figma 365:2031 -->
+    <TextView
+        android:id="@+id/tv_search_cancel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="24dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="@font/inter_regular"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="9dp"
+        android:text="@string/chat_search_cancel"
+        android:textColor="@color/chat_search_cancel"
+        android:textSize="14sp"
+        app:layout_constraintBottom_toBottomOf="@id/layout_chat_search_field"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/layout_chat_search_field" />
+
+    <!-- Nhãn số kết quả - Figma 365:2035 -->
+    <TextView
+        android:id="@+id/tv_search_result_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="33dp"
+        android:layout_marginTop="32dp"
+        android:fontFamily="@font/inter_bold"
+        android:includeFontPadding="false"
+        android:textColor="@color/chat_search_result_count"
+        android:textSize="17sp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layout_chat_search_field"
+        tools:text="1 KẾT QUẢ" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_search_results"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="29dp"
+        android:layout_marginTop="18dp"
+        android:layout_marginEnd="29dp"
+        android:clipToPadding="false"
+        android:paddingBottom="24dp"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_search_result_count"
+        tools:itemCount="1"
+        tools:listitem="@layout/item_chat_search_result" />
+
+    <TextView
+        android:id="@+id/tv_search_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="40dp"
+        android:fontFamily="@font/inter_regular"
+        android:text="@string/chat_search_empty"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_search_result_count"
+        tools:visibility="gone" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

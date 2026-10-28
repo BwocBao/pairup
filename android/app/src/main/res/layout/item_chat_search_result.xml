@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một kết quả trong màn Tìm chat - Figma 365:1977 (Frame 244).
+    Cao 60px -> 51dp, avatar 60px -> 51dp, tên 20px -> 17sp,
+    nội dung cuối 13px -> 11sp, thời gian 12px -> 11sp.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="51dp"
+    android:layout_marginBottom="8dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="0dp"
+    android:paddingEnd="8dp">
+
+    <FrameLayout
+        android:layout_width="51dp"
+        android:layout_height="51dp">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/iv_chat_avatar"
+            android:layout_width="51dp"
+            android:layout_height="51dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/PairUpAvatarCircle" />
+
+        <TextView
+            android:id="@+id/tv_chat_avatar_letter"
+            android:layout_width="51dp"
+            android:layout_height="51dp"
+            android:background="@drawable/bg_chat_avatar_letter"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:textColor="@color/white"
+            android:textSize="27sp"
+            android:visibility="gone"
+            tools:text="L" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_chat_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_bold"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="17sp"
+            tools:text="Linh" />
+
+        <TextView
+            android:id="@+id/tv_chat_preview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_regular"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="11sp"
+            tools:text="Bạn: See you there!" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_chat_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:fontFamily="@font/inter_bold"
+        android:textColor="@color/chat_time"
+        android:textSize="11sp"
+        tools:text="05/10" />
+</LinearLayout>

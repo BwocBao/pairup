@@ -23,7 +23,16 @@
         android:id="@+id/messagesFragment"
         android:name="com.example.pairup.MessagesFragment"
         android:label="@string/nav_messages"
-        tools:layout="@layout/fragment_placeholder" />
+        tools:layout="@layout/fragment_placeholder">
+
+        <action
+            android:id="@+id/action_messages_to_search"
+            app:destination="@id/chatSearchFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
 
     <fragment
         android:id="@+id/notificationsFragment"
@@ -53,6 +62,13 @@
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
     </fragment>
+
+    <!-- Màn Tìm chat, mở từ ô tìm kiếm ở tab Tin nhắn (Figma 365:1937) -->
+    <fragment
+        android:id="@+id/chatSearchFragment"
+        android:name="com.example.pairup.ChatSearchFragment"
+        android:label="@string/chat_search_hint"
+        tools:layout="@layout/fragment_chat_search" />
 
     <fragment
         android:id="@+id/editProfileFragment"
