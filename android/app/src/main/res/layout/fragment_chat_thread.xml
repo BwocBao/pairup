@@ -130,7 +130,7 @@
             android:padding="8dp"
             android:src="@drawable/ic_chat_phone" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btn_chat_more"
             android:layout_width="34dp"
             android:layout_height="26dp"
@@ -139,12 +139,8 @@
             android:clickable="true"
             android:contentDescription="@string/chat_thread_more"
             android:focusable="true"
-            android:fontFamily="@font/inter_bold"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:text="@string/chat_thread_more_symbol"
-            android:textColor="@color/white"
-            android:textSize="17sp" />
+            android:scaleType="center"
+            android:src="@drawable/ic_chat_more_dots" />
     </LinearLayout>
 
     <!-- Danh sách tin nhắn - Figma 361:1784..365:1624 -->

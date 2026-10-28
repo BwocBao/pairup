@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon Chặn trong sheet tùy chọn cuộc gọi - Figma 395:2475 (#BE1E2D) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#BE1E2D"
+        android:pathData="M13.3198,11.9147C10.2389,8.83441 7.15777,5.75341 4.07627,2.67174C2.70477,1.30024 1.30127,2.70399 2.67302,4.07549L11.916,13.3185C13.2878,14.6912 14.691,13.2865 13.3198,11.9147Z" />
+    <path
+        android:fillColor="#BE1E2D"
+        android:pathData="M7.99575,0C3.58725,0 0,3.58725 0,7.99575C0,12.4043 3.58725,15.9915 7.99575,15.9915C12.4043,15.9915 15.9915,12.4043 15.9915,7.99575C15.9915,3.58725 12.4045,0 7.99575,0ZM7.99575,14.01C4.67925,14.01 1.98075,11.3125 1.98075,7.995C1.98075,4.6775 4.67875,1.98 7.99575,1.98C11.3127,1.98 14.0107,4.67825 14.0107,7.995C14.0107,11.3118 11.3132,14.0075 7.99575,14.0075" />
+</vector>

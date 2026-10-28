@@ -267,4 +267,10 @@
     <color name="call_end">#FFFF4D4F</color>
     <color name="call_top_button">#FF352F71</color>
     <color name="call_record">#FFFF0000</color>
+
+    <!-- Sheet Báo cáo trong cuộc gọi (Figma 393:2412) -->
+    <color name="call_report_sheet">#FF1E1853</color>
+    <color name="call_report_row">#FF47458A</color>
+    <color name="call_report_row_stroke">#FF9C9797</color>
+    <color name="call_report_submit">#FFEF3852</color>
 </resources>

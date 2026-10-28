@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -23,6 +24,8 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 public class MainActivity extends BaseActivity {
 
     private NavController navController;
+    private Insets systemBarInsets = Insets.of(0, 0, 0, 0);
+    private boolean fullBleed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,8 +35,8 @@ public class MainActivity extends BaseActivity {
 
         View root = findViewById(R.id.main);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            systemBarInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            applyRootPadding(v);
             return insets;
         });
 
@@ -64,8 +67,22 @@ public class MainActivity extends BaseActivity {
                     || destination.getId() == R.id.profileFragment;
 
             bottomBarContainer.setVisibility(isTab ? View.VISIBLE : View.GONE);
+
+            // Màn gọi video phủ toàn màn hình (GIF nền chạy sau thanh trạng thái);
+            // CallFragment tự thụt nội dung vào vùng an toàn.
+            fullBleed = destination.getId() == R.id.callFragment;
+            applyRootPadding(root);
         });
 
         // TODO: nút "+" chưa có tính năng (tạo phòng / bắt đầu trò chuyện) -> chờ backend.
+    }
+
+    /** Tab thường chừa vùng an toàn; màn gọi video tràn viền để nền GIF phủ hết. */
+    private void applyRootPadding(@NonNull View root) {
+        root.setPadding(
+                fullBleed ? 0 : systemBarInsets.left,
+                fullBleed ? 0 : systemBarInsets.top,
+                fullBleed ? 0 : systemBarInsets.right,
+                fullBleed ? 0 : systemBarInsets.bottom);
     }
 }

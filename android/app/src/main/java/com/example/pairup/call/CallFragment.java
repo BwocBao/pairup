@@ -13,13 +13,19 @@ import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.animation.LinearInterpolator;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 
@@ -42,8 +48,9 @@ import java.util.Locale;
  *
  * <p>Hiện chưa có backend nên cuộc gọi tự nhận sau 5 giây (TODO: thay bằng sự
  * kiện cuộc gọi thật). Trạng thái hết hạn đã dựng sẵn nhưng trên máy sẽ không
- * xảy ra vì luôn được nhận trước khi hết 60 giây. Nền là GIF mờ 50% kèm hiệu
- * ứng Ken Burns; micro/camera chỉ đổi độ mờ (TODO: gắn API thiết bị).</p>
+ * xảy ra vì luôn được nhận trước khi hết 60 giây. Nền là GIF mờ 50% phủ toàn
+ * màn hình kèm hiệu ứng Ken Burns; micro/camera đổi icon gạch chéo khi tắt
+ * (TODO: gắn API thiết bị).</p>
  */
 public class CallFragment extends Fragment {
 
@@ -85,6 +92,8 @@ public class CallFragment extends Fragment {
     private boolean cameraOn = true;
 
     private String conversationName = DEFAULT_NAME;
+    private int avatarRes;
+    private String avatarLetter;
 
     private CountDownTimer countdownTimer;
     private AnimatedImageDrawable animatedBackdrop;
@@ -100,8 +109,8 @@ public class CallFragment extends Fragment {
 
         Bundle args = getArguments();
         conversationName = args != null ? args.getString(ARG_NAME, DEFAULT_NAME) : DEFAULT_NAME;
-        int avatarRes = args != null ? args.getInt(ARG_AVATAR_RES, 0) : 0;
-        String avatarLetter = args != null ? args.getString(ARG_AVATAR_LETTER) : null;
+        avatarRes = args != null ? args.getInt(ARG_AVATAR_RES, 0) : 0;
+        avatarLetter = args != null ? args.getString(ARG_AVATAR_LETTER) : null;
 
         ((TextView) view.findViewById(R.id.tv_call_remote_name)).setText(conversationName);
         ((TextView) view.findViewById(R.id.tv_call_inviting))
@@ -109,7 +118,9 @@ public class CallFragment extends Fragment {
         ChatAvatar.bind(view, avatarRes, avatarLetter);
 
         bindActions(view);
+        bindOptions();
         setupBackdrop(view);
+        applyContentInsets(view);
 
         if (savedInstanceState != null) {
             phase = Phase.valueOf(savedInstanceState.getString(STATE_PHASE, Phase.OUTGOING.name()));
@@ -155,21 +166,87 @@ public class CallFragment extends Fragment {
         // TODO: mở đoạn chat nổi trong lúc gọi khi có backend.
         view.findViewById(R.id.btn_call_chat).setOnClickListener(v -> navigateUp());
 
-        // TODO: bật/tắt micro thật qua API thiết bị; hiện chỉ đổi độ mờ.
-        view.findViewById(R.id.btn_call_mic).setOnClickListener(v -> {
+        // TODO: bật/tắt micro thật qua API thiết bị; hiện chỉ đổi icon.
+        ImageButton micButton = view.findViewById(R.id.btn_call_mic);
+        micButton.setOnClickListener(v -> {
             micOn = !micOn;
-            v.setAlpha(micOn ? 1f : 0.4f);
+            micButton.setImageResource(
+                    micOn ? R.drawable.ic_call_mic : R.drawable.ic_call_mic_off);
         });
 
-        // TODO: bật/tắt camera thật qua API thiết bị; hiện chỉ đổi độ mờ.
-        view.findViewById(R.id.btn_call_camera).setOnClickListener(v -> {
+        // TODO: bật/tắt camera thật qua API thiết bị; hiện chỉ đổi icon.
+        ImageButton cameraButton = view.findViewById(R.id.btn_call_camera);
+        cameraButton.setOnClickListener(v -> {
             cameraOn = !cameraOn;
-            v.setAlpha(cameraOn ? 1f : 0.4f);
+            cameraButton.setImageResource(
+                    cameraOn ? R.drawable.ic_call_camera : R.drawable.ic_call_camera_off);
         });
 
-        // TODO: mở bảng tùy chọn cuộc gọi (loa, chia sẻ màn hình...) khi có backend.
-        view.findViewById(R.id.btn_call_more).setOnClickListener(v -> {
+        view.findViewById(R.id.btn_call_more).setOnClickListener(v ->
+                new CallOptionsBottomSheetFragment()
+                        .show(getChildFragmentManager(), CallOptionsBottomSheetFragment.TAG));
+    }
+
+    /** Nhận hành động từ sheet "..." và kết quả từ dialog chặn. */
+    private void bindOptions() {
+        getChildFragmentManager().setFragmentResultListener(
+                CallOptionsBottomSheetFragment.REQUEST_KEY,
+                getViewLifecycleOwner(),
+                (requestKey, bundle) -> handleOption(
+                        bundle.getString(CallOptionsBottomSheetFragment.RESULT_ACTION)));
+
+        getChildFragmentManager().setFragmentResultListener(
+                CallBlockDialogFragment.REQUEST_KEY,
+                getViewLifecycleOwner(),
+                (requestKey, bundle) -> Toast.makeText(requireContext(),
+                                getString(R.string.call_block_done, conversationName),
+                                Toast.LENGTH_SHORT)
+                        .show());
+    }
+
+    private void handleOption(@Nullable String action) {
+        if (action == null) {
+            return;
+        }
+        switch (action) {
+            case CallOptionsBottomSheetFragment.ACTION_REPORT:
+                ReportUserBottomSheetFragment.newInstance(conversationName)
+                        .show(getChildFragmentManager(), ReportUserBottomSheetFragment.TAG);
+                break;
+            case CallOptionsBottomSheetFragment.ACTION_BLOCK:
+                CallBlockDialogFragment.newInstance(conversationName, avatarRes, avatarLetter)
+                        .show(getChildFragmentManager(), CallBlockDialogFragment.TAG);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /**
+     * Nền GIF phủ toàn màn hình (kể cả thanh trạng thái/thanh điều hướng), còn hai
+     * khối nội dung thụt vào đúng vùng an toàn để guideline đo đúng 850px như Figma.
+     */
+    private void applyContentInsets(@NonNull View view) {
+        View waiting = view.findViewById(R.id.layout_call_waiting);
+        View room = view.findViewById(R.id.layout_call_room);
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            applyContentMargins(waiting, bars);
+            applyContentMargins(room, bars);
+            return insets;
         });
+        ViewCompat.requestApplyInsets(view);
+    }
+
+    private void applyContentMargins(@NonNull View content, @NonNull Insets bars) {
+        ViewGroup.LayoutParams params = content.getLayoutParams();
+        if (!(params instanceof ViewGroup.MarginLayoutParams)) {
+            return;
+        }
+        ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+        margins.setMargins(bars.left, bars.top, bars.right, bars.bottom);
+        content.setLayoutParams(margins);
     }
 
     private void navigateUp() {
@@ -204,8 +281,9 @@ public class CallFragment extends Fragment {
     }
 
     private void startKenBurns(@NonNull ImageView backdrop) {
-        ObjectAnimator zoomX = ObjectAnimator.ofFloat(backdrop, View.SCALE_X, 1f, 1.12f);
-        ObjectAnimator zoomY = ObjectAnimator.ofFloat(backdrop, View.SCALE_Y, 1f, 1.12f);
+        // Bắt đầu ở 1.12 để ảnh luôn phủ kín màn hình kể cả khi dịch chuyển.
+        ObjectAnimator zoomX = ObjectAnimator.ofFloat(backdrop, View.SCALE_X, 1.12f, 1.24f);
+        ObjectAnimator zoomY = ObjectAnimator.ofFloat(backdrop, View.SCALE_Y, 1.12f, 1.24f);
         ObjectAnimator panX = ObjectAnimator.ofFloat(backdrop, View.TRANSLATION_X, -12f, 12f);
         ObjectAnimator panY = ObjectAnimator.ofFloat(backdrop, View.TRANSLATION_Y, 8f, -8f);
 
@@ -351,6 +429,9 @@ public class CallFragment extends Fragment {
         }
         view.findViewById(R.id.layout_call_waiting).setVisibility(View.GONE);
         view.findViewById(R.id.layout_call_room).setVisibility(View.VISIBLE);
+
+        // Vào phòng thì nền GIF của màn chờ không còn dùng nữa (Figma 403:3104).
+        view.findViewById(R.id.iv_call_backdrop).setVisibility(View.GONE);
 
         ((TextView) view.findViewById(R.id.tv_call_remote_name)).setText(conversationName);
         updateRoomTimer();

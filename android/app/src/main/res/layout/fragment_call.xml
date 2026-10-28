@@ -19,25 +19,25 @@
     tools:context=".call.CallFragment">
 
     <!--
+        Nền GIF mờ 50% + hiệu ứng Ken Burns (CallFragment). Ảnh phủ toàn màn hình
+        kể cả thanh trạng thái/thanh điều hướng; hai khối nội dung bên dưới được
+        CallFragment thụt vào theo inset hệ thống để giữ đúng bố cục Figma.
+    -->
+    <ImageView
+        android:id="@+id/iv_call_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0.5"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <!--
         Trạng thái đang mời / hết hạn - Figma 349:1495, 349:1531.
-        Nền là GIF (mờ 50%) + hiệu ứng Ken Burns chạy trong CallFragment.
     -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layout_call_waiting"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
-
-        <ImageView
-            android:id="@+id/iv_call_backdrop"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:alpha="0.5"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
 
         <ImageButton
             android:id="@+id/btn_call_close"
@@ -415,21 +415,15 @@
                 android:padding="0dp"
                 android:src="@drawable/ic_call_camera" />
 
-            <TextView
+            <ImageButton
                 android:id="@+id/btn_call_more"
                 android:layout_width="51dp"
                 android:layout_height="51dp"
                 android:layout_marginStart="26dp"
                 android:background="@drawable/bg_call_circle"
-                android:clickable="true"
                 android:contentDescription="@string/call_more_desc"
-                android:focusable="true"
-                android:fontFamily="@font/inter_bold"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:text="@string/call_more_symbol"
-                android:textColor="@color/white"
-                android:textSize="27sp" />
+                android:padding="0dp"
+                android:src="@drawable/ic_call_more_dots" />
 
             <ImageButton
                 android:id="@+id/btn_call_end"

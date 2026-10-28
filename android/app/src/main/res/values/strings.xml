@@ -204,7 +204,6 @@
     <string name="chat_thread_online">Online</string>
     <string name="chat_thread_call_button">Gọi</string>
     <string name="chat_thread_more">Tùy chọn trò chuyện</string>
-    <string name="chat_thread_more_symbol">...</string>
     <string name="chat_thread_today">Hôm nay</string>
     <string name="chat_thread_translate">Dịch</string>
     <string name="chat_thread_typing">Đang nhập</string>
@@ -458,6 +457,26 @@
     <string name="call_mic_desc">Bật hoặc tắt micro</string>
     <string name="call_camera_desc">Bật hoặc tắt camera</string>
     <string name="call_more_desc">Tùy chọn khác</string>
-    <string name="call_more_symbol">...</string>
     <string name="call_end_desc">Kết thúc cuộc gọi</string>
+
+    <!-- Sheet tùy chọn cuộc gọi (Figma 388:2520 - Frame 235) -->
+    <string name="call_options_report">Báo cáo</string>
+    <string name="call_options_block">Chặn</string>
+
+    <!-- Dialog chặn người luyện cùng khi đang gọi (Figma 393:2181 - Frame 285) -->
+    <string name="call_block_title">Chặn %1$s?</string>
+    <string name="call_block_message">Bạn và %1$s sẽ không được ghép cặp lại</string>
+    <string name="call_block_done">Đã chặn %1$s</string>
+
+    <!-- Sheet Báo cáo trong cuộc gọi (Figma 393:2412) -->
+    <string name="call_report_title">Báo cáo %1$s</string>
+    <string name="call_report_subtitle">Chọn lý do. Báo cáo của bạn được giữ kín</string>
+    <string name="call_report_reason_abusive">Lời lẽ thô tục, xúc phạm</string>
+    <string name="call_report_reason_harassment">Quấy rối</string>
+    <string name="call_report_reason_spam">Giả mạo, spam, quảng cáo</string>
+    <string name="call_report_reason_other">Khác</string>
+    <string name="call_report_description_hint">Mô tả thêm (không bắt buộc)</string>
+    <string name="call_report_submit">GỬI BÁO CÁO</string>
+    <string name="call_report_reason_required">Chọn một lý do trước khi gửi</string>
+    <string name="call_report_sent">Đã gửi báo cáo về %1$s</string>
 </resources>
