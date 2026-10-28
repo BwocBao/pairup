@@ -10,7 +10,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_navy"
-    tools:context=".PrivacyFragment">
+    tools:context=".profile.settings.PrivacyFragment">
 
     <ScrollView
         android:layout_width="match_parent"

@@ -16,7 +16,7 @@
     android:clipToPadding="false"
     android:fillViewport="true"
     android:scrollbars="none"
-    tools:context=".MessagesFragment">
+    tools:context=".chat.MessagesFragment">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"

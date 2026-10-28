@@ -1,0 +1,75 @@
+package com.example.pairup.chat;
+
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.FrameLayout;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.example.pairup.R;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+
+/**
+ * Bottom sheet tùy chọn đoạn chat - Figma 346:1530 (Frame 234).
+ *
+ * <p>Ba hành động: Hủy bạn luyện, Chặn, Hẹn lịch. Hiện chỉ đóng sheet;
+ * TODO: nối API khi backend sẵn sàng.</p>
+ */
+public class ChatOptionsBottomSheetFragment extends BottomSheetDialogFragment {
+
+    public static final String TAG = "chat_options_sheet";
+
+    public ChatOptionsBottomSheetFragment() {
+        super(R.layout.fragment_chat_options);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        view.findViewById(R.id.row_cancel_practice).setOnClickListener(v -> dismiss());
+        view.findViewById(R.id.row_block).setOnClickListener(v -> dismiss());
+        view.findViewById(R.id.row_schedule).setOnClickListener(v -> dismiss());
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+
+        Dialog dialog = getDialog();
+        if (dialog == null) {
+            return;
+        }
+        Window window = dialog.getWindow();
+        if (window == null) {
+            return;
+        }
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+
+        if (dialog instanceof BottomSheetDialog) {
+            BottomSheetDialog sheetDialog = (BottomSheetDialog) dialog;
+            FrameLayout sheet = sheetDialog.findViewById(
+                    com.google.android.material.R.id.design_bottom_sheet);
+            if (sheet == null) {
+                return;
+            }
+            sheet.setBackgroundResource(android.R.color.transparent);
+            ViewGroup.LayoutParams params = sheet.getLayoutParams();
+            params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            sheet.setLayoutParams(params);
+
+            BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
+            behavior.setSkipCollapsed(true);
+            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+        }
+    }
+}

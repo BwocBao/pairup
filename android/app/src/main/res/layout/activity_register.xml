@@ -11,7 +11,7 @@
     android:layout_height="match_parent"
     android:background="@color/bg_navy"
     android:orientation="vertical"
-    tools:context=".RegisterActivity">
+    tools:context=".auth.register.RegisterActivity">
 
     <!-- Header cố định: nút Back + thanh tiến trình -->
     <LinearLayout

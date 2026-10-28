@@ -1,12 +1,8 @@
 package com.example.pairup.network;
 
 import android.content.Context;
-import android.content.Intent;
-import android.os.Handler;
-import android.os.Looper;
 
 import com.example.pairup.BuildConfig;
-import com.example.pairup.LoginActivity;
 import com.example.pairup.data.EncryptedTokenStore;
 
 /**
@@ -23,21 +19,27 @@ public final class ApiClient {
     private final EncryptedTokenStore tokenStore;
     private final PairUpAuth.Client client;
 
-    private ApiClient(Context appContext) {
+    private ApiClient(Context appContext, Runnable onSessionExpired) {
         tokenStore = new EncryptedTokenStore(appContext);
         client = PairUpAuth.create(
                 BuildConfig.API_BASE_URL,
                 tokenStore,
-                () -> openLoginScreen(appContext)
+                onSessionExpired
         );
     }
 
-    /** Gọi một lần khi app khởi động (Application.onCreate). */
-    public static void init(Context context) {
+    /**
+     * Gọi một lần khi app khởi động (Application.onCreate).
+     *
+     * @param onSessionExpired chạy khi refresh token hết hạn/bị thu hồi (token đã bị xóa). Có thể được gọi từ luồng
+     *                         OkHttp nên phía gọi phải tự chuyển sang main thread. Truyền từ ngoài vào để tầng
+     *                         network không phụ thuộc vào màn hình nào.
+     */
+    public static void init(Context context, Runnable onSessionExpired) {
         if (instance == null) {
             synchronized (ApiClient.class) {
                 if (instance == null) {
-                    instance = new ApiClient(context.getApplicationContext());
+                    instance = new ApiClient(context.getApplicationContext(), onSessionExpired);
                 }
             }
         }
@@ -62,17 +64,5 @@ public final class ApiClient {
     /** Đã có token trên máy hay chưa (dùng cho Splash để vào thẳng màn chính). */
     public boolean hasSession() {
         return tokenStore.accessToken() != null;
-    }
-
-    /**
-     * Refresh token hết hạn/bị thu hồi: PairUpAuth đã xoá token, chỉ cần đưa người dùng
-     * về màn Đăng nhập. Có thể được gọi từ luồng OkHttp nên phải chuyển sang main thread.
-     */
-    private static void openLoginScreen(Context appContext) {
-        new Handler(Looper.getMainLooper()).post(() -> {
-            Intent intent = new Intent(appContext, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            appContext.startActivity(intent);
-        });
     }
 }

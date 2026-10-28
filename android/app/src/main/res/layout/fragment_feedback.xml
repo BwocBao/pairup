@@ -14,7 +14,7 @@
     android:clipToPadding="false"
     android:fillViewport="true"
     android:scrollbars="none"
-    tools:context=".FeedbackFragment">
+    tools:context=".profile.support.FeedbackFragment">
 
     <LinearLayout
         android:layout_width="match_parent"

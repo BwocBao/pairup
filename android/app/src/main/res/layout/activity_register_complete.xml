@@ -11,7 +11,7 @@
     android:background="@color/bg_navy"
     android:fillViewport="true"
     android:scrollbars="none"
-    tools:context=".RegisterCompleteActivity">
+    tools:context=".auth.register.RegisterCompleteActivity">
 
     <LinearLayout
         android:id="@+id/rootRegisterComplete"

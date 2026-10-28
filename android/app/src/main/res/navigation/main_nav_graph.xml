@@ -15,13 +15,13 @@
 
     <fragment
         android:id="@+id/homeFragment"
-        android:name="com.example.pairup.HomeFragment"
+        android:name="com.example.pairup.home.HomeFragment"
         android:label="@string/nav_home"
         tools:layout="@layout/fragment_placeholder" />
 
     <fragment
         android:id="@+id/messagesFragment"
-        android:name="com.example.pairup.MessagesFragment"
+        android:name="com.example.pairup.chat.MessagesFragment"
         android:label="@string/nav_messages"
         tools:layout="@layout/fragment_placeholder">
 
@@ -44,13 +44,13 @@
 
     <fragment
         android:id="@+id/notificationsFragment"
-        android:name="com.example.pairup.NotificationsFragment"
+        android:name="com.example.pairup.notifications.NotificationsFragment"
         android:label="@string/nav_notifications"
         tools:layout="@layout/fragment_placeholder" />
 
     <fragment
         android:id="@+id/profileFragment"
-        android:name="com.example.pairup.ProfileFragment"
+        android:name="com.example.pairup.profile.ProfileFragment"
         android:label="@string/nav_profile"
         tools:layout="@layout/fragment_profile">
 
@@ -74,7 +74,7 @@
     <!-- Màn Tìm chat, mở từ ô tìm kiếm ở tab Tin nhắn (Figma 365:1937) -->
     <fragment
         android:id="@+id/chatSearchFragment"
-        android:name="com.example.pairup.ChatSearchFragment"
+        android:name="com.example.pairup.chat.ChatSearchFragment"
         android:label="@string/chat_search_hint"
         tools:layout="@layout/fragment_chat_search">
 
@@ -90,7 +90,7 @@
     <!-- Màn Đoạn chat, mở từ danh sách trò chuyện hoặc màn Tìm chat (Figma 361:1763) -->
     <fragment
         android:id="@+id/chatThreadFragment"
-        android:name="com.example.pairup.ChatFragment"
+        android:name="com.example.pairup.chat.ChatFragment"
         android:label="@string/nav_messages"
         tools:layout="@layout/fragment_chat_thread">
 
@@ -113,13 +113,13 @@
 
     <fragment
         android:id="@+id/editProfileFragment"
-        android:name="com.example.pairup.EditProfileFragment"
+        android:name="com.example.pairup.profile.EditProfileFragment"
         android:label="@string/edit_profile_title"
         tools:layout="@layout/fragment_edit_profile" />
 
     <fragment
         android:id="@+id/settingsFragment"
-        android:name="com.example.pairup.SettingsFragment"
+        android:name="com.example.pairup.profile.settings.SettingsFragment"
         android:label="@string/settings_title"
         tools:layout="@layout/fragment_settings">
 
@@ -182,13 +182,13 @@
 
     <fragment
         android:id="@+id/changePasswordFragment"
-        android:name="com.example.pairup.ChangePasswordFragment"
+        android:name="com.example.pairup.profile.settings.ChangePasswordFragment"
         android:label="@string/change_password_title"
         tools:layout="@layout/fragment_change_password" />
 
     <fragment
         android:id="@+id/helpFragment"
-        android:name="com.example.pairup.HelpFragment"
+        android:name="com.example.pairup.profile.support.HelpFragment"
         android:label="@string/help_title"
         tools:layout="@layout/fragment_help">
 
@@ -203,37 +203,37 @@
 
     <fragment
         android:id="@+id/feedbackFragment"
-        android:name="com.example.pairup.FeedbackFragment"
+        android:name="com.example.pairup.profile.support.FeedbackFragment"
         android:label="@string/help_feedback_title"
         tools:layout="@layout/fragment_feedback" />
 
     <fragment
         android:id="@+id/termsFragment"
-        android:name="com.example.pairup.TermsFragment"
+        android:name="com.example.pairup.profile.support.TermsFragment"
         android:label="@string/terms_title"
         tools:layout="@layout/fragment_terms" />
 
     <fragment
         android:id="@+id/devicesFragment"
-        android:name="com.example.pairup.DevicesFragment"
+        android:name="com.example.pairup.profile.devices.DevicesFragment"
         android:label="@string/devices_title"
         tools:layout="@layout/fragment_devices" />
 
     <fragment
         android:id="@+id/reminderFragment"
-        android:name="com.example.pairup.ReminderFragment"
+        android:name="com.example.pairup.profile.settings.ReminderFragment"
         android:label="@string/reminder_title"
         tools:layout="@layout/fragment_reminder" />
 
     <fragment
         android:id="@+id/aiVoiceFragment"
-        android:name="com.example.pairup.AiVoiceFragment"
+        android:name="com.example.pairup.ai.AiVoiceFragment"
         android:label="@string/ai_voice_title"
         tools:layout="@layout/fragment_ai_voice" />
 
     <fragment
         android:id="@+id/privacyFragment"
-        android:name="com.example.pairup.PrivacyFragment"
+        android:name="com.example.pairup.profile.settings.PrivacyFragment"
         android:label="@string/privacy_title"
         tools:layout="@layout/fragment_privacy" />
 </navigation>

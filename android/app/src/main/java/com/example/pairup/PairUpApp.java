@@ -1,7 +1,11 @@
 package com.example.pairup;
 
 import android.app.Application;
+import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 
+import com.example.pairup.auth.login.LoginActivity;
 import com.example.pairup.network.ApiClient;
 
 /** Application: dựng sẵn tầng mạng (token store + Retrofit) trước khi màn đầu tiên mở. */
@@ -10,6 +14,18 @@ public class PairUpApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        ApiClient.init(this);
+        ApiClient.init(this, this::openLoginScreen);
+    }
+
+    /**
+     * Phiên đăng nhập hết hạn (PairUpAuth đã xóa token): đưa người dùng về màn Đăng nhập, xóa các màn đang mở.
+     * Có thể được gọi từ luồng OkHttp nên phải chuyển sang main thread.
+     */
+    private void openLoginScreen() {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            Intent intent = new Intent(this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+        });
     }
 }

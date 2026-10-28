@@ -12,7 +12,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_navy"
-    tools:context=".ChatSearchFragment">
+    tools:context=".chat.ChatSearchFragment">
 
     <!-- Ô tìm kiếm: 280px -> 240dp, viền trắng - Figma 365:2023 -->
     <LinearLayout

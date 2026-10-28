@@ -13,7 +13,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_navy"
-    tools:context=".ChatFragment">
+    tools:context=".chat.ChatFragment">
 
     <!-- Header: quay lại + avatar + tên/online + gọi + "..." - Figma 361:1765 -->
     <LinearLayout
