@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vòng sáng quanh avatar màn Mời luyện - Figma 349:1504 (#F2B200 @ 30%) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/call_avatar_ring" />
+</shape>

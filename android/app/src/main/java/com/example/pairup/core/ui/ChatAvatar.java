@@ -1,4 +1,4 @@
-package com.example.pairup.chat;
+package com.example.pairup.core.ui;
 
 import android.view.View;
 import android.widget.TextView;
@@ -11,15 +11,19 @@ import com.example.pairup.R;
 import com.google.android.material.imageview.ShapeableImageView;
 
 /**
- * Gắn avatar cho item chat: ảnh thật nếu có {@code avatarRes}, ngược lại là
- * avatar gradient + chữ cái. Hai layout item dùng chung id nên dùng lại được.
+ * Gắn avatar cho các màn dùng chung cặp id {@code iv_chat_avatar} /
+ * {@code tv_chat_avatar_letter}: ảnh thật nếu có {@code avatarRes}, ngược lại là
+ * avatar gradient + chữ cái.
+ *
+ * <p>Dùng ở danh sách/đoạn chat và màn gọi video (khung avatar lớn hơn nhưng
+ * cùng cặp id nên chỉ cần đổi kích thước trong layout).</p>
  */
-final class ChatAvatar {
+public final class ChatAvatar {
 
     private ChatAvatar() {
     }
 
-    static void bind(@NonNull View itemView, @DrawableRes int avatarRes, @Nullable String letter) {
+    public static void bind(@NonNull View itemView, @DrawableRes int avatarRes, @Nullable String letter) {
         ShapeableImageView photo = itemView.findViewById(R.id.iv_chat_avatar);
         TextView letterView = itemView.findViewById(R.id.tv_chat_avatar_letter);
 

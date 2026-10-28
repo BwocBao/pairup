@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
+import com.example.pairup.core.ui.ChatAvatar;
 
 /**
  * Adapter cho danh sách kết quả của màn Tìm chat.

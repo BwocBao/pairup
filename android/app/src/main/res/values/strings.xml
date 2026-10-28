@@ -438,4 +438,26 @@
     <string name="terms_data_body">Buổi gọi luyện nói không được ghi âm. Hội thoại với gia sư AI được lưu để bạn xem lại</string>
     <string name="terms_lock_title">Khóa tài khoản</string>
     <string name="terms_lock_body">Vi phạm nhiều lần có thể bị khóa tạm thời hoặc vĩnh viễn</string>
+
+    <!--
+        Màn gọi video: Mời luyện lại / Không nhận cuộc gọi / Vào phòng nói chuyện
+        (Figma 349:1495, 349:1531, 403:3104)
+    -->
+    <string name="call_title">Mời luyện</string>
+    <string name="call_inviting">Đang mời %1$s...</string>
+    <string name="call_invite_expiry">Lời mời sẽ hết hạn sau 60 giây</string>
+    <string name="call_cancel_invite">Hủy lời mời</string>
+    <string name="call_no_answer">%1$s chưa thể nhận lúc này</string>
+    <string name="call_close">Đóng</string>
+    <string name="call_countdown">00 : %1$02d</string>
+    <string name="call_room_timer">%1$02d : %2$02d</string>
+    <string name="call_self_label">Nhóm 5</string>
+    <string name="call_close_desc">Hủy cuộc gọi</string>
+    <string name="call_chat_desc">Mở đoạn chat</string>
+    <string name="call_timer_desc">Thời lượng cuộc gọi</string>
+    <string name="call_mic_desc">Bật hoặc tắt micro</string>
+    <string name="call_camera_desc">Bật hoặc tắt camera</string>
+    <string name="call_more_desc">Tùy chọn khác</string>
+    <string name="call_more_symbol">...</string>
+    <string name="call_end_desc">Kết thúc cuộc gọi</string>
 </resources>

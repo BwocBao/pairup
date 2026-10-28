@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút kết thúc cuộc gọi - Figma 403:3141 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="60dp"
+    android:height="60dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <group
+        android:translateX="-280"
+        android:translateY="-10">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M300.411,44.8973L302.42,44.5173C304.234,44.1744 305.5,42.9826 305.5,41.6185C305.5,41.6185 305.5,39.9639 310,39.9639C314.5,39.9639 314.5,41.6185 314.5,41.6185C314.5,42.9826 315.766,44.1744 317.58,44.5173L319.589,44.8973C322.328,45.4151 325,43.9102 325,41.8504C325,40.6127 324.585,39.373 323.376,38.5032C321.34,37.0389 317.21,35 310,35C302.79,35 298.66,37.0389 296.624,38.5032C295.415,39.373 295,40.6127 295,41.8504C295,43.9102 297.672,45.4151 300.411,44.8973Z" />
+    </group>
+</vector>

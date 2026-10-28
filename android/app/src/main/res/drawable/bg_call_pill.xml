@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pill thời lượng + ghi âm - Figma 403:3116 (#352F71, bo 10px) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/call_pill" />
+    <corners android:radius="9dp" />
+</shape>

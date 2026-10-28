@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nhãn tên trên khung video phòng gọi - Figma 403:3108/403:3110 (#787296, bo 2 đầu) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/call_chip" />
+    <corners android:radius="50dp" />
+</shape>

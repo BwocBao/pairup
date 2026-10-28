@@ -19,6 +19,8 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
+import com.example.pairup.call.CallFragment;
+import com.example.pairup.core.ui.ChatAvatar;
 
 /**
  * Màn Đoạn chat - Figma 361:1763.
@@ -121,8 +123,14 @@ public class ChatFragment extends Fragment {
         view.findViewById(R.id.btn_chat_back).setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigateUp());
 
-        // TODO: gọi thoại chưa có backend.
+        // Gọi video: mở màn Mời luyện với đúng người đang trò chuyện.
         view.findViewById(R.id.btn_chat_call).setOnClickListener(v -> {
+            Bundle callArgs = new Bundle();
+            callArgs.putString(CallFragment.ARG_NAME, conversationName);
+            callArgs.putInt(CallFragment.ARG_AVATAR_RES, conversationAvatarRes);
+            callArgs.putString(CallFragment.ARG_AVATAR_LETTER, conversationAvatarLetter);
+            NavHostFragment.findNavController(this)
+                    .navigate(R.id.action_chat_to_call, callArgs);
         });
 
         view.findViewById(R.id.btn_chat_more).setOnClickListener(v ->

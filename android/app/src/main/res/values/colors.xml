@@ -250,4 +250,21 @@
     <color name="dialog_warning_fill">#3B3389</color>
     <color name="dialog_warning_stroke">#3730A3</color>
     <color name="dialog_cancel_stroke">#8520DD</color>
+
+    <!--
+        Màn gọi video (Figma 349:1495, 349:1531, 403:3104)
+        Đếm ngược #FF6B00, phụ đề #FFDD7D, nút #9CA565, vòng avatar #F2B200 @ 30%,
+        chip #787296, pill #352F71, vạch chia #5B50D6, nút kết thúc #FF4D4F,
+        nút chat góc phải #352F71, chấm ghi âm #FF0000.
+    -->
+    <color name="call_countdown">#FFFF6B00</color>
+    <color name="call_subtitle">#FFFFDD7D</color>
+    <color name="call_button">#FF9CA565</color>
+    <color name="call_avatar_ring">#4DF2B200</color>
+    <color name="call_chip">#FF787296</color>
+    <color name="call_pill">#FF352F71</color>
+    <color name="call_divider">#FF5B50D6</color>
+    <color name="call_end">#FFFF4D4F</color>
+    <color name="call_top_button">#FF352F71</color>
+    <color name="call_record">#FFFF0000</color>
 </resources>

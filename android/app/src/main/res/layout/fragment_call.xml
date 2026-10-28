@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn gọi video - Figma 349:1495 (Mời luyện lại), 349:1531 (Không nhận cuộc gọi),
+    403:3104 (Vào phòng nói chuyện).
+
+    Quy đổi khung 420x912 -> 360dp (hệ số 0.857), trừ 62px thanh trạng thái:
+    nội dung cao 850px -> 728dp. Các mốc dọc dùng guideline theo phần trăm để
+    giữ bố cục trên màn hình cao hơn; kích thước ngang quy đổi trực tiếp.
+
+    Một layout chứa hai trạng thái: layout_call_waiting (đang mời / hết hạn) và
+    layout_call_room (đã vào phòng). CallFragment bật/tắt hai khối này.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".call.CallFragment">
+
+    <!--
+        Trạng thái đang mời / hết hạn - Figma 349:1495, 349:1531.
+        Nền là GIF (mờ 50%) + hiệu ứng Ken Burns chạy trong CallFragment.
+    -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/layout_call_waiting"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/iv_call_backdrop"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:alpha="0.5"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageButton
+            android:id="@+id/btn_call_close"
+            android:layout_width="45dp"
+            android:layout_height="45dp"
+            android:layout_marginStart="36dp"
+            android:layout_marginTop="11dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/call_close_desc"
+            android:padding="10dp"
+            android:src="@drawable/ic_call_close"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/tv_call_waiting_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:fontFamily="@font/inter_bold"
+            android:includeFontPadding="false"
+            android:text="@string/call_title"
+            android:textColor="@color/white"
+            android:textSize="17sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_countdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.106" />
+
+        <TextView
+            android:id="@+id/tv_call_countdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/poppins_bold"
+            android:includeFontPadding="false"
+            android:textColor="@color/call_countdown"
+            android:textSize="51sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_countdown"
+            tools:text="00 : 60" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_avatar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.234" />
+
+        <!-- Avatar 188dp (vòng sáng 220px) + ảnh 154dp (180px) - Figma 349:1503/349:1524 -->
+        <FrameLayout
+            android:id="@+id/layout_call_avatar"
+            android:layout_width="188dp"
+            android:layout_height="188dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_avatar">
+
+            <View
+                android:layout_width="188dp"
+                android:layout_height="188dp"
+                android:background="@drawable/bg_call_avatar_ring" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/iv_chat_avatar"
+                android:layout_width="154dp"
+                android:layout_height="154dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/PairUpAvatarCircle" />
+
+            <TextView
+                android:id="@+id/tv_chat_avatar_letter"
+                android:layout_width="154dp"
+                android:layout_height="154dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_chat_avatar_letter"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:textColor="@color/white"
+                android:textSize="77sp"
+                android:visibility="gone"
+                tools:text="H" />
+        </FrameLayout>
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.509" />
+
+        <TextView
+            android:id="@+id/tv_call_inviting"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="35dp"
+            android:layout_marginEnd="35dp"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:textColor="@color/white"
+            android:textSize="27sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_title"
+            tools:text="Đang mời Hana..." />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_expiry"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.572" />
+
+        <TextView
+            android:id="@+id/tv_call_expiry"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:text="@string/call_invite_expiry"
+            android:textColor="@color/call_subtitle"
+            android:textSize="14sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_expiry" />
+
+        <TextView
+            android:id="@+id/btn_call_cancel"
+            android:layout_width="0dp"
+            android:layout_height="51dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="66dp"
+            android:background="@drawable/bg_call_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/inter_medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="@string/call_cancel_invite"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Trạng thái đã vào phòng - Figma 403:3104 -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/layout_call_room"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_remote_top"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.115" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_remote_bottom"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.433" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_divider"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.442" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_self_top"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.450" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_self_bottom"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.767" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_remote_chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.133" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_self_chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.461" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_timer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.053" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline_call_chat_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.042" />
+
+        <!-- Khung video người luyện cùng (ảnh mẫu, TODO: thay bằng stream khi có backend) -->
+        <ImageView
+            android:id="@+id/iv_call_remote"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:src="@drawable/img_call_remote"
+            app:layout_constraintBottom_toTopOf="@id/guideline_call_remote_bottom"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_remote_top" />
+
+        <!-- Khung video của mình (ảnh mẫu, TODO: thay bằng camera trước khi có backend) -->
+        <ImageView
+            android:id="@+id/iv_call_self"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:src="@drawable/img_call_self"
+            app:layout_constraintBottom_toTopOf="@id/guideline_call_self_bottom"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_self_top" />
+
+        <View
+            android:id="@+id/v_call_divider"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:background="@color/call_divider"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_divider" />
+
+        <TextView
+            android:id="@+id/tv_call_remote_name"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginStart="14dp"
+            android:background="@drawable/bg_call_chip"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:minWidth="64dp"
+            android:paddingHorizontal="10dp"
+            android:textColor="@color/white"
+            android:textSize="17sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_remote_chip"
+            tools:text="Khoa" />
+
+        <TextView
+            android:id="@+id/tv_call_self_name"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginStart="14dp"
+            android:background="@drawable/bg_call_chip"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minWidth="64dp"
+            android:paddingHorizontal="10dp"
+            android:text="@string/call_self_label"
+            android:textColor="@color/white"
+            android:textSize="17sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_self_chip" />
+
+        <!-- Pill ghi âm + thời lượng cuộc gọi -->
+        <LinearLayout
+            android:id="@+id/layout_call_timer"
+            android:layout_width="wrap_content"
+            android:layout_height="31dp"
+            android:layout_marginStart="23dp"
+            android:background="@drawable/bg_call_pill"
+            android:contentDescription="@string/call_timer_desc"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="9dp"
+            android:paddingEnd="8dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_timer">
+
+            <ImageView
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_call_record" />
+
+            <TextView
+                android:id="@+id/tv_call_timer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:fontFamily="@font/inter_regular"
+                android:includeFontPadding="false"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                tools:text="05 : 12" />
+        </LinearLayout>
+
+        <!-- Nút mở đoạn chat trong lúc gọi -->
+        <ImageButton
+            android:id="@+id/btn_call_chat"
+            android:layout_width="41dp"
+            android:layout_height="41dp"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/bg_call_top_button"
+            android:contentDescription="@string/call_chat_desc"
+            android:padding="10dp"
+            android:src="@drawable/ic_call_chat"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@id/guideline_call_chat_button" />
+
+        <!-- Hàng điều khiển: micro - camera - "..." - kết thúc -->
+        <LinearLayout
+            android:id="@+id/layout_call_controls"
+            android:layout_width="wrap_content"
+            android:layout_height="51dp"
+            android:layout_marginBottom="27dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <ImageButton
+                android:id="@+id/btn_call_mic"
+                android:layout_width="51dp"
+                android:layout_height="51dp"
+                android:background="@drawable/bg_call_circle"
+                android:contentDescription="@string/call_mic_desc"
+                android:padding="0dp"
+                android:src="@drawable/ic_call_mic" />
+
+            <ImageButton
+                android:id="@+id/btn_call_camera"
+                android:layout_width="51dp"
+                android:layout_height="51dp"
+                android:layout_marginStart="26dp"
+                android:background="@drawable/bg_call_circle"
+                android:contentDescription="@string/call_camera_desc"
+                android:padding="0dp"
+                android:src="@drawable/ic_call_camera" />
+
+            <TextView
+                android:id="@+id/btn_call_more"
+                android:layout_width="51dp"
+                android:layout_height="51dp"
+                android:layout_marginStart="26dp"
+                android:background="@drawable/bg_call_circle"
+                android:clickable="true"
+                android:contentDescription="@string/call_more_desc"
+                android:focusable="true"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="@string/call_more_symbol"
+                android:textColor="@color/white"
+                android:textSize="27sp" />
+
+            <ImageButton
+                android:id="@+id/btn_call_end"
+                android:layout_width="51dp"
+                android:layout_height="51dp"
+                android:layout_marginStart="26dp"
+                android:background="@drawable/bg_call_circle_danger"
+                android:contentDescription="@string/call_end_desc"
+                android:padding="0dp"
+                android:src="@drawable/ic_call_end" />
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

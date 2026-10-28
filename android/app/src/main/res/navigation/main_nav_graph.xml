@@ -102,6 +102,14 @@
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
 
+        <action
+            android:id="@+id/action_chat_to_call"
+            app:destination="@id/callFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
         <argument
             android:name="conversationName"
             android:defaultValue="Hana"
@@ -125,6 +133,30 @@
         android:name="com.example.pairup.chat.SchedulePracticeFragment"
         android:label="@string/schedule_title"
         tools:layout="@layout/fragment_chat_schedule_practice" />
+
+    <!-- Màn gọi video, mở từ nút gọi trên header đoạn chat (Figma 349:1495, 403:3104) -->
+    <fragment
+        android:id="@+id/callFragment"
+        android:name="com.example.pairup.call.CallFragment"
+        android:label="@string/call_title"
+        tools:layout="@layout/fragment_call">
+
+        <argument
+            android:name="conversationName"
+            android:defaultValue="Hana"
+            app:argType="string" />
+
+        <argument
+            android:name="avatarRes"
+            android:defaultValue="0"
+            app:argType="integer" />
+
+        <argument
+            android:name="avatarLetter"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
 
     <fragment
         android:id="@+id/editProfileFragment"

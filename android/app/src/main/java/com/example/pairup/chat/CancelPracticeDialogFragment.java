@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
+import com.example.pairup.core.ui.ChatAvatar;
 
 /**
  * Dialog "Hủy bạn luyện" - Figma 335:2542 (Frame 229).

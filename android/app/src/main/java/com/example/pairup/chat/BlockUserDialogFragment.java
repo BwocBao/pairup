@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.DialogFragment;
 
 import com.example.pairup.R;
+import com.example.pairup.core.ui.ChatAvatar;
 
 /**
  * Dialog "Chặn" - Figma 337:1474 (Frame 230).

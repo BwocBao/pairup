@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pairup.R;
+import com.example.pairup.core.ui.ChatAvatar;
 import java.util.List;
 
 /**
