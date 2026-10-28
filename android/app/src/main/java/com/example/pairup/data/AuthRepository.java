@@ -7,6 +7,12 @@ import androidx.annotation.NonNull;
 
 
 import com.example.pairup.network.ApiClient;
+import com.example.pairup.network.ApiModels.ApiError;
+import com.example.pairup.network.ApiModels.AuthResponse;
+import com.example.pairup.network.ApiModels.EmailRequest;
+import com.example.pairup.network.ApiModels.RegisterRequest;
+import com.example.pairup.network.ApiModels.RegisterResponse;
+import com.example.pairup.network.ApiModels.VerifyEmailRequest;
 import com.example.pairup.network.PairUpApi;
 import com.example.pairup.network.PairUpAuth;
 import java.io.IOException;

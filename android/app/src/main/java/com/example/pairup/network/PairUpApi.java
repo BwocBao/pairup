@@ -1,5 +1,26 @@
 package com.example.pairup.network;
 
+import com.example.pairup.network.ApiModels.AuthResponse;
+import com.example.pairup.network.ApiModels.ChangePasswordRequest;
+import com.example.pairup.network.ApiModels.Conversation;
+import com.example.pairup.network.ApiModels.EmailRequest;
+import com.example.pairup.network.ApiModels.LoginRequest;
+import com.example.pairup.network.ApiModels.MarkReadRequest;
+import com.example.pairup.network.ApiModels.MarkReadResponse;
+import com.example.pairup.network.ApiModels.MessagePage;
+import com.example.pairup.network.ApiModels.OpenConversationRequest;
+import com.example.pairup.network.ApiModels.RefreshRequest;
+import com.example.pairup.network.ApiModels.RegisterRequest;
+import com.example.pairup.network.ApiModels.RegisterResponse;
+import com.example.pairup.network.ApiModels.ResetPasswordRequest;
+import com.example.pairup.network.ApiModels.ResetTokenResponse;
+import com.example.pairup.network.ApiModels.Session;
+import com.example.pairup.network.ApiModels.Settings;
+import com.example.pairup.network.ApiModels.UpdateProfileRequest;
+import com.example.pairup.network.ApiModels.UpdateSettingsRequest;
+import com.example.pairup.network.ApiModels.User;
+import com.example.pairup.network.ApiModels.VerifyEmailRequest;
+import com.example.pairup.network.ApiModels.VerifyResetCodeRequest;
 import java.util.List;
 import okhttp3.MultipartBody;
 import retrofit2.Call;

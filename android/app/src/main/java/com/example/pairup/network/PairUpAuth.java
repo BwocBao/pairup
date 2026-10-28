@@ -1,5 +1,9 @@
 package com.example.pairup.network;
 
+import com.example.pairup.network.ApiModels.ApiError;
+import com.example.pairup.network.ApiModels.AuthResponse;
+import com.example.pairup.network.ApiModels.RefreshRequest;
+import com.example.pairup.network.PairUpStompClient.AuthLostException;
 import com.google.gson.Gson;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

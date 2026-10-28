@@ -9,6 +9,9 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.pairup.core.Event;
 import com.example.pairup.data.AuthRepository;
+import com.example.pairup.network.ApiModels.AuthResponse;
+import com.example.pairup.network.ApiModels.RegisterRequest;
+import com.example.pairup.network.ApiModels.RegisterResponse;
 import java.util.ArrayList;
 import java.util.List;
 

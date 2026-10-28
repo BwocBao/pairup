@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.example.pairup.R;
+import com.example.pairup.network.ApiModels.RegisterResponse;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.util.ArrayList;
