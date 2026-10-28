@@ -12,7 +12,7 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
-import com.example.pairup.profile.settings.SettingsPrefs;
+import com.example.pairup.core.SettingsPrefs;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 /**

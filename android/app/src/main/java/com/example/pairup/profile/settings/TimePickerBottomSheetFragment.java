@@ -47,7 +47,7 @@ public class TimePickerBottomSheetFragment extends BottomSheetDialogFragment {
     }
 
     public TimePickerBottomSheetFragment() {
-        super(R.layout.fragment_time_picker);
+        super(R.layout.fragment_time_picker_bottom_sheet);
     }
 
     @Override

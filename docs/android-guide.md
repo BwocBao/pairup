@@ -151,7 +151,8 @@ com/example/pairup/
 │   ├── BaseActivity.java          Activity cha (cấu hình chung cho các màn)
 │   ├── Event.java                 Bọc sự kiện dùng một lần cho LiveData (toast, điều hướng)
 │   ├── PasswordRules.java         Luật mật khẩu (khớp server: 8-72 ký tự, hoa, thường, số)
-│   └── EmailMask.java             Che email: a***@gmail.com
+│   ├── EmailMask.java             Che email: a***@gmail.com
+│   └── SettingsPrefs.java         Bộ nhớ cục bộ cho tùy chọn người dùng (Cài đặt, Gia sư AI)
 │
 ├── network/                       TẦNG MẠNG, không biết gì về màn hình
 │   ├── ApiClient.java             Điểm truy cập duy nhất: api(), session(), hasSession()
@@ -180,7 +181,7 @@ com/example/pairup/
 └── profile/                                    TAB HỒ SƠ
     ├── ProfileFragment, EditProfileFragment
     ├── settings/  SettingsFragment, ReminderFragment (+ TimePicker), PrivacyFragment (+ bỏ chặn),
-    │              ChangePasswordFragment, LogoutDialog, SettingsPrefs (lưu cục bộ, sẽ thay bằng /settings của server)
+    │              ChangePasswordFragment, LogoutDialog
     ├── devices/   DevicesFragment, DeviceSession, DeviceSessionStore (thiết bị đăng nhập)
     └── support/   HelpFragment, FeedbackFragment (+ dialog thành công), TermsFragment
 ```

@@ -16,14 +16,14 @@ import com.example.pairup.R;
  *
  * <p>Trang gồm: tiêu đề, ô tìm kiếm bạn bè, dải người đang online (RecyclerView ngang)
  * và danh sách trò chuyện gần đây (RecyclerView dọc). Cả hai nằm trong NestedScrollView
- * của {@code fragment_chat} nên cả trang cuộn như một khối.</p>
+ * của {@code fragment_chat_messages} nên cả trang cuộn như một khối.</p>
  *
  * <p>Dữ liệu bên dưới là dữ liệu mẫu theo Figma; sẽ thay bằng API khi có backend.</p>
  */
 public class MessagesFragment extends Fragment {
 
     public MessagesFragment() {
-        super(R.layout.fragment_chat);
+        super(R.layout.fragment_chat_messages);
     }
 
     @Override

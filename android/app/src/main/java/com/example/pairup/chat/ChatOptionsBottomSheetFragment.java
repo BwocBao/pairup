@@ -28,7 +28,7 @@ public class ChatOptionsBottomSheetFragment extends BottomSheetDialogFragment {
     public static final String TAG = "chat_options_sheet";
 
     public ChatOptionsBottomSheetFragment() {
-        super(R.layout.fragment_chat_options);
+        super(R.layout.fragment_chat_options_bottom_sheet);
     }
 
     @Override
