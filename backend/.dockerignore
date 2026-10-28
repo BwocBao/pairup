@@ -1,0 +1,8 @@
+# Không đưa vào "ngữ cảnh dựng" của Docker: nhỏ và nhanh hơn, và quan trọng nhất là KHÔNG lọt khóa bí mật vào ảnh.
+target
+.env
+*.env
+.git
+.idea
+*.iml
+HELP.md

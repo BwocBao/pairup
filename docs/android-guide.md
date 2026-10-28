@@ -77,15 +77,25 @@ Quyền trong `AndroidManifest.xml` (thêm dần theo chức năng):
 
 ## 3. Dựng dự án và chạy thử với backend
 
-### 3.1 Chạy backend trên máy bạn (hoặc bảo bạn backend)
-1. Cài Docker Desktop và JDK 17. Ở thư mục gốc repo bật CSDL + Redis, rồi chạy backend (cổng 8080):
-   ```bash
-   docker compose -f deploy/docker-compose.dev.yml up -d
-   cd backend && ./mvnw spring-boot:run        # Windows cmd: mvnw.cmd spring-boot:run
-   ```
-2. Trong `backend/.env` (sao chép từ `.env.example`) đặt **`MAIL_MODE=log`**: mã xác nhận email 6 số sẽ **in ra log của server**, không cần Gmail thật.
-3. Muốn thử tin nhắn: đặt `CHAT_DEV_CREATE=true` (mục 6.3).
-4. Mở `http://localhost:8080/swagger-ui.html` để thử từng API bằng tay trước khi viết code.
+### 3.1 Chạy backend: chỉ cần Docker (không cài Java, Maven, PostgreSQL, Redis)
+Cài **Docker Desktop**, mở terminal ở thư mục gốc repo (`git pull` trước), chạy **một lệnh**:
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+- Lần đầu mất vài phút (dựng ảnh, tải thư viện); các lần sau chỉ vài giây. Sau mỗi lần `git pull` backend có thay đổi, chạy lại đúng lệnh này.
+- Mở **`http://localhost:8080/swagger-ui.html`** để thử từng API bằng tay trước khi viết code.
+- Chế độ này đã bật sẵn `MAIL_MODE=log` và `CHAT_DEV_CREATE=true`. Email **không gửi thật**; mã xác nhận 6 số in ra log, lấy bằng:
+  ```bash
+  docker compose -f deploy/docker-compose.yml logs backend | grep MAIL-LOG
+  ```
+  (PowerShell: thay `grep MAIL-LOG` bằng `Select-String MAIL-LOG`.) Dòng log có `to=<email>` và mã 6 số trong nội dung.
+- Tắt giữ dữ liệu: `docker compose -f deploy/docker-compose.yml stop`. Xóa sạch dữ liệu: `... down -v`.
+- Cổng 8080 bị chiếm thì đặt cổng khác: `BACKEND_PORT=8081 docker compose ... up -d` (Windows cmd: `set BACKEND_PORT=8081` trước).
+- API ảnh đại diện trả 503 vì chưa có khóa Cloudinary. Muốn thử thì tạo `deploy/.env` như hướng dẫn ở đầu `deploy/docker-compose.yml`.
+- Dữ liệu (tài khoản, tin nhắn) nằm trong Docker trên máy bạn, không ảnh hưởng ai khác. Cấu hình này **chỉ để phát triển**.
+
+Người **làm backend** thì dùng `deploy/docker-compose.dev.yml` (chỉ bật PostgreSQL + Redis) và chạy `./mvnw spring-boot:run` để sửa code.
 
 ### 3.2 Địa chỉ server
 | Bạn chạy app ở đâu | Địa chỉ REST | Địa chỉ WebSocket |
