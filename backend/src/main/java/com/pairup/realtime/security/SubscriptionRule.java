@@ -1,15 +1,22 @@
 package com.pairup.realtime.security;
 
 /**
- * Một quy tắc CHO PHÉP đăng ký (SUBSCRIBE) vào một kênh. Mặc định mọi kênh bị TỪ CHỐI; một đăng ký chỉ được qua nếu
- * có ít nhất một SubscriptionRule (bean của Spring) nói "allows" = true. Nhờ vậy mỗi chức năng sau này tự khai báo kênh của mình
- * mà không phải sửa bộ chặn chung, ví dụ chức năng phòng gọi thêm một quy tắc "chỉ thành viên phòng mới được nghe /topic/room.{id}".
+ * Ổ KHÓA CỬA PHÒNG (Quy tắc đăng ký kênh)
  *
- * Lý do mặc định là từ chối: /topic/... ai đăng ký cũng nghe được, nên kênh nào quên khai báo phải không dùng được
- * thay vì mở toang cho mọi người nghe lén.
+ * Mặc định trong hệ thống này, mọi cánh cửa (kênh /topic, /queue) đều BỊ KHÓA TOANG.
+ * Một yêu cầu SUBSCRIBE (xin nghe một kênh) chỉ được duyệt NẾU có ít nhất một ổ khóa (SubscriptionRule)
+ * kiểm tra và trả về true (allows).
+ *
+ * Tại sao lại mặc định khóa?
+ * Vì kênh /topic/... giống như loa phường, ai đăng ký cũng nghe được. Nếu lập trình viên tạo kênh mới
+ * mà quên cấp quyền, thà khóa chặt luôn (người dùng phàn nàn thì mình mở) còn hơn là vô tình
+ * mở toang cho cả thế giới nghe lén tin nhắn nhạy cảm.
  */
 public interface SubscriptionRule {
 
-    /** @param destination đúng chuỗi app gửi trong khung SUBSCRIBE, ví dụ "/user/queue/pong" */
+    /**
+     * Hàm xét duyệt xem user có được nghe kênh này không.
+     * @param destination Chuỗi mà App gửi lên trong khung SUBSCRIBE (Ví dụ: "/user/queue/match")
+     */
     boolean allows(StompPrincipal user, String destination);
 }

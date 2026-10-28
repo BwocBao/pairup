@@ -87,7 +87,10 @@ public class OpenApiConfig {
             "/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/logout-all",
             "/api/auth/forgot-password", "/api/auth/verify-reset-code", "/api/auth/reset-password",
             "/api/users/me", "/api/users/me/avatar", "/api/users/me/password",
-            "/api/users/me/sessions", "/api/users/me/sessions/{familyId}", "/api/users/me/settings");
+            "/api/users/me/sessions", "/api/users/me/sessions/{familyId}", "/api/users/me/settings",
+            "/api/conversations", "/api/conversations/{conversationId}/messages",
+            "/api/conversations/{conversationId}/read", "/api/conversations/{conversationId}/block",
+            "/api/conversations/{conversationId}/unblock");
 
     private static int orderOf(String path) {
         int i = PATH_ORDER.indexOf(path);

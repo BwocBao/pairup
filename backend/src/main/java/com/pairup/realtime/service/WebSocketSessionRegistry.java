@@ -19,43 +19,29 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
 /**
- * SỔ GHI các kết nối WebSocket đang mở, để server ĐÓNG kết nối đúng lúc. Đây là phần "D" và "tuổi tối đa 24 giờ" của thiết kế:
+ * SỔ GHI DANH KẾT NỐI & ĐỘI TUẦN TRA ĐUỔI KHÁCH
  *
- * - Token chỉ được kiểm tra MỘT LẦN lúc CONNECT, mà kết nối có thể mở hàng giờ. Nên khi đăng xuất / đăng xuất mọi thiết bị /
- *   đổi mật khẩu / quên mật khẩu / phát hiện dùng lại refresh token (TokenRevocationService phát sự kiện), ta tìm và ĐÓNG ngay
- *   các kết nối của thiết bị hoặc người đó, không chờ chúng tự hết hạn.
- * - Mỗi kết nối sống tối đa {@code pairup.websocket.max-connection-age} (mặc định 24 giờ) rồi bị đóng để buộc nối lại
- *   (nối lại là kiểm tra token mới). Việc dọn chạy định kỳ mỗi phút.
- * - Giới hạn số kết nối của một người (mặc định 5) để một tài khoản không mở hàng nghìn kết nối làm cạn bộ nhớ.
- *
- * Mã đóng (CloseStatus) do ta đặt để app biết phải làm gì:
- *   4400 NO_CONNECT : mở kết nối rồi không gửi CONNECT kịp (lỗi lập trình của app, hoặc kẻ mở kết nối treo).
- *   4401 REVOKED : phiên bị thu hồi. KHÔNG nối lại bằng token cũ; làm mới token (POST /api/auth/refresh) hoặc đăng nhập lại.
- *   4408 MAX_AGE : kết nối đủ tuổi. Cứ nối lại bình thường bằng token còn hạn.
- *
- * Giới hạn đã biết: sổ nằm trong bộ nhớ của MỘT server. Chạy nhiều server thì phải báo chéo giữa chúng (ví dụ Redis pub/sub);
- * hiện chỉ có một VPS nên chưa cần.
+ * Quản lý vòng đời sống còn của các kết nối WebSocket.
+ * Giải quyết bài toán: Token HTTP hết hạn sau 15 phút, nhưng kết nối WebSocket có thể cắm cả ngày.
+ * Làm sao để đá User ra nếu họ bị cấm tài khoản, đổi mật khẩu, hoặc cắm máy quá lâu? -> Dùng Class này.
  */
 @Component
 public class WebSocketSessionRegistry {
 
-    public static final CloseStatus REVOKED = new CloseStatus(4401, "REVOKED");
-    public static final CloseStatus MAX_AGE = new CloseStatus(4408, "MAX_AGE");
-    public static final CloseStatus NO_CONNECT = new CloseStatus(4400, "NO_CONNECT");
+    // Các mã lỗi tùy chỉnh báo về cho App biết lý do bị server "rút cáp"
+    public static final CloseStatus REVOKED = new CloseStatus(4401, "REVOKED");       // Tài khoản bị đăng xuất/thu hồi
+    public static final CloseStatus MAX_AGE = new CloseStatus(4408, "MAX_AGE");       // Ngồi lâu quá, yêu cầu kết nối lại để check Token mới
+    public static final CloseStatus NO_CONNECT = new CloseStatus(4400, "NO_CONNECT"); // Chiếm chỗ mà không chịu đưa Token
 
     private static final Logger log = LoggerFactory.getLogger(WebSocketSessionRegistry.class);
 
-    /** Thông tin một kết nối ĐÃ xác thực. issuedAtMs là lúc cấp access token dùng để CONNECT (so với mốc thu hồi theo người). */
-    public record Connection(String sessionId, long userId, UUID familyId, long tokenIssuedAtMs, Instant connectedAt) {
-    }
+    /** Lưu thông tin căn cước của một đường ống đã CONNECT thành công */
+    public record Connection(String sessionId, long userId, UUID familyId, long tokenIssuedAtMs, Instant connectedAt) {}
 
-    /** Mọi kết nối vật lý (kể cả chưa gửi CONNECT): để có cái mà đóng. */
-    private final ConcurrentMap<String, WebSocketSession> sockets = new ConcurrentHashMap<>();
-    /** Chỉ các kết nối đã CONNECT thành công. */
-    private final ConcurrentMap<String, Connection> connections = new ConcurrentHashMap<>();
-
-    /** Lúc mỗi kết nối vật lý được mở: để đóng kết nối mở rồi mà im lặng, không chịu gửi CONNECT. */
-    private final ConcurrentMap<String, Instant> openedAt = new ConcurrentHashMap<>();
+    // Bộ nhớ RAM lưu trữ danh sách:
+    private final ConcurrentMap<String, WebSocketSession> sockets = new ConcurrentHashMap<>(); // Tất cả người đang đứng trong sảnh (cả chưa trình thẻ)
+    private final ConcurrentMap<String, Connection> connections = new ConcurrentHashMap<>();   // Chỉ những người đã trình thẻ thành công
+    private final ConcurrentMap<String, Instant> openedAt = new ConcurrentHashMap<>();         // Ghi lại mốc thời gian bước vào sảnh
 
     private final Duration maxAge;
     private final Duration connectTimeout;
@@ -66,15 +52,17 @@ public class WebSocketSessionRegistry {
         this.connectTimeout = connectTimeout;
     }
 
-    // ------------------------------------------------------------------ ghi nhận mở / đóng
+    // ==============================================================================
+    // PHẦN 1: THEO DÕI CỬA RA VÀO (Ghi danh lúc vật lý kết nối & ngắt kết nối)
+    // ==============================================================================
 
-    /** Gọi khi một kết nối WebSocket vừa được thiết lập (bước bắt tay xong, chưa xác thực). */
+    /** Khách vừa mở ống kết nối vật lý (Chưa trình thẻ CONNECT). Ghi ngay thời gian vào sổ. */
     public void socketOpened(WebSocketSession socket) {
         sockets.put(socket.getId(), socket);
         openedAt.put(socket.getId(), Instant.now());
     }
 
-    /** Gọi khi một kết nối đã đóng, dù ai đóng. Xóa mọi dấu vết để sổ không phình mãi. */
+    /** Khách đứt mạng hoặc tự thoát. Xóa mọi dấu vết để giải phóng RAM. */
     public void socketClosed(String sessionId) {
         sockets.remove(sessionId);
         connections.remove(sessionId);
@@ -82,12 +70,12 @@ public class WebSocketSessionRegistry {
     }
 
     /**
-     * Ghi nhận kết nối này thuộc về người vừa xác thực, NẾU người đó chưa vượt giới hạn số kết nối. Trả false nếu vượt (kết nối
-     * không được ghi). synchronized để hai kết nối mới của cùng một người đến cùng lúc không cùng lọt qua mốc giới hạn.
+     * Khách trình thẻ CONNECT thành công. NẾU khách cắm dưới 5 thiết bị thì cho vào sổ.
+     * Dùng synchronized để chống spam: 2 thiết bị cắm cùng 1 mili-giây thì xếp hàng từng cái một.
      */
     public synchronized boolean tryRegister(String sessionId, AuthPrincipal auth, int maxPerUser) {
         if (countOf(auth.userId()) >= maxPerUser) {
-            return false;
+            return false; // Vượt max 5 kết nối -> Từ chối ghi sổ
         }
         connections.put(sessionId, new Connection(sessionId, auth.userId(), auth.familyId(), auth.issuedAtMs(), Instant.now()));
         return true;
@@ -97,14 +85,15 @@ public class WebSocketSessionRegistry {
         return connections.values().stream().filter(c -> c.userId() == userId.longValue()).count();
     }
 
-    /** Số kết nối đã xác thực đang mở (dùng cho theo dõi và test). */
     public int size() {
         return connections.size();
     }
 
-    // ------------------------------------------------------------------ đóng khi bị thu hồi
+    // ==============================================================================
+    // PHẦN 2: XỬ LÝ SỰ KIỆN ĐUỔI KHÁCH KHẨN CẤP (Revoked)
+    // ==============================================================================
 
-    /** Một thiết bị bị thu hồi (đăng xuất thiết bị, dùng lại refresh token...): đóng mọi kết nối của họ đó. */
+    /** Nghe lén sự kiện: Khi 1 thiết bị cụ thể (Family) bị đăng xuất. Tìm và ĐÓNG ngay đường ống của nó. */
     @EventListener
     public void onFamilyRevoked(FamilyRevokedEvent event) {
         connections.values().stream()
@@ -112,39 +101,35 @@ public class WebSocketSessionRegistry {
                 .forEach(c -> close(c.sessionId(), REVOKED));
     }
 
-    /**
-     * Mọi token của một người cấp TRƯỚC một mốc bị thu hồi: đóng các kết nối của người đó mà token mở kết nối cấp trước mốc.
-     * Dùng "<" (nhỏ hơn hẳn) giống TokenRevocationService.isRevoked, nên kết nối vừa mở bằng token mới cấp sau khi đổi mật khẩu
-     * không bị đóng nhầm.
-     */
+    /** Nghe lén sự kiện: Đổi mật khẩu hoặc Đăng xuất toàn bộ. Tìm và ĐÓNG mọi kết nối cũ của người này. */
     @EventListener
     public void onUserTokensRevoked(UserTokensRevokedEvent event) {
         connections.values().stream()
+                // Chỉ đá văng những kết nối dùng Token "cũ" (cấp trước thời điểm đổi mật khẩu)
                 .filter(c -> c.userId() == event.userId().longValue() && c.tokenIssuedAtMs() < event.issuedBeforeMs())
                 .forEach(c -> close(c.sessionId(), REVOKED));
     }
 
-    // ------------------------------------------------------------------ tuổi tối đa
+    // ==============================================================================
+    // PHẦN 3: ĐỘI TUẦN TRA QUYÉT DỌN ĐỊNH KỲ (@Scheduled)
+    // ==============================================================================
 
-    /** Dọn định kỳ: đóng các kết nối đã sống quá tuổi tối đa. */
+    /** Đội tuần tra 1 phút đi 1 vòng. Ai ngồi lỳ quá 24h (maxAge) thì rút cáp bắt kết nối lại. */
     @Scheduled(fixedDelayString = "${pairup.websocket.sweep-interval:PT1M}", initialDelayString = "${pairup.websocket.sweep-interval:PT1M}")
     public void sweep() {
         closeExpired(Instant.now());
     }
 
-    /** Đóng các kết nối có tuổi (tính tới {@code now}) từ mức tối đa trở lên. Tách riêng để test truyền giờ giả, khỏi phải chờ 24 giờ. */
     public void closeExpired(Instant now) {
         connections.values().stream()
                 .filter(c -> !c.connectedAt().plus(maxAge).isAfter(now))
                 .forEach(c -> close(c.sessionId(), MAX_AGE));
     }
 
-    // ------------------------------------------------------------------ kết nối im lặng
-
     /**
-     * Dọn định kỳ (mỗi 2 giây): đóng kết nối đã mở quá {@code connect-timeout} (mặc định 5 giây) mà vẫn CHƯA xác thực.
-     * Chặn kẻ mở thật nhiều kết nối rồi để treo cho tốn bộ nhớ. Tự làm vì cấu hình "time to first message" của Spring chỉ kiểm tra
-     * thưa (khoảng mỗi phút) nên không đóng đúng hạn. App thật gửi CONNECT ngay sau khi bắt tay nên không bao giờ chạm mốc này.
+     * Đội bảo vệ cửa: Cứ 2 giây chớp mắt 1 lần.
+     * Tên nào đã nối vật lý vào tòa nhà quá 5 giây mà không chịu trình Token (CONNECT) -> Đá ra ngoài.
+     * (Chống hacker cắm hàng ngàn kết nối rác để làm treo RAM server).
      */
     @Scheduled(fixedDelayString = "${pairup.websocket.connect-check-interval:PT2S}",
             initialDelayString = "${pairup.websocket.connect-check-interval:PT2S}")
@@ -152,7 +137,6 @@ public class WebSocketSessionRegistry {
         closeUnauthenticated(Instant.now());
     }
 
-    /** Tách riêng để test truyền giờ giả. */
     public void closeUnauthenticated(Instant now) {
         openedAt.forEach((sessionId, opened) -> {
             if (!connections.containsKey(sessionId) && !opened.plus(connectTimeout).isAfter(now)) {
@@ -161,17 +145,19 @@ public class WebSocketSessionRegistry {
         });
     }
 
-    // ------------------------------------------------------------------ chung
+    // ==============================================================================
+    // PHẦN 4: THAO TÁC CƠ BẮP (Rút phích cắm thực sự)
+    // ==============================================================================
 
+    /** Hàm tiện ích để thực sự ngắt kết nối WebSocket vật lý */
     private void close(String sessionId, CloseStatus status) {
         WebSocketSession socket = sockets.get(sessionId);
         if (socket == null || !socket.isOpen()) {
             return;
         }
         try {
-            socket.close(status);
+            socket.close(status); // Cắt mạng và ném mã lỗi vào mặt App
         } catch (IOException | RuntimeException e) {
-            // Việc đóng một kết nối hỏng không được làm hỏng yêu cầu đăng xuất đang chạy (sự kiện chạy cùng luồng yêu cầu)
             log.warn("Không đóng được kết nối WebSocket {}: {}", sessionId, e.getMessage());
         }
     }

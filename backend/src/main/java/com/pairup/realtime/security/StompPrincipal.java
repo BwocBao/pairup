@@ -4,16 +4,17 @@ import com.pairup.common.security.AuthPrincipal;
 import java.security.Principal;
 
 /**
- * "Người đang dùng kết nối WebSocket này", được gắn vào kết nối lúc xác thực thành công ở khung CONNECT
- * (StompAuthChannelInterceptor). Từ đó MỌI khung sau trên cùng kết nối đều mang theo người này, nên:
- * - controller nhận được nó qua tham số Principal (không bao giờ lấy "người gửi" từ nội dung tin do app gửi);
- * - SimpMessagingTemplate.convertAndSendToUser(name, ...) tìm đúng kết nối của người đó theo getName().
+ * THẺ ĐỊNH DANH NHÂN VIÊN (Được gắn vào Session lúc CONNECT)
  *
- * getName() là id người dùng dạng chuỗi (ví dụ "42"). Giữ nguyên AuthPrincipal (userId, họ thiết bị, thời điểm cấp token...)
- * để sổ kết nối biết kết nối này thuộc thiết bị nào và đóng đúng khi thiết bị đó bị thu hồi.
+ * Khi App gửi khung CONNECT kèm Token hợp lệ, hệ thống sẽ in ra cái thẻ này và "đeo" vào đường ống kết nối.
+ * Từ đó về sau, MỌI tin nhắn App gửi lên đều sẽ mang theo cái thẻ này.
+ * Nhờ vậy:
+ * - Code xử lý (Controller) không bao giờ phải tin tưởng vào "ID người gửi" do App tự khai (App có thể khai láo).
+ * - Controller chỉ cần nhìn vào thẻ này qua tham số Principal là biết chính xác 100% ai đang gửi.
  */
 public record StompPrincipal(AuthPrincipal auth) implements Principal {
 
+    // Trả về ID người dùng (dưới dạng chuỗi) để Spring biết đường gửi tin cá nhân (convertAndSendToUser)
     @Override
     public String getName() {
         return String.valueOf(auth.userId());
