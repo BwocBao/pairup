@@ -1,0 +1,77 @@
+# CHẠY TRỌN BỘ BACKEND chỉ bằng Docker (dành cho người làm app/frontend: không cần cài Java, Maven, PostgreSQL, Redis).
+#
+# Bật (lần đầu dựng ảnh mất vài phút vì phải tải thư viện; các lần sau chỉ mất vài giây):
+#     docker compose -f deploy/docker-compose.yml up -d --build
+# Sau đó mở Swagger:  http://localhost:8080/swagger-ui.html
+#
+# Xem mã xác nhận email (đang ở chế độ MAIL_MODE=log nên email KHÔNG gửi thật, mã được in ra log):
+#     docker compose -f deploy/docker-compose.yml logs backend | grep MAIL-LOG        (Windows PowerShell: ... | Select-String MAIL-LOG)
+# Xem log: docker compose -f deploy/docker-compose.yml logs -f backend
+# Tắt (giữ dữ liệu):        docker compose -f deploy/docker-compose.yml stop
+# Xóa sạch dữ liệu:         docker compose -f deploy/docker-compose.yml down -v
+# Cập nhật sau khi git pull: chạy lại lệnh "up -d --build" ở trên.
+#
+# Địa chỉ cho app: máy ảo Android http://10.0.2.2:8080/ (WebSocket ws://10.0.2.2:8080/ws);
+# điện thoại thật cùng Wi-Fi dùng IP của máy chạy Docker.
+#
+# CHỈ DÙNG ĐỂ PHÁT TRIỂN: mật khẩu và khóa bí mật bên dưới là giá trị mặc định công khai, email không gửi thật,
+# và bật đường tạo cuộc trò chuyện tạm. Môi trường thật phải dùng cấu hình khác (xem bảng việc cần làm trước khi deploy).
+#
+# TÙY CHỌN: muốn thử ảnh đại diện (lưu Cloudinary) thì tạo file deploy/.env (đã nằm trong .gitignore) gồm:
+#     STORAGE_MODE=cloudinary
+#     CLOUDINARY_CLOUD_NAME=...
+#     CLOUDINARY_API_KEY=...
+#     CLOUDINARY_API_SECRET=...
+# Không có file này thì mọi chức năng vẫn chạy, riêng API ảnh đại diện trả 503.
+name: pairup
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pairup
+      POSTGRES_USER: pairup
+      POSTGRES_PASSWORD: pairup
+    # KHÔNG mở cổng ra máy: chỉ backend (cùng mạng Docker) kết nối được. Nhờ vậy không đụng PostgreSQL đã cài sẵn trên máy bạn.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pairup -d pairup"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ../backend
+    depends_on:              # chờ CSDL và Redis sẵn sàng rồi mới chạy, tránh lỗi kết nối lúc khởi động
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    environment:
+      # Spring tự đổi SPRING_DATASOURCE_URL thành spring.datasource.url (ghi đè giá trị localhost trong application.yaml)
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pairup
+      SPRING_DATASOURCE_USERNAME: pairup
+      SPRING_DATASOURCE_PASSWORD: pairup
+      SPRING_DATA_REDIS_HOST: redis
+      MAIL_MODE: log
+      CHAT_DEV_CREATE: "true"
+      STORAGE_MODE: ${STORAGE_MODE:-none}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+    restart: unless-stopped
+
+volumes:
+  pgdata:
