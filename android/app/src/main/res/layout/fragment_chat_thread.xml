@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Đoạn chat - Figma 361:1763.
+    Quy đổi khung 420x912 -> 360dp (hệ số 0.857).
+
+    Header cố định trên, ô nhập cố định dưới, danh sách tin nhắn cuộn ở giữa.
+    Mỗi tin nhắn tiếng Anh có thêm hàng "Dịch" ngay dưới bong bóng; chạm vào
+    hàng đó để mở/ẩn bản dịch tiếng Việt.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".ChatFragment">
+
+    <!-- Header: quay lại + avatar + tên/online + gọi + "..." - Figma 361:1765 -->
+    <LinearLayout
+        android:id="@+id/layout_chat_header"
+        android:layout_width="0dp"
+        android:layout_height="79dp"
+        android:layout_marginStart="15dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="15dp"
+        android:background="@drawable/bg_chat_header"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btn_chat_back"
+            android:layout_width="45dp"
+            android:layout_height="45dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/chat_thread_back"
+            android:padding="10dp"
+            android:src="@drawable/ic_back" />
+
+        <FrameLayout
+            android:layout_width="51dp"
+            android:layout_height="51dp"
+            android:layout_marginStart="2dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/iv_chat_avatar"
+                android:layout_width="51dp"
+                android:layout_height="51dp"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/PairUpAvatarCircle" />
+
+            <TextView
+                android:id="@+id/tv_chat_avatar_letter"
+                android:layout_width="51dp"
+                android:layout_height="51dp"
+                android:background="@drawable/bg_chat_avatar_letter"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:textColor="@color/white"
+                android:textSize="27sp"
+                android:visibility="gone"
+                tools:text="H" />
+
+            <View
+                android:id="@+id/v_chat_online_dot"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/bg_chat_online_dot" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="13dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_chat_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter_medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                tools:text="Hana" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="4dp"
+                    android:layout_height="4dp"
+                    android:background="@drawable/bg_chat_online_dot_small" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:fontFamily="@font/inter_regular"
+                    android:includeFontPadding="false"
+                    android:text="@string/chat_thread_online"
+                    android:textColor="@color/chat_header_online"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btn_chat_call"
+            android:layout_width="33dp"
+            android:layout_height="33dp"
+            android:background="@drawable/bg_chat_phone_circle"
+            android:contentDescription="@string/chat_thread_call_button"
+            android:padding="8dp"
+            android:src="@drawable/ic_chat_phone" />
+
+        <TextView
+            android:id="@+id/btn_chat_more"
+            android:layout_width="34dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/bg_chat_more_pill"
+            android:clickable="true"
+            android:contentDescription="@string/chat_thread_more"
+            android:focusable="true"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="@string/chat_thread_more_symbol"
+            android:textColor="@color/white"
+            android:textSize="17sp" />
+    </LinearLayout>
+
+    <!-- Danh sách tin nhắn - Figma 361:1784..365:1624 -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_chat_thread"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:clipToPadding="false"
+        android:paddingStart="33dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="11dp"
+        android:paddingBottom="8dp"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toTopOf="@id/layout_chat_input"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layout_chat_header"
+        tools:itemCount="7"
+        tools:listitem="@layout/item_chat_message" />
+
+    <!-- Ô nhập tin nhắn - Figma 361:1815 -->
+    <LinearLayout
+        android:id="@+id/layout_chat_input"
+        android:layout_width="0dp"
+        android:layout_height="64dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <EditText
+            android:id="@+id/et_chat_input"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_chat_input_pill"
+            android:fontFamily="@font/inter_regular"
+            android:gravity="center_vertical"
+            android:hint="@string/chat_thread_input_hint"
+            android:imeOptions="actionSend"
+            android:importantForAutofill="no"
+            android:includeFontPadding="false"
+            android:inputType="textCapSentences"
+            android:maxLines="1"
+            android:paddingStart="13dp"
+            android:paddingEnd="13dp"
+            android:singleLine="true"
+            android:textColor="@color/white"
+            android:textColorHint="@color/chat_input_hint"
+            android:textSize="14sp" />
+
+        <ImageButton
+            android:id="@+id/btn_chat_send"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="20dp"
+            android:background="@drawable/bg_chat_send_circle"
+            android:contentDescription="@string/chat_thread_send"
+            android:padding="8dp"
+            android:src="@drawable/ic_chat_send" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

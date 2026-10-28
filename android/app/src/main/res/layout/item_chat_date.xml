@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nhãn ngày trong đoạn chat - Figma 361:1784 (16px -> 14sp, #E0C7EB) -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFamily="@font/inter_regular"
+    android:gravity="center"
+    android:includeFontPadding="false"
+    android:paddingTop="8dp"
+    android:paddingBottom="10dp"
+    android:textColor="@color/chat_date"
+    android:textSize="14sp"
+    tools:text="Hôm nay" />

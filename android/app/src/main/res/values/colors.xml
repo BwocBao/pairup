@@ -147,6 +147,48 @@
     <color name="chat_avatar_letter_end">#FFEC4899</color>
 
     <!--
+        Màn Đoạn chat (Figma 361:1763)
+        Header #3B3578 @ 60% viền #4C4996 @ 33%, bong bóng nhận #FFFFFF @ 90%,
+        bong bóng gửi #F97316, "Dịch" #BDBDBD, bản dịch #50E2FF,
+        ô nhập #433C8A viền #E0C7EB @ 40%, nút gửi #7C3AED.
+    -->
+    <color name="chat_header_fill">#993B3578</color>
+    <color name="chat_header_stroke">#544C4996</color>
+    <color name="chat_header_online">#FF25F27C</color>
+    <color name="chat_header_phone_bg">#FFDBEBC7</color>
+    <color name="chat_header_phone_icon">#FF2ECC71</color>
+    <color name="chat_more_pill">#80787296</color>
+    <color name="chat_bubble_incoming">#E6FFFFFF</color>
+    <color name="chat_bubble_incoming_text">#FF0F172A</color>
+    <color name="chat_bubble_outgoing">#FFF97316</color>
+    <color name="chat_date">#FFE0C7EB</color>
+    <color name="chat_translate_label">#FFBDBDBD</color>
+    <color name="chat_translate_text">#FF50E2FF</color>
+    <color name="chat_typing">#FFBDBDBD</color>
+    <color name="chat_input_fill">#FF433C8A</color>
+    <color name="chat_input_stroke">#66E0C7EB</color>
+    <color name="chat_input_hint">#FFE0C7EB</color>
+    <color name="chat_send">#FF7C3AED</color>
+
+    <!-- Thẻ lịch hẹn trong đoạn chat (Figma 365:1624) -->
+    <color name="appointment_card">#FFE3E3E3</color>
+    <color name="appointment_badge_stroke">#FFD7D7D7</color>
+    <color name="appointment_badge_bar">#FF1877F2</color>
+    <color name="appointment_title">#FF000000</color>
+    <color name="appointment_time">#FFFF4D4F</color>
+    <color name="appointment_footer_text">#FF1C1E21</color>
+    <color name="appointment_change">#FF1877F2</color>
+
+    <!-- Bottom sheet tùy chọn đoạn chat (Figma 346:1530) -->
+    <color name="chat_sheet_bg">#FF13104F</color>
+    <color name="chat_sheet_row_fill">#CC2A2869</color>
+    <color name="chat_sheet_row_stroke">#FF3B388D</color>
+    <color name="chat_option_danger">#FFFF0025</color>
+    <color name="chat_option_block_icon">#FFBE1E2D</color>
+    <color name="chat_option_accent">#FF42ADE2</color>
+    <color name="chat_sheet_handle">#FF89818C</color>
+
+    <!--
         Màn Thiết bị đăng nhập (Figma 169:431)
         card #473E8A, ô icon #A98CDA @ 70%, pill "Thiết bị này" #6D22EB + viền #CC96F0 @ 70%,
         pill "Đăng xuất" viền #E83D40 @ 70%, chấm "Đang hoạt động" #50AA9C

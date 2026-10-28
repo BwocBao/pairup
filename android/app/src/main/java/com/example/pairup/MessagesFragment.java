@@ -39,9 +39,9 @@ public class MessagesFragment extends Fragment {
         RecyclerView conversations = view.findViewById(R.id.rv_conversations);
         conversations.setLayoutManager(new LinearLayoutManager(requireContext()));
         conversations.setAdapter(new ConversationAdapter(
-                ChatSampleData.conversations(requireContext()), conversation -> {
-                    // TODO: mở màn trò chuyện chi tiết khi có màn hình chat.
-                }));
+                ChatSampleData.conversations(requireContext()), conversation ->
+                        NavHostFragment.findNavController(this).navigate(
+                                R.id.action_messages_to_chat, ChatFragment.argsFor(conversation))));
 
         // Ô tìm kiếm chỉ là nút mở màn Tìm chat (Figma 365:1937).
         view.findViewById(R.id.layout_chat_search).setOnClickListener(v ->

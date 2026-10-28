@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút "..." trên header đoạn chat - Figma 361:1782 (#787296 @ 50%) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/chat_more_pill" />
+    <corners android:radius="17dp" />
+</shape>

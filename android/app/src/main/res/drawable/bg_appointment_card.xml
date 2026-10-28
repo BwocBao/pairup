@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ lịch hẹn trong đoạn chat - Figma 365:1624 (#E3E3E3, r=12) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/appointment_card" />
+    <corners android:radius="10dp" />
+</shape>

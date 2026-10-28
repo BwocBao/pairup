@@ -54,9 +54,9 @@ public class ChatSearchFragment extends Fragment {
 
         resultsView = view.findViewById(R.id.rv_search_results);
         resultsView.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new ChatSearchAdapter(conversation -> {
-            // TODO: mở màn trò chuyện chi tiết khi có màn hình chat.
-        });
+        adapter = new ChatSearchAdapter(conversation ->
+                NavHostFragment.findNavController(this).navigate(
+                        R.id.action_chat_search_to_chat, ChatFragment.argsFor(conversation)));
         resultsView.setAdapter(adapter);
 
         resultCount = view.findViewById(R.id.tv_search_result_count);

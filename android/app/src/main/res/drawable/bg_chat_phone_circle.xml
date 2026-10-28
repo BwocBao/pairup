@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút gọi trên header đoạn chat - Figma 2110:2187 (#DBEBC7) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/chat_header_phone_bg" />
+</shape>

@@ -199,6 +199,31 @@
     <string name="chat_date_05_10">05/10</string>
     <string name="chat_date_01_10">01/10</string>
 
+    <!-- Màn Đoạn chat (Figma 361:1763) -->
+    <string name="chat_thread_back">Quay lại</string>
+    <string name="chat_thread_online">Online</string>
+    <string name="chat_thread_call_button">Gọi</string>
+    <string name="chat_thread_more">Tùy chọn trò chuyện</string>
+    <string name="chat_thread_more_symbol">...</string>
+    <string name="chat_thread_today">Hôm nay</string>
+    <string name="chat_thread_translate">Dịch</string>
+    <string name="chat_thread_typing">Đang nhập</string>
+    <string name="chat_thread_input_hint">Type a message....</string>
+    <string name="chat_thread_send">Gửi</string>
+    <!-- Thẻ lịch hẹn trong đoạn chat (Figma 365:1624) -->
+    <string name="chat_appointment_title">Hẹn luyện nói</string>
+    <string name="chat_appointment_time">Lúc 20 : 00</string>
+    <string name="chat_appointment_booked">Bạn đã đặt lịch</string>
+    <string name="chat_appointment_cancel">Hủy</string>
+    <string name="chat_appointment_change">Thay đổi</string>
+    <string name="chat_appointment_day">Sat</string>
+    <string name="chat_appointment_date">10</string>
+    <string name="chat_appointment_month">THÁNG 10</string>
+    <!-- Bottom sheet tùy chọn đoạn chat (Figma 346:1530) -->
+    <string name="chat_options_cancel_practice">Hủy bạn luyện</string>
+    <string name="chat_options_block">Chặn</string>
+    <string name="chat_options_schedule">Hẹn lịch</string>
+
     <!-- Chỉnh sửa hồ sơ (Figma 245:1311) -->
     <string name="edit_profile_title">Chỉnh sửa hồ sơ</string>
     <string name="edit_profile_avatar_hint">Chạm vào ảnh để thay đổi</string>

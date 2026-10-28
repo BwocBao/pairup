@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trạng thái "Đang nhập" - Figma 361:1821 (13px -> 11sp, #BDBDBD) -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFamily="@font/inter_regular"
+    android:includeFontPadding="false"
+    android:paddingStart="2dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp"
+    android:textColor="@color/chat_typing"
+    android:textSize="11sp"
+    tools:text="Đang nhập" />

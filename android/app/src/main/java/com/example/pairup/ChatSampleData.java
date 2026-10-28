@@ -63,4 +63,28 @@ final class ChatSampleData {
                         false,
                         false));
     }
+
+    /**
+     * Nội dung đoạn chat mẫu - Figma 361:1763.
+     *
+     * <p>Tin nhắn tiếng Anh có bản dịch tiếng Việt; tin đầu tiên mở sẵn bản dịch,
+     * tin thứ hai chỉ hiện nút "Dịch" như trong Figma.</p>
+     */
+    @NonNull
+    static List<ChatMessage> messages(@NonNull Context context) {
+        return Arrays.asList(
+                ChatMessage.date(context.getString(R.string.chat_thread_today)),
+                ChatMessage.incoming(
+                        "Hi! Are you free tomorrow?",
+                        "Bạn rảnh ngày mai không?",
+                        true),
+                ChatMessage.outgoing("Yes! Let’s practice at 9 p.m"),
+                ChatMessage.incoming(
+                        "See you tomorrow!",
+                        "Hẹn mai gặp lại nhé!",
+                        false),
+                ChatMessage.incoming(".....", null, false),
+                ChatMessage.typing(context.getString(R.string.chat_thread_typing)),
+                ChatMessage.appointment());
+    }
 }

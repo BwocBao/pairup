@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một tin nhắn trong đoạn chat - Figma 361:1785 (nhận) / 361:1813 (gửi).
+    Bong bóng 18px -> 15dp, chữ 16px -> 14sp, lề trong 10px -> 9dp.
+    Hàng "Dịch" nằm ngay dưới bong bóng; bản dịch chỉ hiện khi mở.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/tv_message_bubble"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_chat_bubble_incoming"
+        android:fontFamily="@font/inter_regular"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="2dp"
+        android:maxWidth="270dp"
+        android:paddingHorizontal="9dp"
+        android:paddingVertical="8dp"
+        android:textColor="@color/chat_bubble_incoming_text"
+        android:textSize="14sp"
+        tools:text="Hi! Are you free tomorrow?" />
+
+    <LinearLayout
+        android:id="@+id/layout_chat_translate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="4dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chat_translate" />
+
+        <TextView
+            android:id="@+id/tv_chat_translate_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:text="@string/chat_thread_translate"
+            android:textColor="@color/chat_translate_label"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tv_chat_translate_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:textColor="@color/chat_translate_text"
+            android:textSize="11sp"
+            android:textStyle="italic"
+            android:visibility="gone"
+            tools:text="Bạn rảnh ngày mai không?"
+            tools:visibility="visible" />
+    </LinearLayout>
+</LinearLayout>

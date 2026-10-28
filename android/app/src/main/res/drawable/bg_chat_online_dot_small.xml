@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chấm online nhỏ cạnh chữ "Online" - Figma 361:1776 (#25F27C) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/chat_header_online" />
+</shape>
