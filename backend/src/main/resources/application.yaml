@@ -11,6 +11,11 @@ spring:
     url: jdbc:postgresql://localhost:5433/pairup
     username: pairup
     password: pairup
+    hikari:
+      # Số kết nối tối đa tới PostgreSQL (mặc định của HikariCP cũng là 10, ghi rõ để biết con số này). Dùng CHUNG cho mọi API REST (Tomcat có
+      # tới 200 luồng) và nhóm luồng xử lý tin WebSocket (ws-msg-, xem WebSocketConfig). Hết kết nối thì luồng chờ tối đa 30 giây
+      # (connection-timeout). Chỉ tăng sau khi đo thấy luồng phải chờ kết nối; PostgreSQL mặc định cho 100 kết nối tổng cộng.
+      maximum-pool-size: 10
   jpa:
     open-in-view: false             # không giữ kết nối CSDL mở suốt vòng đời yêu cầu web (tránh lỗi hiệu năng ngầm)
     hibernate:
@@ -83,6 +88,11 @@ pairup:
   mail:
     mode: ${MAIL_MODE:smtp}   # smtp = gửi thật; log = chỉ in nội dung email (KÈM MÃ) ra log, CHỈ dùng khi phát triển
     from: ${MAIL_FROM:${MAIL_USERNAME:no-reply@pairup.local}}
+  # WebSocket: nhóm luồng xử lý tin STOMP (xem WebSocketConfig.applicationTaskExecutor)
+  websocket:
+    executor:
+      size: 8                       # số luồng xử lý tin vào/ra; mỗi tin cần 1 kết nối database (nhóm kết nối có 10, dùng chung với REST)
+      queue: 1000                   # hàng chờ tối đa; đầy thì từ chối bớt thay vì dồn vô hạn
   # Tin nhắn riêng
   chat:
     # ĐƯỜNG TẠM: cho phép mở cuộc trò chuyện với bất kỳ ai biết mã người dùng, để thử nhắn tin khi chưa có ghép cặp.

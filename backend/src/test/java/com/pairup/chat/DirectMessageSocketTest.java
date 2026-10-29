@@ -1,6 +1,7 @@
 package com.pairup.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.jayway.jsonpath.JsonPath;
 import com.pairup.support.ChatTestBase;
@@ -345,7 +346,7 @@ class DirectMessageSocketTest extends ChatTestBase {
     // ------------------------------------------------------------------ giới hạn tần suất
 
     @Test
-    @DisplayName("Gửi quá 20 tin trong 10 giây: tin thứ 21 bị TOO_MANY_REQUESTS (kèm clientMsgId), không lưu; kết nối giữ nguyên")
+    @DisplayName("Gửi 21 tin trong 10 giây (giới hạn 20): đúng một tin bị TOO_MANY_REQUESTS (kèm clientMsgId của nó), đúng 20 tin được lưu; kết nối giữ nguyên")
     void sendRateLimit() throws Exception {
         var a = newVerifiedAccount();
         var b = newVerifiedAccount();
@@ -356,11 +357,17 @@ class DirectMessageSocketTest extends ChatTestBase {
             sockA.send(conv, "burst-" + i, "tin " + i);
         }
 
+        // Các tin được xử lý SONG SONG (nhóm luồng ws-msg-) nên không đoán trước được tin nào là tin thứ 21 mà bộ đếm từ chối;
+        // chỉ chắc chắn: đúng một tin bị từ chối, và 20 tin còn lại được lưu.
         String error = sockA.awaitError(WAIT);
         assertThat(error).isNotNull();
         assertThat(str(error, "$.code")).isEqualTo("TOO_MANY_REQUESTS");
-        assertThat(str(error, "$.details.clientMsgId")).isEqualTo("burst-21");
-        assertThat(jdbc.queryForObject("select count(*) from direct_message", Integer.class)).isEqualTo(20);
+        assertThat(str(error, "$.details.clientMsgId")).matches("burst-([1-9]|1[0-9]|2[01])");
+        await().atMost(WAIT).untilAsserted(() ->
+                assertThat(jdbc.queryForObject("select count(*) from direct_message", Integer.class)).isEqualTo(20));
+        assertThat(sockA.awaitError(QUIET)).as("không có lỗi thứ hai").isNull();
+        assertThat(jdbc.queryForObject("select count(*) from direct_message where client_msg_id = ?", Integer.class,
+                str(error, "$.details.clientMsgId"))).as("tin bị từ chối không được lưu").isZero();
         assertThat(sockA.raw().isOpen()).isTrue();
     }
 

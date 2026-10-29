@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 /**
  * Bật hai khả năng nền của Spring:
@@ -16,6 +17,21 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 @EnableAsync
 @EnableScheduling
 public class AsyncConfig {
+
+    /**
+     * Bộ lập lịch cho các việc @Scheduled (dọn tài khoản chưa xác nhận, quét kết nối WebSocket quá hạn hoặc chưa trình token...), 2 luồng.
+     *
+     * Phải có bean tên "taskScheduler" này: nếu không, Spring dùng chính bộ bấm giờ nhịp tim MỘT luồng (wsHeartbeatScheduler, vì
+     * khi ứng dụng đã có một TaskScheduler thì Spring Boot không tự tạo cái riêng) làm bộ lập lịch cho cả các việc @Scheduled, và một
+     * việc dọn dẹp chạy lâu sẽ làm trễ nhịp tim. Khi có nhiều TaskScheduler, @Scheduled chọn đúng bean tên "taskScheduler".
+     */
+    @Bean("taskScheduler")
+    public ThreadPoolTaskScheduler taskScheduler() {
+        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(2);
+        scheduler.setThreadNamePrefix("scheduling-");
+        return scheduler;
+    }
 
     /**
      * Bể luồng riêng cho việc gửi email: tối đa 4 luồng và hàng chờ 100 việc. Có giới hạn để nếu SMTP chết,

@@ -217,3 +217,30 @@ Khi `blockStatus` khác `NONE`, thay ô nhập bằng dòng **Đã chặn** (kè
 ### Tạo cuộc trò chuyện trong giai đoạn phát triển
 Cuộc trò chuyện thật sự chỉ xuất hiện sau khi hai người được ghép cặp luyện chung (chức năng chưa làm). Trong lúc chờ, máy chủ dev bật API tạm
 `POST /api/conversations {"userId": <mã người kia>}` (cần `CHAT_DEV_CREATE=true` trong `.env` của backend). API này sẽ bị bỏ.
+
+## 10. Luồng (thread) xử lý tin STOMP
+
+Phần này dành cho người làm backend: ai làm việc gì khi một tin đi qua, để biết vì sao một tin chậm không kéo cả hệ thống chậm theo.
+
+| Nhóm | Số luồng | Làm việc gì | Cấu hình |
+|---|---|---|---|
+| Tomcat (`http-nio-...-exec`) | tối đa 200 (mặc định) | Nhận byte từ socket WebSocket, và xử lý mọi API REST | mặc định của Spring Boot |
+| **`ws-msg-`** (bean `applicationTaskExecutor`) | 8 | **Xử lý tin STOMP vào** (kiểm tra token, chạy hàm `@MessageMapping`, ghi database) và **ghi tin ra** socket | `pairup.websocket.executor.size`, `.queue` |
+| `ws-heartbeat-` (bean `wsHeartbeatScheduler`) | 1 | Chỉ bấm giờ: cứ 10 giây đánh thức broker gửi nhịp tim | cố định trong code |
+| `scheduling-` (bean `taskScheduler`) | 2 | Việc định kỳ `@Scheduled`: dọn tài khoản chưa xác nhận, quét kết nối quá hạn | cố định trong code |
+| `mail-` (bean `mailExecutor`) | 2 đến 4 | Gửi email | `AsyncConfig` |
+| HikariCP | 10 kết nối (không phải luồng) | Nhóm kết nối PostgreSQL dùng chung cho REST và `ws-msg-` | `spring.datasource.hikari.maximum-pool-size` |
+| Lettuce (Redis) | 1 kết nối dùng chung | Không bật pool; thư viện tự có luồng riêng | mặc định |
+
+Đường đi của tin gửi `/app/dm/send`: socket → luồng Tomcat nhận → kênh vào → **một luồng `ws-msg-`** chạy `DmWebSocketController` và `MessageService` → sau khi commit, `DmEventPublisher` đưa tin vào kênh ra → **một luồng `ws-msg-`** ghi xuống socket người nhận.
+
+### Cái bẫy đã gặp (đừng để quay lại)
+Spring Boot có một quy tắc ngầm: *nếu ứng dụng chỉ có đúng MỘT bean thuộc loại `AsyncTaskExecutor`, nó dùng bean đó làm executor của cả kênh vào lẫn kênh ra.* `ThreadPoolTaskScheduler` cũng thuộc loại này. Trước đây bộ bấm giờ nhịp tim (một luồng) là bean duy nhất, nên **mọi tin STOMP của mọi người dùng bị xếp hàng trên một luồng**, kể cả việc ghi database; một lần database chậm làm trễ nhịp tim và tin của người khác. Việc `@Scheduled` cũng chạy chung luồng đó vì Spring Boot không tự tạo bộ lập lịch khi đã có sẵn một `TaskScheduler`.
+
+Cách tránh: luôn giữ bean tên **`applicationTaskExecutor`** (Boot chọn theo tên khi có nhiều `AsyncTaskExecutor`) và bean **`taskScheduler`**. Test `WebSocketThreadingTest` canh các điều này (kể cả việc một tin chậm 3 giây không làm chậm tin của người khác).
+
+### Thứ tự xử lý không được đảm bảo
+Vì nhiều luồng xử lý song song, **hai khung gửi liền nhau từ cùng một kết nối có thể xử lý xong theo thứ tự đảo**. Với chat, hai tin gửi cách nhau vài mili giây có thể nhận mã tin theo thứ tự ngược lại. Quy ước của hệ thống: **thứ tự thật là thứ tự mã tin** (database cấp, tăng dần); server, người nhận và app đều sắp theo mã tin, không theo thứ tự nhận hay thứ tự gửi. Đừng viết tính năng mới giả định "gửi trước thì xử lý trước". Đây cũng là cách hoạt động mặc định của Spring STOMP; người gõ tay không bao giờ nhanh đến mức gặp chuyện này.
+
+### Khi nào chỉnh cỡ nhóm luồng
+Giữ mặc định cho tới khi đo được vấn đề. Xử lý một tin cần một kết nối database mà nhóm kết nối chỉ có 10 (dùng chung với REST), nên tăng `ws-msg-` quá 10 chỉ khiến các luồng chờ nhau. Dấu hiệu cần xem xét: hàng chờ của `applicationTaskExecutor` luôn đầy, độ trễ tin tăng, hoặc luồng chờ kết nối Hikari lâu. Khi đó chỉnh `pairup.websocket.executor.*` và `maximum-pool-size` **cùng nhau**.
