@@ -185,6 +185,62 @@ public final class ApiModels {
         public Boolean pushEnabled;
     }
 
+    // ------------------------------------------------------------------ mục tiêu hôm nay
+
+    public static class PracticePeer {
+        public long id;
+        public String displayName;
+        public String avatarUrl;              // null nếu chưa có ảnh
+    }
+
+    /** kind = "AI": có topic, peer = null. kind = "HUMAN": có peer, topic = null (peer cũng null nếu người kia đã xóa tài khoản). */
+    public static class PracticeSession {
+        public long id;
+        public String kind;                   // "AI" hoặc "HUMAN"
+        public String topic;
+        public PracticePeer peer;
+        public int durationSeconds;
+        public String startedAt;
+    }
+
+    public static class Streak {
+        public int current;
+        public int best;
+        public boolean atRisk;                // chuỗi đang có nhưng hôm nay chưa đạt
+    }
+
+    /** state: "NOT_STARTED" (Chưa đạt), "IN_PROGRESS" (Đang đạt), "ACHIEVED" (Đã đạt). */
+    public static class GoalToday {
+        public String date;
+        public String state;
+        public int goalMinutes;
+        public long doneSeconds;
+        public Streak streak;
+        public List<PracticeSession> sessions;
+    }
+
+    /** CHỈ để thử khi chưa có gia sư AI / gọi video (backend phải bật PRACTICE_DEV). */
+    public static class DevPracticeRequest {
+        public String kind;                   // "AI" hoặc "HUMAN"
+        public String topic;                  // bắt buộc khi AI
+        public Long peerId;                   // bắt buộc khi HUMAN
+        public int seconds;
+        public Integer daysAgo;               // tùy chọn: buổi này cách đây mấy ngày (0 đến 60)
+
+        public DevPracticeRequest(String kind, String topic, Long peerId, int seconds, Integer daysAgo) {
+            this.kind = kind;
+            this.topic = topic;
+            this.peerId = peerId;
+            this.seconds = seconds;
+            this.daysAgo = daysAgo;
+        }
+    }
+
+    public static class DevPracticeResponse {
+        public boolean counted;               // false nếu dưới 30 giây
+        public GoalToday today;
+    }
+
     // ------------------------------------------------------------------ tin nhắn
 
     public static class Peer {

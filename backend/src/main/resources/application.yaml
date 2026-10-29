@@ -98,6 +98,13 @@ pairup:
     # ĐƯỜNG TẠM: cho phép mở cuộc trò chuyện với bất kỳ ai biết mã người dùng, để thử nhắn tin khi chưa có ghép cặp.
     # PHẢI để false khi chạy thật (ai cũng nhắn tin rác được). Bỏ hẳn khi làm xong ghép cặp.
     dev-create-enabled: ${CHAT_DEV_CREATE:false}
+  # Mục tiêu hôm nay (xem GoalCalendar, PracticeService)
+  goal:
+    zone: Asia/Ho_Chi_Minh        # ngày luyện và chuỗi tính theo múi giờ này (hết ngày lúc 24:00 theo giờ này)
+    min-session-seconds: 30       # buổi luyện ngắn hơn không được tính (chống gian lận chuỗi bằng cuộc gọi chớp nhoáng)
+    # CÔNG CỤ THỬ: cho phép tự khai báo "vừa luyện xong" để dựng giao diện khi chưa có gia sư AI và gọi video. PHẢI để false khi
+    # chạy thật (ai cũng tự cộng phút, gian lận chuỗi được). Bỏ hẳn khi các chức năng thật đã ghi nhận buổi luyện.
+    dev-practice-enabled: ${PRACTICE_DEV:false}
   # Nơi lưu ảnh người dùng tải lên (ảnh đại diện)
   storage:
     mode: ${STORAGE_MODE:none}        # none = chưa bật (API tải ảnh trả 503); cloudinary = lưu lên Cloudinary

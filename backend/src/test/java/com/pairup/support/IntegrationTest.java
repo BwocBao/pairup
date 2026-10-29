@@ -36,6 +36,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
                 "pairup.mail.mode=test",
                 "pairup.storage.mode=test",
                 "pairup.chat.dev-create-enabled=true",
+                "pairup.goal.dev-practice-enabled=true",
                 "pairup.cleanup.initial-delay=PT24H"
         })
 @Import({ContainersConfig.class, IntegrationTest.MailTestConfig.class})

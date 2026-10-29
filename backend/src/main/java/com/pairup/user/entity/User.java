@@ -82,6 +82,21 @@ public class User {
     @Column(name = "avatar_url")
     private String avatarUrl;
 
+    /**
+     * Chuỗi ngày luyện (bảng users, V7). CHỈ ĐỌC từ entity (updatable = false): chúng được cập nhật bằng câu UPDATE riêng
+     * (UserRepository.advanceStreak) và Hibernate không bao giờ ghi đè giá trị cũ đang giữ trong bộ nhớ khi lưu hồ sơ.
+     * Muốn biết chuỗi còn sống không (đã đứt chưa) thì dùng GoalService.today, đừng đọc thẳng các trường này.
+     */
+    @Column(name = "streak_current", nullable = false, insertable = false, updatable = false)
+    private int streakCurrent;
+
+    @Column(name = "streak_best", nullable = false, insertable = false, updatable = false)
+    private int streakBest;
+
+    /** Ngày (giờ Việt Nam) gần nhất đã đạt mục tiêu; null nếu chưa từng đạt. */
+    @Column(name = "last_goal_date", insertable = false, updatable = false)
+    private java.time.LocalDate lastGoalDate;
+
     /** Instant = một thời điểm tuyệt đối (UTC), cột TIMESTAMPTZ. */
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();

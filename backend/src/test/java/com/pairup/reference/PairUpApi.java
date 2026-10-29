@@ -3,6 +3,9 @@ package com.pairup.reference;
 import com.pairup.reference.ApiModels.AuthResponse;
 import com.pairup.reference.ApiModels.ChangePasswordRequest;
 import com.pairup.reference.ApiModels.Conversation;
+import com.pairup.reference.ApiModels.DevPracticeRequest;
+import com.pairup.reference.ApiModels.DevPracticeResponse;
+import com.pairup.reference.ApiModels.GoalToday;
 import com.pairup.reference.ApiModels.EmailRequest;
 import com.pairup.reference.ApiModels.LoginRequest;
 import com.pairup.reference.ApiModels.MarkReadRequest;
@@ -107,6 +110,20 @@ public interface PairUpApi {
 
     @DELETE("api/users/me/avatar")
     Call<Void> deleteAvatar();
+
+    // ------------------------------------------------------------------ mục tiêu hôm nay
+
+    /** Gọi khi mở màn và mỗi lần quay lại màn (buổi luyện chỉ được tính khi đã kết thúc). Đổi mục tiêu: updateProfile với dailyGoalMinutes. */
+    @GET("api/goals/today")
+    Call<GoalToday> goalToday();
+
+    /** API TẠM (cần PRACTICE_DEV=true ở backend): khai báo vừa luyện xong một buổi để dựng giao diện. */
+    @POST("api/dev/practice")
+    Call<DevPracticeResponse> devPractice(@Body DevPracticeRequest body);
+
+    /** API TẠM: xóa sạch dữ liệu luyện tập và chuỗi của mình. */
+    @DELETE("api/dev/practice")
+    Call<Void> devPracticeReset();
 
     // ------------------------------------------------------------------ tin nhắn (gửi và nhận tin qua WebSocket, xem PairUpStompClient)
 

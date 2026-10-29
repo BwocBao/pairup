@@ -7,7 +7,9 @@ import com.pairup.reference.ApiModels.ApiError;
 import com.pairup.reference.ApiModels.AuthResponse;
 import com.pairup.reference.ApiModels.ChangePasswordRequest;
 import com.pairup.reference.ApiModels.Conversation;
+import com.pairup.reference.ApiModels.DevPracticeRequest;
 import com.pairup.reference.ApiModels.EmailRequest;
+import com.pairup.reference.ApiModels.GoalToday;
 import com.pairup.reference.ApiModels.LoginRequest;
 import com.pairup.reference.ApiModels.MarkReadRequest;
 import com.pairup.reference.ApiModels.MessagePage;
@@ -428,6 +430,55 @@ class ReferenceApiTest extends ChatTestBase {
         assertThat(uploaded.avatarUrl).startsWith("https://");
         assertThat(phone.client.api.deleteAvatar().execute().code()).isEqualTo(204);
         assertThat(phone.client.api.me().execute().body().avatarUrl).isNull();
+    }
+
+    // ------------------------------------------------------------------ mục tiêu hôm nay
+
+    @Test
+    @DisplayName("Mục tiêu hôm nay qua Retrofit: Chưa đạt, Đang đạt (AI có chủ đề, người có tên), Đã đạt kèm chuỗi; đổi mục tiêu không đổi hôm nay; xóa sạch")
+    void goalToday() throws Exception {
+        Phone phone = new Phone();
+        var a = newVerifiedAccount();
+        var linh = newVerifiedAccount();
+        phone.login(a, "Pixel 8");
+
+        GoalToday start = phone.client.api.goalToday().execute().body();
+        assertThat(start.state).isEqualTo("NOT_STARTED");
+        assertThat(start.goalMinutes).isEqualTo(10);
+        assertThat(start.doneSeconds).isZero();
+        assertThat(start.streak.current).isZero();
+        assertThat(start.sessions).isEmpty();
+
+        phone.client.api.devPractice(new DevPracticeRequest("AI", "Gọi món ở nhà hàng", null, 240, null)).execute();
+        var second = phone.client.api.devPractice(new DevPracticeRequest("HUMAN", null, userId(linh.email()), 180, null)).execute().body();
+        assertThat(second.counted).isTrue();
+        GoalToday mid = phone.client.api.goalToday().execute().body();
+        assertThat(mid.state).isEqualTo("IN_PROGRESS");
+        assertThat(mid.doneSeconds).isEqualTo(420);
+        assertThat(mid.sessions).hasSize(2);
+        assertThat(mid.sessions.get(0).kind).isEqualTo("HUMAN");
+        assertThat(mid.sessions.get(0).peer.id).isEqualTo(userId(linh.email()));
+        assertThat(mid.sessions.get(0).topic).isNull();
+        assertThat(mid.sessions.get(1).kind).isEqualTo("AI");
+        assertThat(mid.sessions.get(1).topic).isEqualTo("Gọi món ở nhà hàng");
+        assertThat(mid.sessions.get(1).peer).isNull();
+
+        assertThat(phone.client.api.devPractice(new DevPracticeRequest("AI", "Chu de", null, 29, null)).execute().body().counted).isFalse();
+        phone.client.api.devPractice(new DevPracticeRequest("AI", "Chu de", null, 180, null)).execute();
+        GoalToday done = phone.client.api.goalToday().execute().body();
+        assertThat(done.state).isEqualTo("ACHIEVED");
+        assertThat(done.streak.current).isEqualTo(1);
+        assertThat(done.streak.best).isEqualTo(1);
+
+        UpdateProfileRequest change = new UpdateProfileRequest();
+        change.dailyGoalMinutes = 30;
+        assertThat(phone.client.api.updateProfile(change).execute().body().dailyGoalMinutes).isEqualTo(30);
+        assertThat(phone.client.api.goalToday().execute().body().goalMinutes).as("hôm nay giữ mục tiêu cũ").isEqualTo(10);
+
+        assertThat(phone.client.api.devPracticeReset().execute().code()).isEqualTo(204);
+        assertThat(phone.client.api.goalToday().execute().body().state).isEqualTo("NOT_STARTED");
+        assertThat(PairUpAuth.parseError(phone.client.api.devPractice(new DevPracticeRequest("AI", null, null, 60, null)).execute()).code)
+                .isEqualTo("VALIDATION_ERROR");
     }
 
     // ------------------------------------------------------------------ tin nhắn
