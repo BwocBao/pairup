@@ -84,6 +84,7 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | Server trả | `/user/queue/errors` | `{"code":"BAD_MESSAGE","message":"...","details":null}` | Lỗi khi xử lý một tin của bạn. **Kết nối vẫn giữ** |
 | App gửi | `/app/dm/send` | `{"conversationId":12,"clientMsgId":"<uuid>","content":"Hi"}` | Gửi tin nhắn riêng (mục 9) |
 | Server trả | `/user/queue/dm` | `{"type":"MESSAGE" / "ACK" / "READ", ...}` | Tin nhắn đến, xác nhận tin mình gửi, báo đã đọc (mục 9) |
+| Server trả | `/user/queue/friend` | `{"type":"FRIEND_REQUEST" / "FRIEND_ACCEPTED" / "FRIEND_DECLINED", "conversationId":12, "user":{...}}` | Lời mời kết bạn, hai bạn đã là bạn, bị từ chối (mục 11) |
 
 Các chức năng sau (ghép cặp, cuộc gọi đến) sẽ thêm kênh vào bảng này.
 
@@ -244,3 +245,39 @@ Vì nhiều luồng xử lý song song, **hai khung gửi liền nhau từ cùng
 
 ### Khi nào chỉnh cỡ nhóm luồng
 Giữ mặc định cho tới khi đo được vấn đề. Xử lý một tin cần một kết nối database mà nhóm kết nối chỉ có 10 (dùng chung với REST), nên tăng `ws-msg-` quá 10 chỉ khiến các luồng chờ nhau. Dấu hiệu cần xem xét: hàng chờ của `applicationTaskExecutor` luôn đầy, độ trễ tin tăng, hoặc luồng chờ kết nối Hikari lâu. Khi đó chỉnh `pairup.websocket.executor.*` và `maximum-pool-size` **cùng nhau**.
+
+## 11. Kết bạn
+
+Kết bạn xảy ra **trong một cuộc trò chuyện** đã có giữa hai người (không có tìm kiếm người dùng, không thêm bạn bằng email hay mã). Các thao tác là API REST (nhóm **8. Tin nhắn** trong Swagger); **WebSocket chỉ để báo cho người kia**. Mỗi API REST trả lại tóm tắt cuộc trò chuyện với `friendStatus` mới, nên người bấm cập nhật nút ngay từ kết quả đó.
+
+### Việc cần làm sau khi kết nối
+Đăng ký thêm kênh riêng **`/user/queue/friend`** (cùng lúc với `/user/queue/dm` và `/user/queue/errors`, mục 9) và đăng ký lại sau mỗi lần nối lại.
+
+### Trạng thái (`friendStatus` trong `GET /api/conversations`)
+| Giá trị | Ý nghĩa | Nút ở màn chat |
+|---|---|---|
+| `NONE` | Chưa là bạn | **Kết bạn** (`POST .../friend-request`) |
+| `REQUEST_SENT` | Mình đã mời, người kia chưa trả lời | "Đã gửi lời mời" |
+| `REQUEST_RECEIVED` | Người kia đã mời mình | **Chấp nhận** (`.../accept`), **Từ chối** (`.../decline`) |
+| `FRIENDS` | Đã là bạn | Như Messenger: gọi, mời luyện lại... Có menu **Hủy bạn** (`DELETE .../friend`) |
+
+### Sự kiện nhận ở `/user/queue/friend`
+Nội dung: `{"type": "...", "conversationId": 12, "user": {"id": 7, "displayName": "Linh", "avatarUrl": null}}`. `user` luôn là **người kia** từ góc nhìn của người nhận.
+
+| `type` | Ai nhận | Khi nào | App làm gì |
+|---|---|---|---|
+| `FRIEND_REQUEST` | Người được mời | Người kia vừa gửi lời mời | Hiện popup "**user** muốn kết bạn" với nút Chấp nhận / Từ chối; cập nhật nút trong màn chat nếu đang mở |
+| `FRIEND_ACCEPTED` | **Cả hai** | Hai người vừa thành bạn (một bên chấp nhận, hoặc cả hai cùng bấm Kết bạn) | Popup "Hai bạn đã là bạn". **Đè lên** popup lời mời nếu đang hiện (trường hợp hai người cùng bấm), bỏ nút Chấp nhận / Từ chối. Máy khác của người vừa bấm cũng nhận để cập nhật |
+| `FRIEND_DECLINED` | Người đã mời | Người kia từ chối | Thông báo "**user** đã từ chối kết bạn"; nút trở về "Kết bạn" |
+
+Hủy bạn **không** có sự kiện: người kia thấy trạng thái mới ở lần tải danh sách cuộc trò chuyện kế tiếp (app nên tải lại danh sách khi mở màn Tin nhắn, và khi nối lại WebSocket).
+
+### Quy tắc
+- Bên nhận lời mời **luôn được hỏi lại**, không tự thành bạn. Chỉ có **một** lời mời đang chờ cho mỗi cặp; bấm "Kết bạn" lặp lại không tạo thêm.
+- Người kia **đã mời mình rồi** mà mình bấm "Kết bạn" thì thành bạn **ngay** (hai bên cùng muốn).
+- Bị từ chối thì gửi lại được **ngay**, không giới hạn số lần, không có thời gian chờ.
+- **Đang chặn nhau** (một chiều nào cũng tính): không gửi lời mời được, không chấp nhận được (`403 BLOCKED`); vẫn từ chối được. Chặn **không** đổi trạng thái bạn bè: bỏ chặn thì trở về như trước.
+- **Hủy bạn** chỉ đưa về `NONE`; cuộc trò chuyện và tin nhắn vẫn còn, vẫn nhắn được, chỉ không gọi được.
+- Lỗi thường gặp: `404 NOT_FOUND` (không thuộc cuộc trò chuyện), `403 BLOCKED`, `409 NO_PENDING_REQUEST` (chấp nhận/từ chối khi không có lời mời của người kia đang chờ: tải lại trạng thái). Hai thiết bị cùng bấm "Chấp nhận" thì thiết bị sau vẫn nhận `200 FRIENDS`.
+- Lời mời, "đã là bạn" và "bị từ chối" cũng được ghi vào bảng `notification` (lời mời có trạng thái đã xử lý để ẩn nút); **API danh sách thông báo làm ở chức năng Thông báo sau**, hiện chưa có.
+- Người nhận đang offline không nhận được sự kiện WebSocket: lời mời vẫn hiện ở `friendStatus = REQUEST_RECEIVED` trong danh sách cuộc trò chuyện. Thông báo đẩy FCM sẽ bổ sung sau.

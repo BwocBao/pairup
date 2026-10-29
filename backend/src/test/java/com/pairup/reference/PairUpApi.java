@@ -111,6 +111,22 @@ public interface PairUpApi {
     @DELETE("api/users/me/avatar")
     Call<Void> deleteAvatar();
 
+    // ------------------------------------------------------------------ kết bạn (trong màn chat; sự kiện báo cho người kia qua WebSocket /user/queue/friend)
+
+    /** Nút "Kết bạn". Trả tóm tắt cuộc trò chuyện với friendStatus mới (REQUEST_SENT, hoặc FRIENDS nếu người kia đã mời mình trước). */
+    @POST("api/conversations/{id}/friend-request")
+    Call<Conversation> friendRequest(@Path("id") long conversationId);
+
+    @POST("api/conversations/{id}/friend-request/accept")
+    Call<Conversation> acceptFriend(@Path("id") long conversationId);
+
+    @POST("api/conversations/{id}/friend-request/decline")
+    Call<Conversation> declineFriend(@Path("id") long conversationId);
+
+    /** Hủy bạn: cuộc trò chuyện và tin nhắn vẫn còn. */
+    @DELETE("api/conversations/{id}/friend")
+    Call<Conversation> unfriend(@Path("id") long conversationId);
+
     // ------------------------------------------------------------------ mục tiêu hôm nay
 
     /** Gọi khi mở màn và mỗi lần quay lại màn (buổi luyện chỉ được tính khi đã kết thúc). Đổi mục tiêu: updateProfile với dailyGoalMinutes. */

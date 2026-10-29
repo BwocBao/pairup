@@ -185,6 +185,25 @@ public final class ApiModels {
         public Boolean pushEnabled;
     }
 
+    // ------------------------------------------------------------------ kết bạn
+
+    /** Người kia trong một sự kiện kết bạn. */
+    public static class FriendUser {
+        public long id;
+        public String displayName;
+        public String avatarUrl;              // null nếu chưa có ảnh
+    }
+
+    /**
+     * Sự kiện ở kênh /user/queue/friend. type: FRIEND_REQUEST (người kia muốn kết bạn: popup Chấp nhận / Từ chối), FRIEND_ACCEPTED (hai bạn đã là bạn,
+     * cả hai nhận), FRIEND_DECLINED (người kia từ chối). user luôn là NGƯỜI KIA từ góc nhìn của người nhận.
+     */
+    public static class FriendEvent {
+        public String type;
+        public long conversationId;
+        public FriendUser user;
+    }
+
     // ------------------------------------------------------------------ mục tiêu hôm nay
 
     public static class PracticePeer {
