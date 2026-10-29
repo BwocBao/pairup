@@ -26,7 +26,7 @@ Tài liệu bao **toàn bộ đồ án**, không chỉ phần backend đã làm 
 | 1 | Đăng ký, xác nhận email, đăng nhập, quên mật khẩu, hồ sơ, cài đặt, thiết bị, ảnh đại diện | ✅ | Toàn bộ, với server thật |
 | 1b | Mục tiêu hôm nay (ba trạng thái, chuỗi ngày, chi tiết buổi luyện, đổi mục tiêu) | ✅ | Giao diện + nối API (mục 5.4). **Chưa có dữ liệu thật** cho tới khi có gia sư AI / gọi video; dùng API thử |
 | 5a | Tin nhắn riêng (danh sách, lịch sử, gửi/nhận thời gian thực, đã đọc, chặn) | ✅ | Toàn bộ. Tạo cuộc trò chuyện bằng API tạm (mục 6.3) |
-| 5b | Kết bạn (gửi lời mời, chấp nhận, từ chối, xóa bạn) | 🚧 | Làm giao diện bằng dữ liệu giả |
+| 5b | Kết bạn trong màn chat (gửi lời mời, chấp nhận, từ chối, hủy bạn) | ✅ | Toàn bộ, xem mục 6.7. Không có tìm kiếm người dùng |
 | 2 | Ghép cặp luyện nói, phòng nói chuyện (gọi thoại/video) | 🚧 | Giao diện + thử riêng SDK gọi |
 | 3 | Chat trong phòng, tự nhận diện và dịch ngôn ngữ | 🚧 | Dịch trên máy (ML Kit) làm được độc lập, không cần backend |
 | 4 | Gia sư AI (nói với AI, sửa lỗi, gợi ý, lịch sử) | 🚧 | Nhận diện giọng nói + đọc to (TTS) làm độc lập; phần gọi AI chờ backend |
@@ -502,7 +502,7 @@ Server tự đóng kết nối trong các trường hợp sau; `PairUpStompClien
 Nhịp tim 10 giây do thư viện mẫu gửi và canh; mạng chập chờn thì tự phát hiện và nối lại, không cần làm gì thêm.
 
 ### 6.3 Có cuộc trò chuyện để thử
-Cuộc trò chuyện thật chỉ xuất hiện khi hai người **ghép cặp luyện chung** (Module 2, chưa làm) hoặc là bạn bè (5b, chưa làm). Trong lúc chờ, server dev có API tạm:
+Cuộc trò chuyện thật chỉ xuất hiện khi hai người **ghép cặp luyện chung** (Module 2, chưa làm). Kết bạn không tạo cuộc trò chuyện, chỉ làm việc trên cuộc trò chuyện đã có. Trong lúc chờ, server dev có API tạm:
 
 ```
 POST /api/conversations   {"userId": <id người kia>}   → 201 (hoặc 200 nếu đã có)
@@ -531,6 +531,39 @@ Cuộn lên xem tin cũ: `...?before=<id tin cũ nhất đang có>&limit=30`.
 ### 6.6 Chặn
 `blockStatus`: `NONE`, `BLOCKED_BY_ME` (hiện nút Bỏ chặn), `BLOCKED_ME` (chỉ hiện dòng đã chặn). Nhắn khi có chặn → `BLOCKED`. Chặn **cả hai chiều**: người bị chặn cũng không nhắn được cho bạn.
 
+### 6.7 Kết bạn ✅
+
+Kết bạn làm **trong màn chat** với người đã có cuộc trò chuyện chung. **Không có tìm kiếm người dùng, không thêm bạn bằng email hay mã.** (Sau này người đã ghép ngẫu nhiên và luyện cùng nhau sẽ có cuộc trò chuyện và nút "Lưu bạn luyện" ở màn kết thúc buổi, dùng lại đúng các API này.) Chi tiết sự kiện và quy tắc ở `docs/websocket.md` mục 11.
+
+| Việc | API | Ghi chú |
+|---|---|---|
+| Bấm "Kết bạn" | `POST /api/conversations/{id}/friend-request` | Trả tóm tắt cuộc trò chuyện với `friendStatus` mới |
+| Bấm "Chấp nhận" | `POST /api/conversations/{id}/friend-request/accept` | Từ popup, màn Thông báo hoặc màn chat |
+| Bấm "Từ chối" | `POST /api/conversations/{id}/friend-request/decline` | |
+| Xác nhận "Hủy bạn" | `DELETE /api/conversations/{id}/friend` | Cuộc trò chuyện và tin nhắn vẫn còn |
+| Nhận lời mời, "đã là bạn", "bị từ chối" tức thời | WebSocket `SUBSCRIBE /user/queue/friend` | Đăng ký cùng lúc với `/user/queue/dm` |
+
+Nút ở màn chat theo `friendStatus` (lấy từ `GET /api/conversations` hoặc kết quả các API trên):
+
+| `friendStatus` | Hiển thị |
+|---|---|
+| `NONE` | Nút **Kết bạn**; nút gọi bị làm mờ |
+| `REQUEST_SENT` | "Đã gửi lời mời" (không bấm được) |
+| `REQUEST_RECEIVED` | Hai nút **Chấp nhận / Từ chối** |
+| `FRIENDS` | Như Messenger: bật nút gọi, có menu "Hủy bạn" |
+
+Sự kiện `/user/queue/friend` (đọc `type`; `user` là **người kia**):
+- `FRIEND_REQUEST`: popup "**user** muốn kết bạn" (Chấp nhận / Từ chối).
+- `FRIEND_ACCEPTED`: popup "Hai bạn đã là bạn". Nếu popup lời mời đang hiện thì **đè lên** nó và bỏ nút. Cả hai bên đều nhận (kể cả hai người cùng bấm "Kết bạn").
+- `FRIEND_DECLINED`: thông báo "**user** đã từ chối kết bạn"; nút trở về "Kết bạn".
+
+Cần nhớ:
+- **Bên nhận luôn được hỏi lại.** Người kia **đã mời mình** mà mình bấm "Kết bạn" thì thành bạn ngay (`FRIENDS`).
+- Bấm "Kết bạn" lặp lại vô hại. Bị từ chối thì gửi lại được **ngay**, không giới hạn số lần.
+- **Hủy bạn không có sự kiện:** người kia thấy trạng thái mới khi tải lại danh sách cuộc trò chuyện (nên tải lại khi mở màn Tin nhắn và khi nối lại WebSocket).
+- Lỗi: `403 BLOCKED` (đang chặn nhau: không gửi, không chấp nhận được), `409 NO_PENDING_REQUEST` (không còn lời mời để chấp nhận/từ chối: tải lại trạng thái), `404 NOT_FOUND`.
+- Người nhận đang offline không nhận được popup; lời mời vẫn hiện là `REQUEST_RECEIVED` trong danh sách. Thông báo đẩy (FCM) làm sau. Mục "lời mời kết bạn" trong màn Thông báo cần API danh sách thông báo, **chưa làm**: giai đoạn này dùng `friendStatus` và popup.
+
 ---
 
 ## 7. Các module chưa có backend 🚧
@@ -538,13 +571,9 @@ Cuộn lên xem tin cũ: `...?before=<id tin cũ nhất đang có>&limit=30`.
 > Mọi API bên dưới là **dự kiến theo đặc tả**. Hình dạng chi tiết (tên trường) sẽ chốt khi backend làm; khi đó mục này đổi sang ✅ và có trong Swagger.
 > Làm giao diện trước theo mục 9 (dữ liệu giả), đừng chờ.
 
-### 7.1 Kết bạn (Module 5b) 🚧
-| Màn hình | API / kênh dự kiến |
-|---|---|
-| Nút "Kết bạn" trong khung chat, lời mời đến | `POST` gửi lời mời, `POST` chấp nhận, `POST` từ chối, `DELETE` hủy kết bạn |
-| Cập nhật tức thời | WebSocket `/user/queue/friend` |
-| Trạng thái trong danh sách chat | Đã có sẵn trường `friendStatus` (`NONE`, `REQUEST_SENT`, `REQUEST_RECEIVED`, `FRIENDS`) ✅ nhưng hiện luôn là `NONE` đến khi làm kết bạn |
-Gợi ý: nút gọi phụ thuộc `friendStatus == FRIENDS`, nên có thể làm giao diện và để cờ giả `FRIENDS`.
+### 7.1 Kết bạn (Module 5b) ✅
+
+Đã làm: xem mục 6.7. Phần còn lại là nút "Lưu bạn luyện" sau buổi ghép ngẫu nhiên (cần ghép cặp, Module 2), sẽ dùng lại đúng các API đó.
 
 ### 7.2 Ghép cặp và phòng nói chuyện (Module 2) 🚧
 Màn hình: Trang chủ, Mục tiêu hôm nay, Luyện với người, Bộ lọc, Vào phòng nói chuyện, Mời luyện lại, K nhận cuộc gọi.
