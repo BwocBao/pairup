@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút "Chấp nhận" - Figma 2148:2260 (#C55EDA, r=30) -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/notif_action_accept" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+</ripple>

@@ -273,4 +273,32 @@
     <color name="call_report_row">#FF47458A</color>
     <color name="call_report_row_stroke">#FF9C9797</color>
     <color name="call_report_submit">#FFEF3852</color>
+
+    <!--
+        Tab Thông báo (Figma 321:1681)
+        Chip đã chọn #7C3AED, chip thường #333063, viền #FFFFFF @ 10%.
+        Thẻ chưa đọc #3C4AA6 (Figma #5B7CFA @ 50% trên nền #1E1853), thẻ đã đọc trong suốt.
+        Tên người gửi #F5AE7B; giờ: hôm nay #FF4D4F, hôm qua #E0C7EB, cũ hơn #C8C8C8.
+        Badge tin nhắn #7C3AED, badge cuộc gọi nhỡ #E0C7EB + icon #FF0025.
+        Nút "Mời luyện lại" #FF8A3D @ 90%, "Chấp nhận" #C55EDA, "Từ chối" #9C9797.
+    -->
+    <color name="notif_chip_selected">#FF7C3AED</color>
+    <color name="notif_chip_unselected">#FF333063</color>
+    <color name="notif_chip_stroke">#1AFFFFFF</color>
+    <color name="notif_unread_fill">#FF3C4AA6</color>
+    <color name="notif_actor">#FFF5AE7B</color>
+    <color name="notif_time_today">#FFFF4D4F</color>
+    <color name="notif_time_yesterday">#FFE0C7EB</color>
+    <color name="notif_time_older">#FFC8C8C8</color>
+    <color name="notif_badge_message">#FF7C3AED</color>
+    <color name="notif_badge_call">#FFE0C7EB</color>
+    <color name="notif_badge_call_icon">#FFFF0025</color>
+    <color name="notif_action_invite">#E5FF8A3D</color>
+    <color name="notif_action_invite_text">#FF2A1200</color>
+    <color name="notif_action_invite_icon">#FFFF0025</color>
+    <color name="notif_action_accept">#FFC55EDA</color>
+    <color name="notif_action_decline">#FF9C9797</color>
+    <color name="notif_action_text">#FFFFFFFF</color>
+    <color name="notif_dots_pill">#80787296</color>
+    <color name="notif_empty_text">#B3E0C7EB</color>
 </resources>

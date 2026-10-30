@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một thông báo - Figma 329:1226 (chưa đọc), 329:1259 (đã đọc), 329:1257 / 2148:2270 (có nút).
+    Avatar 60px -> 51dp, badge 18px -> 15dp, chữ 16px -> 14sp, nút 39px -> 33dp.
+    Nền thẻ được đổi trong NotificationAdapter theo trạng thái chưa đọc / đã đọc.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="9dp"
+    android:background="@drawable/bg_notification_card_read"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="74dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="9dp"
+    android:paddingVertical="10dp">
+
+    <FrameLayout
+        android:layout_width="51dp"
+        android:layout_height="51dp">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/iv_chat_avatar"
+            android:layout_width="51dp"
+            android:layout_height="51dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/PairUpAvatarCircle" />
+
+        <TextView
+            android:id="@+id/tv_chat_avatar_letter"
+            android:layout_width="51dp"
+            android:layout_height="51dp"
+            android:background="@drawable/bg_chat_avatar_letter"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:textColor="@color/white"
+            android:textSize="27sp"
+            android:visibility="gone"
+            tools:text="K" />
+
+        <!-- Badge loại thông báo: tin nhắn (#7C3AED) hoặc cuộc gọi nhỡ (#E0C7EB) -->
+        <FrameLayout
+            android:id="@+id/layout_notification_badge"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="1dp"
+            android:layout_marginBottom="1dp"
+            android:background="@drawable/bg_notification_badge_message"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ImageView
+                android:id="@+id/iv_notification_badge"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_notification_badge_message" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="9dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- Tên người gửi được tô #F5AE7B bằng SpannableString trong adapter -->
+        <TextView
+            android:id="@+id/tv_notification_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="3"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            tools:text="Hana đã gửi tin nhắn cho bạn" />
+
+        <TextView
+            android:id="@+id/tv_notification_time"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/notif_time_today"
+            android:textSize="14sp"
+            tools:text="2 phút trước" />
+
+        <LinearLayout
+            android:id="@+id/layout_notification_actions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible" />
+    </LinearLayout>
+</LinearLayout>

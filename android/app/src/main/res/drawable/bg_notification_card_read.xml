@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ thông báo đã đọc - nền trong suốt, vẫn giữ góc bo và gợn chạm -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#1AFFFFFF">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="17dp" />
+        </shape>
+    </item>
+</ripple>

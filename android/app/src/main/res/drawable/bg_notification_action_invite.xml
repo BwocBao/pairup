@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút "Mời luyện lại" - Figma 329:1232 (#FF8A3D @ 90%, r=30) -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/notif_action_invite" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+</ripple>

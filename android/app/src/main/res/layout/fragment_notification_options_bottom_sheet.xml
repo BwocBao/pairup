@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Sheet tùy chọn thông báo - Figma 346:1519 (Frame 233).
+    Hai hàng: Đánh dấu tất cả đã đọc / Bật thông báo khi không mở app.
+    Dùng lại nền, tay nắm và nền hàng của sheet tùy chọn đoạn chat.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_chat_sheet"
+    android:orientation="vertical"
+    android:paddingStart="13dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="13dp"
+    android:paddingBottom="30dp">
+
+    <View
+        android:layout_width="86dp"
+        android:layout_height="7dp"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_chat_sheet_handle" />
+
+    <LinearLayout
+        android:id="@+id/row_mark_all_read"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:layout_marginTop="29dp"
+        android:background="@drawable/bg_chat_sheet_row"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="21dp"
+        android:paddingEnd="21dp">
+
+        <ImageView
+            android:layout_width="21dp"
+            android:layout_height="17dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_notification_mark_all_read" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="9dp"
+            android:fontFamily="@font/inter_bold"
+            android:includeFontPadding="false"
+            android:text="@string/notification_options_mark_all_read"
+            android:textColor="@color/white"
+            android:textSize="17sp" />
+    </LinearLayout>
+
+    <!--
+        TODO: "Bật thông báo khi không mở app" chưa chốt nghĩa và cách xử lý.
+        Giữ nguyên hàng nhưng chưa gắn hành động cho tới khi nhóm thống nhất.
+    -->
+    <LinearLayout
+        android:id="@+id/row_push_notifications"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:layout_marginTop="9dp"
+        android:background="@drawable/bg_chat_sheet_row"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="21dp"
+        android:paddingEnd="21dp">
+
+        <ImageView
+            android:layout_width="15dp"
+            android:layout_height="13dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_notification_push" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="9dp"
+            android:fontFamily="@font/inter_bold"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/notification_options_push"
+            android:textColor="@color/white"
+            android:textSize="17sp" />
+    </LinearLayout>
+</LinearLayout>

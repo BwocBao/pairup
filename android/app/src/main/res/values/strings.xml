@@ -479,4 +479,33 @@
     <string name="call_report_submit">GỬI BÁO CÁO</string>
     <string name="call_report_reason_required">Chọn một lý do trước khi gửi</string>
     <string name="call_report_sent">Đã gửi báo cáo về %1$s</string>
+
+    <!-- Tab Thông báo (Figma 321:1681) -->
+    <string name="notifications_title">Thông báo</string>
+    <string name="notifications_filter_all">Tất cả</string>
+    <string name="notifications_filter_unread">Chưa đọc</string>
+    <string name="notifications_options">Tùy chọn thông báo</string>
+    <string name="notifications_empty">Không có thông báo</string>
+    <string name="notifications_empty_unread">Không có thông báo chưa đọc</string>
+    <string name="notification_section_today">Hôm nay</string>
+    <string name="notification_section_yesterday">Hôm qua</string>
+    <string name="notification_section_older">Cũ hơn</string>
+    <string name="notification_badge_message">Tin nhắn mới</string>
+    <string name="notification_badge_missed_call">Cuộc gọi nhỡ</string>
+    <string name="notification_action_invite_again">Mời luyện lại</string>
+    <string name="notification_action_accept">Chấp nhận</string>
+    <string name="notification_action_decline">Từ chối</string>
+
+    <!-- Sheet tùy chọn thông báo (Figma 346:1519 - Frame 233) -->
+    <string name="notification_options_mark_all_read">Đánh dấu tất cả đã đọc</string>
+    <string name="notification_options_push">Bật thông báo khi không mở app</string>
+
+    <!-- Dữ liệu mẫu của tab Thông báo (sẽ thay bằng API khi có backend) -->
+    <string name="notification_sample_message_received">đã gửi tin nhắn cho bạn</string>
+    <string name="notification_sample_invite_expired">đã mời bạn luyện nói\nLời mời đã hết hạn</string>
+    <string name="notification_sample_friend_request">muốn kết bạn luyện</string>
+    <string name="notification_sample_time_2m">2 phút trước</string>
+    <string name="notification_sample_time_5m">5 phút trước</string>
+    <string name="notification_sample_time_yesterday">Hôm qua lúc 21:00</string>
+    <string name="notification_sample_time_3d">3 ngày trước</string>
 </resources>

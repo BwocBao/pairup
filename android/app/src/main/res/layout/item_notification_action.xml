@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một nút hành động trong thẻ thông báo - Figma 329:1232, 2148:2260, 2148:2257.
+    Cao 39px -> 33dp, bo 30px -> 26dp, chữ 16px -> 14sp.
+    Nền và màu chữ được chọn trong NotificationAdapter theo NotificationAction.Style.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="33dp"
+    android:layout_marginEnd="5dp"
+    android:background="@drawable/bg_notification_action_accept"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingHorizontal="10dp">
+
+    <ImageView
+        android:id="@+id/iv_notification_action"
+        android:layout_width="13dp"
+        android:layout_height="13dp"
+        android:layout_marginEnd="7dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_notification_invite"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <TextView
+        android:id="@+id/tv_notification_action"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter_medium"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/notif_action_text"
+        android:textSize="14sp"
+        tools:text="Chấp nhận" />
+</LinearLayout>

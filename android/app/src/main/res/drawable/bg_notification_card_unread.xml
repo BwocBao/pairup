@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ thông báo chưa đọc - Figma 321:1681 (#3C4AA6, r=20) -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/notif_unread_fill" />
+            <corners android:radius="17dp" />
+        </shape>
+    </item>
+</ripple>

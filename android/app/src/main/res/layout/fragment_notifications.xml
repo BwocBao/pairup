@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tab Thông báo - Figma 321:1681.
+    Quy đổi khung 420x912 -> 360dp (hệ số 0.857):
+    tiêu đề 32px -> 27sp, chip 41px -> 35dp, thẻ 360px -> 308dp (lề 26dp).
+
+    Lề được chuẩn hoá lại: thẻ thông báo cùng một lề 26dp (Figma có thẻ x30, x32, x37),
+    tiêu đề nhóm thụt vào 9dp bằng đúng phần đệm trong của thẻ nên chữ thẳng hàng với nội dung thẻ.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".notifications.NotificationsFragment">
+
+    <TextView
+        android:id="@+id/tv_notifications_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="39dp"
+        android:layout_marginTop="21dp"
+        android:fontFamily="@font/inter_bold"
+        android:letterSpacing="-0.02"
+        android:text="@string/notifications_title"
+        android:textColor="@color/white"
+        android:textSize="27sp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Nút ba chấm mở sheet tùy chọn - Figma 329:1394 -->
+    <ImageView
+        android:id="@+id/btn_notification_options"
+        android:layout_width="52dp"
+        android:layout_height="29dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/bg_notification_dots_pill"
+        android:clickable="true"
+        android:contentDescription="@string/notifications_options"
+        android:focusable="true"
+        android:scaleType="center"
+        android:src="@drawable/ic_chat_more_dots"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/tv_notifications_title" />
+
+    <!-- Bộ lọc: Tất cả / Chưa đọc - Figma 329:1186, 329:1187 -->
+    <LinearLayout
+        android:id="@+id/layout_notification_filters"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="39dp"
+        android:layout_marginTop="9dp"
+        android:orientation="horizontal"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_notifications_title">
+
+        <TextView
+            android:id="@+id/tv_filter_all"
+            android:layout_width="wrap_content"
+            android:layout_height="35dp"
+            android:background="@drawable/bg_notification_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/inter_medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:paddingHorizontal="10dp"
+            android:text="@string/notifications_filter_all"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tv_filter_unread"
+            android:layout_width="wrap_content"
+            android:layout_height="35dp"
+            android:layout_marginStart="9dp"
+            android:background="@drawable/bg_notification_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/inter_medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:paddingHorizontal="10dp"
+            android:text="@string/notifications_filter_unread"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!--
+        Danh sách thông báo: section header + thẻ thông báo do NotificationAdapter dựng.
+        paddingBottom 96dp để không bị thanh điều hướng nổi che.
+    -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_notifications"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingStart="26dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="26dp"
+        android:paddingBottom="96dp"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layout_notification_filters"
+        tools:itemCount="4"
+        tools:listitem="@layout/item_notification" />
+
+    <!-- Trạng thái rỗng (chỉ xảy ra khi lọc "Chưa đọc" mà không còn thông báo nào) -->
+    <TextView
+        android:id="@+id/tv_notifications_empty"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="center"
+        android:paddingHorizontal="32dp"
+        android:text="@string/notifications_empty"
+        android:textColor="@color/notif_empty_text"
+        android:textSize="14sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/rv_notifications"
+        app:layout_constraintEnd_toEndOf="@id/rv_notifications"
+        app:layout_constraintStart_toStartOf="@id/rv_notifications"
+        app:layout_constraintTop_toTopOf="@id/rv_notifications"
+        app:layout_constraintVertical_bias="0.4"
+        tools:visibility="visible" />
+</androidx.constraintlayout.widget.ConstraintLayout>

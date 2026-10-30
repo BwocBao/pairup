@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tiêu đề nhóm thông báo ("Hôm nay" / "Hôm qua" / "Cũ hơn") - Figma 329:1189, 329:1258, 2161:2152.
+    Chữ 20px -> 17sp; thụt 9dp để thẳng hàng với nội dung bên trong thẻ (lề thẻ 26dp + đệm 9dp).
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/tv_notification_section"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFamily="@font/inter_bold"
+    android:includeFontPadding="false"
+    android:paddingStart="9dp"
+    android:paddingEnd="9dp"
+    android:paddingBottom="6dp"
+    android:textColor="@color/white"
+    android:textSize="17sp"
+    tools:text="Hôm nay" />
