@@ -27,7 +27,7 @@ Tài liệu bao **toàn bộ đồ án**, không chỉ phần backend đã làm 
 | 1b | Mục tiêu hôm nay (ba trạng thái, chuỗi ngày, chi tiết buổi luyện, đổi mục tiêu) | ✅ | Giao diện + nối API (mục 5.4). **Chưa có dữ liệu thật** cho tới khi có gia sư AI / gọi video; dùng API thử |
 | 5a | Tin nhắn riêng (danh sách, lịch sử, gửi/nhận thời gian thực, đã đọc, chặn) | ✅ | Toàn bộ. Tạo cuộc trò chuyện bằng API tạm (mục 6.3) |
 | 5b | Kết bạn trong màn chat (gửi lời mời, chấp nhận, từ chối, hủy bạn) | ✅ | Toàn bộ, xem mục 6.7. Không có tìm kiếm người dùng |
-| 2 | Ghép cặp luyện nói, phòng nói chuyện (gọi thoại/video) | 🚧 | Giao diện + thử riêng SDK gọi |
+| 2 | Ghép cặp luyện nói với người lạ (tìm, bộ lọc, Next, kết thúc), phòng nói chuyện | ✅ (Bước A) | Toàn bộ phần ghép và vào phòng, xem mục 6.10. Chưa có: báo mic/camera của đối phương, đánh giá 👍/👎, báo cáo |
 | 3 | Chat trong phòng, tự nhận diện và dịch ngôn ngữ | 🚧 | Dịch trên máy (ML Kit) làm được độc lập, không cần backend |
 | 4 | Gia sư AI (nói với AI, sửa lỗi, gợi ý, lịch sử) | 🚧 | Nhận diện giọng nói + đọc to (TTS) làm độc lập; phần gọi AI chờ backend |
 | 5c | Gọi video cho bạn bè từ khung chat, cuộc gọi đến (FCM), cuộc gọi lỡ | ✅ | Toàn bộ, xem mục 6.8 (cần App ID Agora từ bạn backend) |
@@ -497,7 +497,7 @@ Khi nào nối/ngắt:
 | Sự kiện | Việc |
 |---|---|
 | Đăng nhập thành công, hoặc mở app khi đã có token | `ws.start()` |
-| App ra nền (dùng `ProcessLifecycleOwner`, `ON_STOP`) | `ws.stop()`. Hệ điều hành sẽ làm chết socket nền; tin lúc đó đến bằng thông báo đẩy (FCM, 🚧) và lấy bù khi mở lại |
+| App ra nền (dùng `ProcessLifecycleOwner`, `ON_STOP`) | `ws.stop()`. Hệ điều hành sẽ làm chết socket nền; tin lúc đó đến bằng thông báo đẩy FCM `MESSAGE` (mục 10.2) và lấy bù khi mở lại |
 | App trở lại (`ON_START`) | `ws.start()`; `onConnected` sẽ lấy bù |
 | Đăng xuất / `onSessionExpired` | `ws.stop()` |
 
@@ -515,7 +515,7 @@ Server tự đóng kết nối trong các trường hợp sau; `PairUpStompClien
 Nhịp tim 10 giây do thư viện mẫu gửi và canh; mạng chập chờn thì tự phát hiện và nối lại, không cần làm gì thêm.
 
 ### 6.3 Có cuộc trò chuyện để thử
-Cuộc trò chuyện thật chỉ xuất hiện khi hai người **ghép cặp luyện chung** (Module 2, chưa làm). Kết bạn không tạo cuộc trò chuyện, chỉ làm việc trên cuộc trò chuyện đã có. Trong lúc chờ, server dev có API tạm:
+Cuộc trò chuyện với người lạ sinh ra **ngay khi hai người được ghép cặp** (Module 2, mục 6.10; mã nằm trong `session.conversationId`). Kết bạn không tạo cuộc trò chuyện, chỉ làm việc trên cuộc trò chuyện đã có. Trong lúc chờ, server dev có API tạm:
 
 ```
 POST /api/conversations   {"userId": <id người kia>}   → 201 (hoặc 200 nếu đã có)
@@ -530,6 +530,7 @@ Cách thử nhanh: đăng ký 2 tài khoản (hai máy ảo, hoặc máy ảo + 
 4. Nhận `MESSAGE` → thêm vào Room. Cuộc trò chuyện chưa có trong danh sách → `GET /api/conversations`.
 5. Nhận lỗi ở `/user/queue/errors` có `details.clientMsgId` → đánh dấu tin đó `FAILED`, hiện nút "Gửi lại" (gửi lại với **đúng `clientMsgId` cũ**).
 6. Nhận `READ` → mọi tin của mình có `id ≤ upToMessageId` hiện "đã xem".
+7. Đang gõ: gửi `ws.send("/app/dm/typing", "{\"conversationId\":12}")` **mỗi khoảng 3 giây nếu còn gõ** (không gửi mỗi phím). Nhận `TYPING` (`conversationId`, `typingUserId`) → hiện "đang nhập..." và tự tắt sau khoảng 5 giây, hoặc ngay khi nhận `MESSAGE` của người đó. Không lưu, không có lỗi khi bị chặn hay gửi quá nhanh (server bỏ qua).
 
 **Luôn sắp tin theo `id`, loại trùng theo `id` và `clientMsgId`.** Tin có thể đến sai thứ tự hoặc đến hai lần (ACK + lấy bù).
 
@@ -657,6 +658,36 @@ Màn Thông báo lấy dữ liệu từ server thay cho `NotificationSampleData`
 - Chạm một thông báo là gọi `read` rồi cập nhật cục bộ (đừng đợi tải lại). Chấp nhận hay từ chối lời mời **không** tự đánh dấu đã đọc: gọi thêm `read` nếu muốn.
 - Tải lại danh sách khi mở màn và khi nhận sự kiện WebSocket `FRIEND_REQUEST`, `FRIEND_ACCEPTED`, `FRIEND_DECLINED` (mục 6.7) hoặc `ENDED`, `EXPIRED`, `CANCELLED` (mục 6.8): đó là lúc thông báo mới được ghi.
 - Công tắc "Bật thông báo khi không mở app" trong sheet tùy chọn tương ứng với `pushEnabled` trong cài đặt (mục 5.3).
+- Tin nhắn mới **không** nằm trong danh sách này (chỉ có thông báo đẩy FCM, xem mục 10.2). Thông báo cũ hơn 90 ngày bị server xóa.
+
+### 6.10 Luyện với người (ghép cặp) ✅ (Module 2, Bước A)
+
+Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (mục 6.2): server coi "đang kết nối WebSocket" là "đang online". Chi tiết sự kiện ở `docs/websocket.md` mục 13.
+
+| Màn hình | API |
+|---|---|
+| Mở màn Luyện với người: hỏi xem mình đang chờ / đang trong buổi / rảnh (cả khi mở lại app) | `GET /api/match/current` |
+| Chip chủ đề | `GET /api/topics` (10 chủ đề cố định: `code` + `name`) |
+| Bộ lọc | `GET /api/match/preferences`, `PUT /api/match/preferences` (`matchSame`, `matchLower`, `matchHigher`, `topics` tối đa 5; ít nhất một cờ trình độ phải bật) |
+| Bấm **Bắt đầu** | `POST /api/match/join` → `WAITING` hoặc `MATCHED` |
+| Bấm **Hủy** khi đang tìm | `POST /api/match/leave` → `IDLE` (nếu trả `MATCHED` thì vừa được ghép đúng lúc: vào phòng) |
+| Bấm **Next** | `POST /api/match/sessions/{sessionId}/next` → `WAITING` hoặc `MATCHED` |
+| Bấm **Kết thúc** | `POST /api/match/sessions/{sessionId}/end` → `{sessionId, reason, durationSeconds, conversationId}` |
+
+**Chat trong lúc gọi chính là chat riêng (mục 6.4), không có chat riêng của phòng:** dùng `session.conversationId` để gửi `SEND /app/dm/send`, nhận ở `/user/queue/dm`, lấy lịch sử bằng `GET /api/conversations/{id}/messages` (như mọi cuộc trò chuyện khác), và báo "đang nhập" bằng `SEND /app/dm/typing` (mục 6.4). Hai người **chưa là bạn vẫn nhắn được, kể cả sau khi buổi kết thúc**.
+
+**Danh sách tin nhắn (mục 6.1) ẩn cuộc trò chuyện do ghép cặp tạo** nếu chưa có tin nào, chưa kết bạn và không còn trong một buổi: bấm Next liên tục không làm danh sách đầy cuộc trò chuyện rỗng. Có tin đầu tiên (hoặc kết bạn) thì nó hiện ra. Khi đang trong buổi, mở thẳng khung chat bằng `session.conversationId`, đừng tìm trong danh sách.
+
+**Luồng:** bấm Bắt đầu → nếu `status` là `MATCHED` thì vào phòng ngay bằng `session.agora` (giống mục 6.8: `appId`, `channel`, `uid`, `token`, `RtcEngine.joinChannel`). Nếu `WAITING` thì hiện "Đang tìm bạn luyện..." (đếm từ `waitingSince`) và chờ sự kiện `MATCH_FOUND` ở `/user/queue/match`, rồi vào phòng bằng `session.agora` trong sự kiện. Khi buổi kết thúc (mình bấm hoặc nhận `SESSION_ENDED` ở `/user/queue/session`): rời phòng, hiện màn kết thúc với `durationSeconds` và nút **Lưu bạn luyện** (`POST /api/conversations/{conversationId}/friend-request`, mục 6.7), **Nhắn tin**, **Chặn** (mục 6.6) bằng `conversationId`.
+
+**Quy tắc cần biết:**
+- **Ghép theo trình độ hai chiều:** mỗi bên phải nằm trong phạm vi chấp nhận của bên kia. Bậc là A (A1, A2), B (B1, B2), C (C1, C2). Mặc định chỉ ghép cùng bậc. Chủ đề trùng được ưu tiên; chờ khoảng 12 giây mà chưa có ai trùng thì server nới sang chủ đề bất kỳ (`session.topic` là `null` khi không có chủ đề chung).
+- **Không ghép với người đã chặn nhau, và không ghép lại người đã từng luyện chung.**
+- **"Bận":** đang chờ ghép hoặc đang trong buổi thì bạn bè gọi mình bị ghi `BUSY`, và mình bấm gọi bạn bè bị `409 ALREADY_IN_CALL`. Ngược lại, đang trong cuộc gọi bạn bè mà bấm tìm bạn luyện thì `409 ALREADY_IN_CALL`. Bấm tìm lặp lại vô hại.
+- **Mất kết nối:** đang chờ mà mất WebSocket quá khoảng 10 giây thì bị rút khỏi hàng đợi (nối lại phải bấm tìm lại; hỏi `GET /api/match/current` để biết). Đang trong buổi: người kia mất kết nối thì mình nhận `PEER_DISCONNECTED`; quá khoảng 30 giây buổi kết thúc (`SESSION_ENDED`, `reason` = `DISCONNECT`). Khi SDK Agora báo người kia rời phòng quá 15 đến 20 giây, gọi `end`.
+- **Token** sống 1 giờ: gọi lại `GET /api/match/current` để lấy token mới rồi `renewToken`.
+- **Phút luyện** của buổi từ 30 giây trở lên tự cộng vào Mục tiêu hôm nay của **cả hai** khi kết thúc. Cuộc trò chuyện của hai người **có ngay từ lúc ghép**, không đợi buổi kết thúc.
+- **Chưa có (Bước B):** báo mic/camera đang bật của đối phương, đánh giá 👍/👎 sau buổi, báo cáo người dùng.
 
 ## 7. Các module chưa có backend 🚧
 
@@ -665,22 +696,11 @@ Màn Thông báo lấy dữ liệu từ server thay cho `NotificationSampleData`
 
 ### 7.1 Kết bạn (Module 5b) ✅
 
-Đã làm: xem mục 6.7. Phần còn lại là nút "Lưu bạn luyện" sau buổi ghép ngẫu nhiên (cần ghép cặp, Module 2), sẽ dùng lại đúng các API đó.
+Đã làm: xem mục 6.7. Nút "Lưu bạn luyện" sau buổi ghép ngẫu nhiên dùng lại đúng các API đó, với `conversationId` nhận khi buổi kết thúc (mục 6.10).
 
-### 7.2 Ghép cặp và phòng nói chuyện (Module 2) 🚧
-Màn hình: Trang chủ, Mục tiêu hôm nay, Luyện với người, Bộ lọc, Vào phòng nói chuyện, Mời luyện lại, K nhận cuộc gọi.
+### 7.2 Ghép cặp và phòng nói chuyện (Module 2) ✅ (Bước A)
 
-| Bước | API / kênh dự kiến |
-|---|---|
-| Chủ đề, bộ lọc | `GET /api/topics`, `GET`/`PUT /api/match/preferences` |
-| Bắt đầu ghép | WS gửi `/app/match/join` (có thể `leave`, `next`, `end`) |
-| Báo "online" | WS gửi `/app/presence/ping` mỗi 30 giây khi đang ở màn ghép |
-| Có đối tác | WS nhận `/user/queue/match` `MATCH_FOUND {sessionId, sdkChannel, sdkToken, peer}` |
-| Vào phòng gọi | Dùng `sdkChannel` + `sdkToken` vào kênh của SDK gọi; token hết hạn thì `POST /api/call/{sessionId}/token` xin lại |
-| Trạng thái phòng | `PUT /api/call/{sessionId}/status`; `GET /api/match/current` (khôi phục khi app mở lại giữa chừng) |
-| Kết thúc, đánh giá, chặn, báo cáo | WS `/user/queue/session`, API đánh giá, `POST /api/reports` |
-Lưu ý: **server không đưa dữ liệu âm thanh/hình ảnh**; app dùng token để nối thẳng vào SDK gọi. Cần quyền `RECORD_AUDIO`/`CAMERA` lúc chạy, xin **trước** khi vào phòng.
-Khi ghép xong hai người có cuộc trò chuyện riêng (module 5a ✅), nên có nút "Nhắn tin" sau buổi luyện.
+Đã làm: xem mục 6.10. Còn lại (Bước B): báo mic/camera của đối phương, đánh giá 👍/👎 sau buổi, báo cáo. Hình dạng API của các phần này sẽ chốt khi backend làm.
 
 ### 7.3 Chat trong phòng và dịch (Module 3) 🚧
 | Màn hình | API / kênh dự kiến |
@@ -796,7 +816,22 @@ Chức năng làm **độc lập hoàn toàn** (không cần backend): dịch ML
 1. Tạo dự án Firebase, thêm `google-services.json` vào app (không commit khóa riêng của server).
 2. Lấy token: `FirebaseMessaging.getInstance().getToken()`; gửi lên server bằng `POST /api/notifications/register-token` sau mỗi lần đăng nhập, mỗi lần mở app và khi `onNewToken` chạy.
 3. Đăng xuất: gọi `POST /api/notifications/unregister-token` **trước** khi đăng xuất để không nhận thông báo của tài khoản cũ.
-4. Server gửi *data message* ưu tiên cao cho cuộc gọi; app xử lý trong `onMessageReceived`.
+4. Server gửi *data message* (không có phần hiển thị sẵn, app tự dựng thông báo) trong `onMessageReceived`. Các loại, theo trường `type`:
+
+| `type` | Khi nào | Trường dữ liệu (tất cả là chuỗi) | App làm gì |
+|---|---|---|---|
+| `CALL_INVITE` | Có người gọi video (ưu tiên cao) | `callId`, `conversationId`, `callerId`, `callerName`, `callerAvatar`, `expiresAt` | Dựng màn cuộc gọi đến (mục 6.8) |
+| `CALL_CANCEL` | Người gọi hủy hoặc hết 60 giây | `callId` | Tắt chuông và màn cuộc gọi đến |
+| `MESSAGE` | Có tin nhắn mới, **chỉ khi bạn không có kết nối WebSocket** | `conversationId`, `messageId`, `senderId`, `senderName`, `senderAvatar` (rỗng nếu không có ảnh), `preview` (đoạn đầu tin, tối đa 100 ký tự), `unreadCount` (số tin chưa đọc của cuộc trò chuyện này) | Hiện **MỘT** thông báo cho mỗi `conversationId` (dùng `conversationId` làm id thông báo, các tin sau **cập nhật** nó): `senderName` + `preview`, hoặc "`senderName`: `unreadCount` tin nhắn mới" khi `unreadCount` > 1. Bấm vào mở đúng cuộc trò chuyện |
+| `FRIEND_REQUEST` | Có người gửi lời mời kết bạn | `conversationId`, `userId`, `userName`, `userAvatar` | "`userName` muốn kết bạn với bạn"; bấm vào mở chat, có nút Chấp nhận / Từ chối (mục 6.7) |
+| `FRIEND_ACCEPTED` | Lời mời của bạn được chấp nhận | `conversationId`, `userId`, `userName`, `userAvatar` | "`userName` đã chấp nhận lời mời kết bạn"; bấm vào mở chat |
+
+**Quy tắc:**
+- Tin nhắn **không** có trong màn Thông báo (chỉ đẩy FCM); lời mời và được chấp nhận kết bạn thì có cả hai (mục 6.9).
+- Server chỉ đẩy khi **không có kết nối WebSocket** của bạn: app đang mở đã nhận qua WebSocket, đừng tự hiện thêm. Vì vậy hãy đóng WebSocket khi app vào nền (mục 6.2), không thì sẽ không nhận được FCM.
+- `pushEnabled = false` (mục 5.3) tắt `MESSAGE`, `FRIEND_REQUEST`, `FRIEND_ACCEPTED`; **cuộc gọi đến vẫn đến**.
+- Tin cùng cuộc trò chuyện chưa kịp giao thì FCM chỉ giữ tin mới nhất (khóa gộp), nên máy tắt lâu mở lên không nhận một loạt: nhớ lấy `unreadCount` từ tin cuối thay vì tự đếm số thông báo nhận được. Tin thiếu thì lấy bù qua `GET /api/conversations/{id}/messages?after=...` (mục 6.5).
+- Thông báo trong danh sách (mục 6.9) được server tự dọn sau 90 ngày.
 
 ### 10.3 Nhắc luyện tập ✅ (đủ dữ liệu để làm ngay)
 Đọc `Settings` (mục 5.3), đăng ký `PeriodicWorkRequest`/`OneTimeWorkRequest` (hoặc `AlarmManager` nếu cần đúng giờ), kiểm tra `reminderDays` bằng `(1 << dayIndex) & reminderDays`, hiện thông báo kênh *Nhắc luyện tập*. Đặt lại lịch mỗi khi người dùng đổi cài đặt và sau khi khởi động lại máy. Tắt khi `reminderEnabled = false` hoặc đã đăng xuất.

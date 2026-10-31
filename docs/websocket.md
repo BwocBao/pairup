@@ -83,11 +83,14 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | Server trả | `/user/queue/pong` | `{"userId":42,"serverTime":"...","echo":"..."}` | Chỉ trả cho đúng kết nối đã gửi ping |
 | Server trả | `/user/queue/errors` | `{"code":"BAD_MESSAGE","message":"...","details":null}` | Lỗi khi xử lý một tin của bạn. **Kết nối vẫn giữ** |
 | App gửi | `/app/dm/send` | `{"conversationId":12,"clientMsgId":"<uuid>","content":"Hi"}` | Gửi tin nhắn riêng (mục 9) |
-| Server trả | `/user/queue/dm` | `{"type":"MESSAGE" / "ACK" / "READ", ...}` | Tin nhắn đến, xác nhận tin mình gửi, báo đã đọc (mục 9) |
+| App gửi | `/app/dm/typing` | `{"conversationId":12}` | Báo mình đang nhập tin (mục 9) |
+| Server trả | `/user/queue/dm` | `{"type":"MESSAGE" / "ACK" / "READ" / "TYPING", ...}` | Tin nhắn đến, xác nhận tin mình gửi, báo đã đọc, người kia đang nhập (mục 9) |
 | Server trả | `/user/queue/friend` | `{"type":"FRIEND_REQUEST" / "FRIEND_ACCEPTED" / "FRIEND_DECLINED", "conversationId":12, "user":{...}}` | Lời mời kết bạn, hai bạn đã là bạn, bị từ chối (mục 11) |
 | Server trả | `/user/queue/call` | `{"type":"INVITE" / "ACCEPTED" / "REJECTED" / "CANCELLED" / "EXPIRED" / "ENDED", "callId":"...", "conversationId":12, "peer":{...}, ...}` | Cuộc gọi video: đổ chuông, đã nhận, từ chối, hủy, hết hạn, kết thúc (mục 12) |
+| Server trả | `/user/queue/match` | `{"type":"MATCH_FOUND","session":{...}}` | Đã tìm được người luyện, kèm `conversationId` (chat trong lúc gọi) và thông tin vào phòng gọi của riêng bạn (mục 13) |
+| Server trả | `/user/queue/session` | `{"type":"PEER_DISCONNECTED" / "PEER_RECONNECTED" / "SESSION_ENDED", "sessionId":"...", ...}` | Người kia rớt mạng, quay lại, hoặc buổi luyện đã kết thúc (mục 13) |
 
-Các chức năng sau (ghép cặp) sẽ thêm kênh vào bảng này.
+Các chức năng sau (phòng chat nhóm, gia sư AI) sẽ thêm kênh vào bảng này.
 
 **Luôn lấy "người gửi" từ server.** Đừng gửi trường kiểu `fromUserId` trong nội dung vì server không tin nó, danh tính lấy từ token lúc `CONNECT`.
 
@@ -186,6 +189,7 @@ content-type:application/json
 | `ACK` | Server đã ghi tin **mình** gửi | `message` (có `id`, `createdAt` chính thức) | Tìm tin đang "đang gửi" theo `message.clientMsgId`, gán `id` và đổi sang "đã gửi". **Máy khác của mình cũng nhận ACK**: nếu không thấy tin nào chờ với `clientMsgId` đó thì là tin gửi từ máy khác, cứ thêm vào |
 | `MESSAGE` | Người kia gửi tin cho mình | `message` | Thêm vào màn chat; cuộc trò chuyện chưa có trong danh sách thì gọi lại `GET /api/conversations` |
 | `READ` | Người kia đã đọc tin của mình | `conversationId`, `readerId`, `upToMessageId` | Mọi tin của mình có `id` tới `upToMessageId` hiện dấu "đã xem" |
+| `TYPING` | Người kia đang nhập tin | `conversationId`, `typingUserId` | Hiện "đang nhập..." ở cuộc trò chuyện đó; tự tắt sau khoảng 5 giây nếu không có `TYPING` mới, hoặc ngay khi nhận `MESSAGE` của người đó |
 
 Các trường không dùng là `null`. **Tin có thể đến không đúng thứ tự**: luôn **sắp theo `message.id`**, đừng sắp theo thứ tự nhận.
 
@@ -211,6 +215,9 @@ WebSocket **không giữ tin** cho người đang rớt mạng. Mỗi lần nố
 
 ### Báo đã đọc
 Khi người dùng xem tin: `POST /api/conversations/{id}/read` với `{"upToMessageId": <mã tin mới nhất đã thấy>}`. Người kia nhận sự kiện `READ`.
+
+### Báo "đang nhập"
+Khi người dùng gõ, gửi `SEND /app/dm/typing` với `{"conversationId":12}`, **lặp lại mỗi khoảng 3 giây nếu còn gõ** (đừng gửi mỗi phím). Người kia nhận `TYPING`. Đây là chỉ báo tức thời: **không lưu**, không có thông báo đẩy, và nếu bị chặn hoặc gửi quá nhanh (quá 20 lần mỗi 10 giây) thì server **im lặng bỏ qua**, không báo lỗi. Cuộc trò chuyện không tồn tại hoặc không thuộc về mình thì có lỗi `NOT_FOUND` ở `/user/queue/errors` như khi gửi tin.
 
 ### Người chưa là bạn
 Vẫn nhắn được. Chỉ **gọi** mới cần là bạn: dùng `friendStatus` trong danh sách cuộc trò chuyện (`FRIENDS` thì mới bật nút gọi ở góc phải).
@@ -303,3 +310,29 @@ Nội dung: `{"type":"...","callId":"<uuid>","conversationId":12,"peer":{"id":7,
 | `ENDED` | Cả hai | Một bên kết thúc (hoặc bị chặn giữa chừng, hoặc quá 2 giờ) | `durationSeconds` (null nếu server kết thúc vì quá lâu) | Rời phòng, về màn trước |
 
 Sự kiện **chỉ đẩy sau khi dữ liệu đã lưu xong**. Người nhận đang offline không nhận WebSocket: dùng thông báo đẩy FCM (`CALL_INVITE`, `CALL_CANCEL`) và `GET /api/calls/{callId}` để lấy lại trạng thái. App đang mở có thể nhận cả WebSocket lẫn FCM cho cùng cuộc gọi: chống trùng theo `callId`.
+
+## 13. Luyện với người (ghép cặp)
+
+Luyện nói với người lạ (xem `docs/android-guide.md` mục 6.10 cho cả luồng và API REST). Các thao tác (tìm, hủy, Next, kết thúc) là **API REST**; **WebSocket chỉ để báo kết quả bất đồng bộ**: đã tìm được người, người kia rớt mạng, buổi kết thúc. Hình và tiếng đi qua SDK Agora.
+
+### Việc cần làm sau khi kết nối
+Đăng ký thêm hai kênh riêng **`/user/queue/match`** và **`/user/queue/session`** (cùng lúc với các kênh khác) và đăng ký lại sau mỗi lần nối lại. **Phải đang kết nối WebSocket mới được ghép**: người đang chờ mà mất kết nối quá khoảng 10 giây bị rút khỏi hàng đợi, người đang trong buổi mà mất kết nối quá khoảng 30 giây thì buổi kết thúc (lý do `DISCONNECT`). Sau khi nối lại (hoặc mở app lại), hãy hỏi `GET /api/match/current` để biết mình đang chờ, đang trong buổi hay rảnh, và lấy token mới nếu cần.
+
+### Sự kiện nhận ở `/user/queue/match`
+| `type` | Khi nào | Nội dung | App làm gì |
+|---|---|---|---|
+| `MATCH_FOUND` | Đang chờ và vừa có người hợp | `session`: `sessionId`, `topic` (chủ đề chung, có thể `null`), `peer` (người kia), `conversationId` (cuộc trò chuyện của hai người, **đã có ngay**), `startedAt`, `agora` (App ID, phòng, uid, **token của riêng bạn**) | Vào phòng gọi ngay bằng `agora`, hiện màn đang nói chuyện. Chống trùng theo `sessionId` (sự kiện có thể đến cùng lúc với kết quả `POST /api/match/join` hoặc `GET /api/match/current`). **Chat trong lúc gọi** là chat riêng: gửi `SEND /app/dm/send` với `conversationId` này (mục 9) |
+
+### Sự kiện nhận ở `/user/queue/session`
+Nội dung: `{"type":"...","sessionId":"<uuid>","reason":null,"byPeer":null,"durationSeconds":null,"conversationId":null}`.
+
+| `type` | Khi nào | Trường đặc biệt | App làm gì |
+|---|---|---|---|
+| `PEER_DISCONNECTED` | Người kia mất kết nối WebSocket | | Hiện "đang chờ bạn ấy quay lại" (khoảng 30 giây) |
+| `PEER_RECONNECTED` | Người kia đã quay lại | | Bỏ thông báo trên |
+| `SESSION_ENDED` | Buổi kết thúc: người kia bấm kết thúc hoặc Next, mất kết nối quá lâu, hoặc một bên chặn người kia | `reason` (`END`, `NEXT`, `DISCONNECT`), `byPeer` (true nếu **người kia** kết thúc), `durationSeconds`, `conversationId` | Rời phòng gọi, hiện màn kết thúc: nút "Lưu bạn luyện" (kết bạn qua `conversationId`), báo cáo, chặn, tìm tiếp |
+
+Sự kiện **chỉ đẩy sau khi dữ liệu đã lưu xong**, và người bấm cũng nhận `SESSION_ENDED` (máy khác của họ biết). Ai lỡ sự kiện thì dùng `GET /api/match/current` (đang `MATCHED` hay đã `IDLE`) và `POST /api/match/sessions/{id}/end` (bấm lặp lại trả kết quả cuối).
+
+### Ghi chú vận hành
+Việc theo dõi mất kết nối nằm trong RAM của từng bản server: chạy nhiều bản server cùng lúc thì mỗi bản chỉ thấy kết nối của chính nó. Hiện chỉ chạy một bản nên chưa vấn đề; khi mở rộng cần chuyển sổ này sang Redis.
