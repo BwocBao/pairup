@@ -1,6 +1,7 @@
 package com.pairup.chat.controller;
 
 import com.pairup.chat.dto.DmSendRequest;
+import com.pairup.chat.dto.DmTypingRequest;
 import com.pairup.chat.service.MessageService;
 import com.pairup.common.error.ApiException;
 import com.pairup.common.error.ErrorResponse;
@@ -33,6 +34,17 @@ public class DmWebSocketController {
     public DmWebSocketController(MessageService messageService, SimpMessagingTemplate messaging) {
         this.messageService = messageService;
         this.messaging = messaging;
+    }
+
+    /** App báo đang nhập: /app/dm/typing {"conversationId":12}. Lỗi (không thuộc cuộc trò chuyện) báo ở /user/queue/errors như gửi tin. */
+    @MessageMapping("/dm/typing")
+    public void typing(Principal principal, @Payload DmTypingRequest request) {
+        StompPrincipal user = (StompPrincipal) principal;
+        try {
+            messageService.typing(user.userId(), request == null ? null : request.conversationId());
+        } catch (ApiException e) {
+            messaging.convertAndSendToUser(user.getName(), "/queue/errors", new ErrorResponse(e.getCode(), e.getMessage(), null));
+        }
     }
 
     @MessageMapping("/dm/send")

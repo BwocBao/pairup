@@ -8,18 +8,24 @@ package com.pairup.chat.dto;
  *   type = "ACK"     : server đã ghi tin MÌNH gửi. Có: message (kèm id và createdAt chính thức). App đối chiếu theo message.clientMsgId.
  *                      Mọi thiết bị khác của mình cũng nhận ACK, hiểu là "mình vừa gửi tin này từ máy khác".
  *   type = "READ"    : người kia đã đọc tin của mình. Có: conversationId, readerId, upToMessageId (mọi tin của mình có mã tới đó đã được đọc).
+ *   type = "TYPING"  : người kia đang nhập tin. Có: conversationId, typingUserId. Chỉ báo tức thời, không lưu: app hiện "đang nhập..." rồi tự tắt sau khoảng 5 giây
+ *                      nếu không có sự kiện mới (hoặc ngay khi nhận MESSAGE của người đó).
  */
-public record DmEvent(String type, MessageResponse message, Long conversationId, Long readerId, Long upToMessageId) {
+public record DmEvent(String type, MessageResponse message, Long conversationId, Long readerId, Long upToMessageId, Long typingUserId) {
 
     public static DmEvent message(MessageResponse m) {
-        return new DmEvent("MESSAGE", m, m.conversationId(), null, null);
+        return new DmEvent("MESSAGE", m, m.conversationId(), null, null, null);
     }
 
     public static DmEvent ack(MessageResponse m) {
-        return new DmEvent("ACK", m, m.conversationId(), null, null);
+        return new DmEvent("ACK", m, m.conversationId(), null, null, null);
     }
 
     public static DmEvent read(Long conversationId, Long readerId, Long upToMessageId) {
-        return new DmEvent("READ", null, conversationId, readerId, upToMessageId);
+        return new DmEvent("READ", null, conversationId, readerId, upToMessageId, null);
+    }
+
+    public static DmEvent typing(Long conversationId, Long typingUserId) {
+        return new DmEvent("TYPING", null, conversationId, null, null, typingUserId);
     }
 }

@@ -42,6 +42,7 @@ public class MessageService {
     private final ApplicationEventPublisher events;
 
     @Value("${pairup.rate-limit.dm-send-per-10s:20}") private int sendPer10s;
+    @Value("${pairup.rate-limit.dm-typing-per-10s:20}") private int typingPer10s;
 
     public MessageService(ConversationService conversationService, ConversationRepository conversations,
                           DirectMessageRepository messages, RateLimiter rateLimiter, ApplicationEventPublisher events) {
@@ -87,6 +88,28 @@ public class MessageService {
         }
         events.publishEvent(new MessageSentEvent(dto, peer, inserted == 0));
         return dto;
+    }
+
+    /**
+     * BÁO "ĐANG NHẬP" (lõi của /app/dm/typing): đẩy một sự kiện TYPING tức thời cho người kia, không lưu gì. Khác gửi tin ở chỗ lỗi thì
+     * IM LẶNG bỏ qua (đang bị chặn, gửi quá nhanh: một chỉ báo mất đi không đáng làm phiền ai), trừ khi cuộc trò chuyện không tồn tại hoặc không
+     * thuộc về mình (NOT_FOUND, như mọi API khác) hoặc thiếu conversationId. Giới hạn tần suất theo người gửi (mặc định 20 lần mỗi 10 giây).
+     */
+    public void typing(Long me, Long conversationId) {
+        if (conversationId == null) {
+            throw invalid("Thiếu conversationId");
+        }
+        Conversation conv = conversationService.requireMember(me, conversationId);
+        try {
+            rateLimiter.check("rl:dm-typing:user:" + me, typingPer10s, Duration.ofSeconds(10));
+        } catch (ApiException tooFast) {
+            return;
+        }
+        Long peer = conv.peerOf(me);
+        if (conversationService.isBlocked(me, peer)) {
+            return;
+        }
+        events.publishEvent(new TypingEvent(conv.getId(), me, peer));
     }
 
     /** Kiểm tra hình thức yêu cầu gửi tin, trả nội dung đã cắt khoảng trắng hai đầu. */
