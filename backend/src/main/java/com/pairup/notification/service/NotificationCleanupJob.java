@@ -29,7 +29,12 @@ public class NotificationCleanupJob {
         this.retention = retention;
     }
 
+    /**
+     * Điểm vào của lịch chạy. {@code @Transactional} phải nằm Ở ĐÂY (giống AccountCleanupJob): nếu chỉ đặt ở {@link #purge()} thì lời gọi
+     * {@code purge()} từ trong cùng lớp đi thẳng, không qua lớp bọc giao dịch, và câu DELETE báo "no transaction available".
+     */
     @Scheduled(fixedDelayString = "${pairup.notification.cleanup-interval:PT6H}", initialDelayString = "${pairup.notification.cleanup-initial-delay:PT2M}")
+    @Transactional
     public void run() {
         try {
             int removed = purge();

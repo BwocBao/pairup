@@ -329,9 +329,8 @@ class NotificationPushTest extends ChatTestBase {
         jdbc.update("insert into notification (user_id, type, created_at) values (?, 'FRIEND_DECLINED', now() - interval '89 days')", uid);
         jdbc.update("insert into notification (user_id, type) values (?, 'FRIEND_DECLINED')", uid);
 
-        int removed = cleanup.purge();
+        cleanup.run();                       // đúng điểm vào mà lịch chạy gọi (phải tự mở giao dịch)
 
-        assertThat(removed).isEqualTo(2);
         assertThat(jdbc.queryForObject("select count(*) from notification", Integer.class)).isEqualTo(2);
         assertThat(cleanup.purge()).as("chạy lại không còn gì để xóa").isZero();
         assertThat(api.get("/api/notifications", a.accessToken()).<List<Object>>at("$.items")).hasSize(2);
