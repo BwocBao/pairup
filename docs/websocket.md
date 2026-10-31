@@ -88,7 +88,7 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | Server trả | `/user/queue/friend` | `{"type":"FRIEND_REQUEST" / "FRIEND_ACCEPTED" / "FRIEND_DECLINED", "conversationId":12, "user":{...}}` | Lời mời kết bạn, hai bạn đã là bạn, bị từ chối (mục 11) |
 | Server trả | `/user/queue/call` | `{"type":"INVITE" / "ACCEPTED" / "REJECTED" / "CANCELLED" / "EXPIRED" / "ENDED", "callId":"...", "conversationId":12, "peer":{...}, ...}` | Cuộc gọi video: đổ chuông, đã nhận, từ chối, hủy, hết hạn, kết thúc (mục 12) |
 | Server trả | `/user/queue/match` | `{"type":"MATCH_FOUND","session":{...}}` | Đã tìm được người luyện, kèm `conversationId` (chat trong lúc gọi) và thông tin vào phòng gọi của riêng bạn (mục 13) |
-| Server trả | `/user/queue/session` | `{"type":"PEER_DISCONNECTED" / "PEER_RECONNECTED" / "SESSION_ENDED", "sessionId":"...", ...}` | Người kia rớt mạng, quay lại, hoặc buổi luyện đã kết thúc (mục 13) |
+| Server trả | `/user/queue/session` | `{"type":"PEER_DISCONNECTED" / "PEER_RECONNECTED" / "PEER_MEDIA" / "SESSION_ENDED", "sessionId":"...", ...}` | Người kia rớt mạng, quay lại, bật/tắt mic hoặc camera, hoặc buổi luyện đã kết thúc (mục 13) |
 
 Các chức năng sau (phòng chat nhóm, gia sư AI) sẽ thêm kênh vào bảng này.
 
@@ -223,9 +223,8 @@ Khi người dùng gõ, gửi `SEND /app/dm/typing` với `{"conversationId":12}
 Vẫn nhắn được. Chỉ **gọi** mới cần là bạn: dùng `friendStatus` trong danh sách cuộc trò chuyện (`FRIENDS` thì mới bật nút gọi ở góc phải).
 Khi `blockStatus` khác `NONE`, thay ô nhập bằng dòng **Đã chặn** (kèm nút Bỏ chặn nếu là `BLOCKED_BY_ME`).
 
-### Tạo cuộc trò chuyện trong giai đoạn phát triển
-Cuộc trò chuyện thật sự chỉ xuất hiện sau khi hai người được ghép cặp luyện chung (chức năng chưa làm). Trong lúc chờ, máy chủ dev bật API tạm
-`POST /api/conversations {"userId": <mã người kia>}` (cần `CHAT_DEV_CREATE=true` trong `.env` của backend). API này sẽ bị bỏ.
+### Cuộc trò chuyện từ đâu ra
+Cuộc trò chuyện với người lạ sinh ra **ngay khi hai người được ghép cặp** (mã trong `session.conversationId`, mục 13). Không còn API tạo cuộc trò chuyện trực tiếp; muốn có cuộc trò chuyện để thử chat thì ghép hai tài khoản thử với nhau (xem `docs/android-guide.md` mục 6.3).
 
 ## 10. Luồng (thread) xử lý tin STOMP
 
@@ -330,6 +329,7 @@ Nội dung: `{"type":"...","sessionId":"<uuid>","reason":null,"byPeer":null,"dur
 |---|---|---|---|
 | `PEER_DISCONNECTED` | Người kia mất kết nối WebSocket | | Hiện "đang chờ bạn ấy quay lại" (khoảng 30 giây) |
 | `PEER_RECONNECTED` | Người kia đã quay lại | | Bỏ thông báo trên |
+| `PEER_MEDIA` | Người kia bật/tắt mic hoặc camera (họ gọi `PUT /api/match/sessions/{id}/status`) | `mic`, `camera`: trạng thái ĐẦY ĐỦ hiện tại của người kia (`true` bật, `false` tắt, `null` chưa báo lần nào) | Cập nhật biểu tượng mic/camera của người kia. Mở lại app giữa buổi thì đọc `peerMic`, `peerCamera` ở `GET /api/match/current` |
 | `SESSION_ENDED` | Buổi kết thúc: người kia bấm kết thúc hoặc Next, mất kết nối quá lâu, hoặc một bên chặn người kia | `reason` (`END`, `NEXT`, `DISCONNECT`), `byPeer` (true nếu **người kia** kết thúc), `durationSeconds`, `conversationId` | Rời phòng gọi, hiện màn kết thúc: nút "Lưu bạn luyện" (kết bạn qua `conversationId`), báo cáo, chặn, tìm tiếp |
 
 Sự kiện **chỉ đẩy sau khi dữ liệu đã lưu xong**, và người bấm cũng nhận `SESSION_ENDED` (máy khác của họ biết). Ai lỡ sự kiện thì dùng `GET /api/match/current` (đang `MATCHED` hay đã `IDLE`) và `POST /api/match/sessions/{id}/end` (bấm lặp lại trả kết quả cuối).
