@@ -15,7 +15,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
+import android.widget.Button;
 import com.example.pairup.R;
 import com.example.pairup.core.EmailMask;
 import java.util.Locale;
@@ -23,13 +25,14 @@ import java.util.Locale;
 /**
  * Bước 2 của luồng quên mật khẩu: nhập mã xác nhận 6 số đã gửi tới email.
  *
- * <p>Có bộ đếm ngược "Gửi lại mã sau: mm:ss"; hết thời gian thì chữ "Gửi lại mã"
- * bấm được để gửi lại. "Nhập lại" quay về bước nhập email.</p>
+ * <p>Có bộ đếm ngược "Gửi lại mã sau: mm:ss" (theo đúng thời gian chờ của server, xem
+ * {@link ForgotPasswordViewModel#RESEND_COOLDOWN_SECONDS}); hết thời gian thì chữ "Gửi lại mã"
+ * bấm được để gửi lại. "Nhập lại" quay về bước nhập email. Mã đúng thì server cấp resetToken
+ * (giữ trong {@link ForgotPasswordViewModel}) và chuyển sang bước 3.</p>
  */
 public class ForgotPasswordCodeFragment extends Fragment {
 
     private static final int CODE_LENGTH = 6;
-    private static final long RESEND_COOLDOWN_MS = 45_000L;
     private static final long COUNTDOWN_INTERVAL_MS = 1_000L;
 
     private static final int[] CODE_BOX_IDS = new int[]{
@@ -45,8 +48,10 @@ public class ForgotPasswordCodeFragment extends Fragment {
 
     private TextView tvSubtitle;
     private TextView tvResendCode;
+    private Button btnConfirm;
     private CountDownTimer resendTimer;
     private String email = "";
+    private ForgotPasswordViewModel viewModel;
 
     public ForgotPasswordCodeFragment() {
         super(R.layout.fragment_forgot_code);
@@ -58,20 +63,23 @@ public class ForgotPasswordCodeFragment extends Fragment {
 
         tvSubtitle = view.findViewById(R.id.tvCodeSubtitle);
         tvResendCode = view.findViewById(R.id.tvResendCode);
+        btnConfirm = view.findViewById(R.id.btnConfirmCode);
 
         bindCodeBoxes(view);
 
         ForgotPasswordActivity activity = (ForgotPasswordActivity) requireActivity();
+        viewModel = activity.getViewModel();
         if (email.isEmpty()) {
             email = activity.getEmail();
         }
         renderSubtitle();
 
-        view.findViewById(R.id.btnConfirmCode).setOnClickListener(v -> confirmCode());
+        btnConfirm.setOnClickListener(v -> confirmCode());
         view.findViewById(R.id.tvEnterAgain).setOnClickListener(v -> activity.backToEmailStep());
 
         tvResendCode.setOnClickListener(v -> resendCode());
-        startResendCountdown();
+        observeViewModel();
+        startResendCountdown(viewModel.resendRemainingSeconds());
     }
 
     @Override
@@ -89,7 +97,45 @@ public class ForgotPasswordCodeFragment extends Fragment {
         }
         clearCodeInputs();
         renderSubtitle();
-        startResendCountdown();
+        startResendCountdown(viewModel.resendRemainingSeconds());
+    }
+
+    private void observeViewModel() {
+        viewModel.getVerifyBusy().observe(getViewLifecycleOwner(), busy -> {
+            boolean running = Boolean.TRUE.equals(busy);
+            btnConfirm.setEnabled(!running);
+            btnConfirm.setText(running ? R.string.forgot_code_confirming : R.string.forgot_code_confirm);
+        });
+
+        viewModel.getVerifySuccess().observe(getViewLifecycleOwner(), event -> {
+            if (event.getContentIfNotHandled() != null) {
+                ((ForgotPasswordActivity) requireActivity()).goToResetStep();
+            }
+        });
+
+        viewModel.getVerifyError().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
+
+        viewModel.getResendSuccess().observe(getViewLifecycleOwner(), event -> {
+            Long seconds = event.getContentIfNotHandled();
+            if (seconds == null) {
+                return;
+            }
+            Toast.makeText(requireContext(), R.string.forgot_code_resent, Toast.LENGTH_SHORT).show();
+            clearCodeInputs();
+            startResendCountdown(seconds);
+        });
+
+        viewModel.getResendError().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void bindCodeBoxes(View view) {
@@ -138,8 +184,15 @@ public class ForgotPasswordCodeFragment extends Fragment {
             return;
         }
 
-        // TODO: kiểm tra mã với server khi có API.
-        ((ForgotPasswordActivity) requireActivity()).goToResetStep();
+        viewModel.verifyCode(readCode());
+    }
+
+    private String readCode() {
+        StringBuilder code = new StringBuilder();
+        for (EditText input : codeInputs) {
+            code.append(input.getText());
+        }
+        return code.toString();
     }
 
     private boolean isCodeComplete() {
@@ -173,22 +226,25 @@ public class ForgotPasswordCodeFragment extends Fragment {
         if (tvResendCode == null) {
             return;
         }
-        // TODO: gọi API gửi lại mã khi có backend.
-        Toast.makeText(requireContext(), R.string.forgot_code_resent, Toast.LENGTH_SHORT).show();
-        clearCodeInputs();
-        startResendCountdown();
+        viewModel.resendCode();
     }
 
-    private void startResendCountdown() {
+    /** Đếm ngược {@code seconds} giây; 0 thì cho bấm "Gửi lại mã" ngay. */
+    private void startResendCountdown(long seconds) {
         cancelCountdown();
         if (tvResendCode == null) {
+            return;
+        }
+
+        if (seconds <= 0) {
+            showResendReady();
             return;
         }
 
         tvResendCode.setClickable(false);
         tvResendCode.setTextColor(ContextCompat.getColor(requireContext(), R.color.white));
 
-        resendTimer = new CountDownTimer(RESEND_COOLDOWN_MS, COUNTDOWN_INTERVAL_MS) {
+        resendTimer = new CountDownTimer(seconds * 1000L, COUNTDOWN_INTERVAL_MS) {
             @Override
             public void onTick(long millisUntilFinished) {
                 if (tvResendCode == null || !isAdded()) {
@@ -220,12 +276,16 @@ public class ForgotPasswordCodeFragment extends Fragment {
                 if (tvResendCode == null || !isAdded()) {
                     return;
                 }
-                tvResendCode.setText(R.string.forgot_code_resend);
-                tvResendCode.setTextColor(ContextCompat.getColor(
-                        requireContext(), R.color.forgot_resend_time));
-                tvResendCode.setClickable(true);
+                showResendReady();
             }
         }.start();
+    }
+
+    private void showResendReady() {
+        tvResendCode.setText(R.string.forgot_code_resend);
+        tvResendCode.setTextColor(ContextCompat.getColor(
+                requireContext(), R.color.forgot_resend_time));
+        tvResendCode.setClickable(true);
     }
 
     private void cancelCountdown() {

@@ -1,14 +1,17 @@
 package com.example.pairup.profile.devices;
 
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
@@ -17,22 +20,20 @@ import java.util.List;
 /**
  * Màn Thiết bị đăng nhập - Figma 169:431.
  *
- * <p>Card "THIẾT BỊ NÀY" là điện thoại đang dùng (Xiaomi Redmi Note 13); các card còn lại
- * là thiết bị khác đang đăng nhập (dữ liệu ngẫu nhiên - chưa có backend).</p>
+ * <p>Card "THIẾT BỊ NÀY" là máy đang cầm; các card còn lại là thiết bị khác đang đăng nhập cùng tài khoản. Cả hai lấy từ server
+ * qua {@link DevicesViewModel} ({@code GET /api/users/me/sessions}).</p>
  *
  * <p>Nút "Đăng xuất" trên từng card mở dialog {@code 179:285}, nút "Đăng xuất khỏi tất cả
- * các thiết bị" mở dialog {@code 232:697}; xác nhận xong thì thiết bị biến mất khỏi danh
- * sách, riêng đăng xuất tất cả có trạng thái "Đang đăng xuất..." (Figma 208:288).</p>
+ * các thiết bị" mở dialog {@code 232:697}; xác nhận xong thì gọi server, thiết bị biến mất khỏi danh
+ * sách khi server đã thu hồi phiên. Đăng xuất tất cả có trạng thái "Đang đăng xuất..." (Figma 208:288).
+ * "Tất cả" ở đây là mọi thiết bị KHÁC; máy này ở lại (đăng xuất máy này dùng nút trong Cài đặt).</p>
  */
 public class DevicesFragment extends Fragment {
 
     /** Khoảng cách giữa các card - Figma 20-29px -> 20dp. */
     private static final int CARD_GAP_DP = 20;
 
-    /** Thời gian giả lập chờ API khi đăng xuất tất cả. */
-    private static final long LOGGING_OUT_MS = 900;
-
-    private DeviceSessionStore store;
+    private DevicesViewModel viewModel;
 
     private LinearLayout currentContainer;
     private LinearLayout otherContainer;
@@ -40,21 +41,6 @@ public class DevicesFragment extends Fragment {
     private View btnLogoutAll;
     private View progressLoggingOut;
     private TextView tvLogoutAll;
-
-    private boolean loggingOut;
-
-    /** Kết thúc trạng thái "Đang đăng xuất...": xoá hết thiết bị khác rồi vẽ lại. */
-    private final Runnable finishLoggingOut = new Runnable() {
-        @Override
-        public void run() {
-            if (!isAdded()) {
-                return;
-            }
-            loggingOut = false;
-            store.logoutAll();
-            render();
-        }
-    };
 
     public DevicesFragment() {
         super(R.layout.fragment_devices);
@@ -64,7 +50,7 @@ public class DevicesFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        store = DeviceSessionStore.get();
+        viewModel = new ViewModelProvider(this).get(DevicesViewModel.class);
 
         currentContainer = view.findViewById(R.id.current_container);
         otherContainer = view.findViewById(R.id.other_container);
@@ -79,30 +65,42 @@ public class DevicesFragment extends Fragment {
         btnLogoutAll.setOnClickListener(v -> showLogoutAllDialog());
 
         getParentFragmentManager().setFragmentResultListener(
-                ConfirmLogoutDialogFragment.RESULT_KEY, this, this::onLogoutConfirmed);
+                ConfirmLogoutDialogFragment.RESULT_KEY, getViewLifecycleOwner(), this::onLogoutConfirmed);
 
-        render();
+        viewModel.getCurrent().observe(getViewLifecycleOwner(), device -> renderCurrent());
+        viewModel.getOthers().observe(getViewLifecycleOwner(), devices -> renderOthers());
+        viewModel.getLoggingOutAll().observe(getViewLifecycleOwner(), running -> updateLogoutAllButton());
+        viewModel.getError().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
+
+        viewModel.load();
     }
 
-    @Override
-    public void onDestroyView() {
-        btnLogoutAll.removeCallbacks(finishLoggingOut);
-        super.onDestroyView();
-    }
-
-    /** Vẽ lại danh sách thiết bị (card hiện tại + các card khác). */
-    private void render() {
+    /** Vẽ card "THIẾT BỊ NÀY". Hệ điều hành lấy từ chính máy này vì server không lưu. */
+    private void renderCurrent() {
+        DeviceSession current = viewModel.getCurrent().getValue();
         currentContainer.removeAllViews();
-        DeviceSession current = store.getCurrentDevice();
-        View currentCard = getLayoutInflater()
-                .inflate(R.layout.item_device_current, currentContainer, false);
-        ((TextView) currentCard.findViewById(R.id.tvDeviceIcon)).setText(current.getIcon());
-        ((TextView) currentCard.findViewById(R.id.tvDeviceName)).setText(current.name);
-        ((TextView) currentCard.findViewById(R.id.tvDeviceOs)).setText(current.osAndLocation);
-        currentContainer.addView(currentCard);
+        if (current == null) {
+            return;
+        }
+        View card = getLayoutInflater().inflate(R.layout.item_device_current, currentContainer, false);
+        ((TextView) card.findViewById(R.id.tvDeviceIcon)).setText(current.getIcon());
+        ((TextView) card.findViewById(R.id.tvDeviceName)).setText(current.name);
+        ((TextView) card.findViewById(R.id.tvDeviceOs)).setText(getString(R.string.devices_os_android, Build.VERSION.RELEASE));
+        currentContainer.addView(card);
+    }
 
+    /** Vẽ lại danh sách thiết bị khác. */
+    private void renderOthers() {
         otherContainer.removeAllViews();
-        List<DeviceSession> others = store.getOtherDevices();
+        List<DeviceSession> others = viewModel.getOthers().getValue();
+        if (others == null) {
+            others = java.util.Collections.emptyList();
+        }
         int gap = Math.round(CARD_GAP_DP * getResources().getDisplayMetrics().density);
 
         for (int i = 0; i < others.size(); i++) {
@@ -112,7 +110,8 @@ public class DevicesFragment extends Fragment {
 
             ((TextView) card.findViewById(R.id.tvDeviceIcon)).setText(device.getIcon());
             ((TextView) card.findViewById(R.id.tvDeviceName)).setText(device.name);
-            ((TextView) card.findViewById(R.id.tvDeviceOs)).setText(device.osAndLocation);
+            // Server không biết hệ điều hành / vị trí của thiết bị khác nên bỏ dòng này
+            card.findViewById(R.id.tvDeviceOs).setVisibility(View.GONE);
             ((TextView) card.findViewById(R.id.tvDeviceLastActive)).setText(device.lastActive);
             card.findViewById(R.id.btnDeviceLogout)
                     .setOnClickListener(v -> showDeviceLogoutDialog(device));
@@ -132,7 +131,9 @@ public class DevicesFragment extends Fragment {
 
     /** Đồng bộ trạng thái nút đăng xuất tất cả với danh sách + trạng thái đang xử lý. */
     private void updateLogoutAllButton() {
-        boolean hasOthers = store.hasOtherDevices();
+        List<DeviceSession> others = viewModel.getOthers().getValue();
+        boolean hasOthers = others != null && !others.isEmpty();
+        boolean loggingOut = Boolean.TRUE.equals(viewModel.getLoggingOutAll().getValue());
 
         progressLoggingOut.setVisibility(loggingOut ? View.VISIBLE : View.GONE);
         tvLogoutAll.setText(loggingOut ? R.string.devices_logging_out : R.string.devices_logout_all);
@@ -149,7 +150,9 @@ public class DevicesFragment extends Fragment {
     }
 
     private void showLogoutAllDialog() {
-        if (!store.hasOtherDevices() || loggingOut) {
+        List<DeviceSession> others = viewModel.getOthers().getValue();
+        boolean loggingOut = Boolean.TRUE.equals(viewModel.getLoggingOutAll().getValue());
+        if (others == null || others.isEmpty() || loggingOut) {
             return;
         }
         showDialog(ConfirmLogoutDialogFragment.newInstance(
@@ -169,24 +172,13 @@ public class DevicesFragment extends Fragment {
         dialog.show(manager, ConfirmLogoutDialogFragment.TAG);
     }
 
-    /** Nhận kết quả từ dialog: deviceId null = đăng xuất tất cả. */
+    /** Nhận kết quả từ dialog: deviceId null = đăng xuất tất cả thiết bị khác. */
     private void onLogoutConfirmed(@NonNull String requestKey, @NonNull Bundle result) {
         String deviceId = result.getString(ConfirmLogoutDialogFragment.RESULT_DEVICE_ID);
         if (deviceId == null) {
-            startLogoutAll();
+            viewModel.logoutAllOthers();
             return;
         }
-        store.logout(deviceId);
-        render();
-    }
-
-    private void startLogoutAll() {
-        if (loggingOut) {
-            return;
-        }
-        loggingOut = true;
-        updateLogoutAllButton();
-        // TODO: gọi API đăng xuất toàn bộ thiết bị khi có backend.
-        btnLogoutAll.postDelayed(finishLoggingOut, LOGGING_OUT_MS);
+        viewModel.logout(deviceId);
     }
 }

@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Patterns;
 import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,7 +16,6 @@ import com.example.pairup.R;
 import com.example.pairup.auth.login.LoginActivity;
 import com.example.pairup.core.PasswordRules;
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 
 /**
@@ -28,7 +26,6 @@ public class RegisterStep1Fragment extends Fragment {
 
     private TextInputEditText etUsername;
     private TextInputEditText etEmail;
-    private MaterialAutoCompleteTextView actvLanguage;
     private TextInputEditText etPassword;
     private TextInputEditText etConfirmPassword;
     private MaterialCheckBox cbAgreeTerms;
@@ -44,29 +41,17 @@ public class RegisterStep1Fragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         initViews(view);
-        setupLanguageDropdown();
         setupListeners();
     }
 
     private void initViews(View view) {
         etUsername = view.findViewById(R.id.etUsername);
         etEmail = view.findViewById(R.id.etEmail);
-        actvLanguage = view.findViewById(R.id.actvLanguage);
         etPassword = view.findViewById(R.id.etPassword);
         etConfirmPassword = view.findViewById(R.id.etConfirmPassword);
         cbAgreeTerms = view.findViewById(R.id.cbAgreeTerms);
         btnNext = view.findViewById(R.id.btnNext);
         tvLogin = view.findViewById(R.id.tvLogin);
-    }
-
-    private void setupLanguageDropdown() {
-        String[] languages = new String[]{"Tiếng Việt", "English", "日本語", "한국어", "中文"};
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                requireContext(),
-                android.R.layout.simple_dropdown_item_1line,
-                languages
-        );
-        actvLanguage.setAdapter(adapter);
     }
 
     private void setupListeners() {

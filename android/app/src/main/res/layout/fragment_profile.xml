@@ -75,12 +75,12 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:shapeAppearanceOverlay="@style/PairUpAvatarCircle"
-                    app:srcCompat="@drawable/img_profile_avatar"
                     app:strokeColor="@color/avatar_ring"
                     app:strokeWidth="2dp" />
 
                 <!-- Badge camera nhỏ ở góc avatar - Figma 275:897/275:898 -->
                 <FrameLayout
+                    android:id="@+id/badge_profile_avatar"
                     android:layout_width="17dp"
                     android:layout_height="17dp"
                     android:layout_marginEnd="1dp"
@@ -103,7 +103,7 @@
                     android:layout_marginStart="99dp"
                     android:layout_marginTop="24dp"
                     android:fontFamily="@font/inter_bold"
-                    android:text="@string/profile_name"
+                    tools:text="@string/profile_name"
                     android:textColor="@color/white"
                     android:textSize="17sp"
                     app:layout_constraintStart_toStartOf="parent"
@@ -115,7 +115,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:fontFamily="@font/inter_regular"
-                    android:text="@string/profile_email"
+                    tools:text="@string/profile_email"
                     android:textColor="@color/register_subtitle"
                     android:textSize="14sp"
                     app:layout_constraintStart_toStartOf="@id/tv_profile_name"
@@ -138,22 +138,10 @@
                         android:fontFamily="@font/inter_regular"
                         android:gravity="center"
                         android:paddingHorizontal="8dp"
-                        android:text="@string/profile_level"
+                        tools:text="@string/profile_level"
                         android:textColor="@color/white"
                         android:textSize="11sp" />
 
-                    <TextView
-                        android:id="@+id/tv_profile_language"
-                        android:layout_width="wrap_content"
-                        android:layout_height="22dp"
-                        android:layout_marginStart="9dp"
-                        android:background="@drawable/bg_chip_language"
-                        android:fontFamily="@font/inter_regular"
-                        android:gravity="center"
-                        android:paddingHorizontal="8dp"
-                        android:text="@string/profile_language"
-                        android:textColor="@color/white"
-                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <!-- Icon bút chì -> màn Chỉnh sửa hồ sơ -->
@@ -195,12 +183,14 @@
                     android:src="@drawable/ic_profile_flame" />
 
                 <TextView
+                    android:id="@+id/tv_streak_days"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="57dp"
                     android:layout_marginTop="19dp"
                     android:fontFamily="@font/inter_bold"
-                    android:text="@string/profile_streak_days"
+                    android:text="@string/profile_streak_days_empty"
+                    tools:text="@string/profile_streak_days"
                     android:textColor="@color/white"
                     android:textSize="17sp" />
 

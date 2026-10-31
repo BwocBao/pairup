@@ -9,6 +9,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import android.widget.Button;
 import com.example.pairup.R;
 
 /**
@@ -18,6 +20,8 @@ import com.example.pairup.R;
 public class ForgotPasswordEmailFragment extends Fragment {
 
     private EditText etEmail;
+    private Button btnSendCode;
+    private ForgotPasswordViewModel viewModel;
 
     public ForgotPasswordEmailFragment() {
         super(R.layout.fragment_forgot_email);
@@ -28,9 +32,31 @@ public class ForgotPasswordEmailFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         etEmail = view.findViewById(R.id.etForgotEmail);
+        btnSendCode = view.findViewById(R.id.btnSendCode);
+        viewModel = new ViewModelProvider(requireActivity()).get(ForgotPasswordViewModel.class);
 
-        view.findViewById(R.id.btnSendCode).setOnClickListener(v -> sendCode());
+        btnSendCode.setOnClickListener(v -> sendCode());
         view.findViewById(R.id.tvBackToLogin).setOnClickListener(v -> requireActivity().finish());
+
+        viewModel.getSendBusy().observe(getViewLifecycleOwner(), busy -> {
+            boolean running = Boolean.TRUE.equals(busy);
+            btnSendCode.setEnabled(!running);
+            btnSendCode.setText(running ? R.string.forgot_sending : R.string.forgot_send_code);
+        });
+
+        viewModel.getSendSuccess().observe(getViewLifecycleOwner(), event -> {
+            if (event.getContentIfNotHandled() == null) {
+                return;
+            }
+            ((ForgotPasswordActivity) requireActivity()).submitEmail(viewModel.getEmail());
+        });
+
+        viewModel.getSendError().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void sendCode() {
@@ -50,7 +76,6 @@ public class ForgotPasswordEmailFragment extends Fragment {
             return;
         }
 
-        // TODO: gọi API gửi mã xác nhận về email khi có backend.
-        ((ForgotPasswordActivity) requireActivity()).submitEmail(email);
+        viewModel.sendCode(email);
     }
 }

@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import com.example.pairup.R;
+import android.widget.Button;
 
 /**
  * Bước 3 của luồng quên mật khẩu: đặt mật khẩu mới.
@@ -26,6 +27,8 @@ public class ForgotPasswordResetFragment extends Fragment {
 
     private EditText etNewPassword;
     private EditText etConfirmPassword;
+    private Button btnReset;
+    private ForgotPasswordViewModel viewModel;
     private ImageView ivRuleLength;
     private ImageView ivRuleCase;
     private ImageView ivRuleDigit;
@@ -73,9 +76,42 @@ public class ForgotPasswordResetFragment extends Fragment {
             }
         });
 
-        view.findViewById(R.id.btnResetPassword).setOnClickListener(v -> resetPassword());
+        btnReset = view.findViewById(R.id.btnResetPassword);
+        viewModel = ((ForgotPasswordActivity) requireActivity()).getViewModel();
+        btnReset.setOnClickListener(v -> resetPassword());
+        observeViewModel();
 
         renderRules(getPassword());
+    }
+
+    private void observeViewModel() {
+        viewModel.getResetBusy().observe(getViewLifecycleOwner(), busy -> {
+            boolean running = Boolean.TRUE.equals(busy);
+            btnReset.setEnabled(!running);
+            btnReset.setText(running ? R.string.forgot_resetting : R.string.forgot_reset_button);
+        });
+
+        viewModel.getResetSuccess().observe(getViewLifecycleOwner(), event -> {
+            if (event.getContentIfNotHandled() != null) {
+                ((ForgotPasswordActivity) requireActivity()).showResetSuccessDialog();
+            }
+        });
+
+        viewModel.getResetError().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
+
+        // Phiên đặt lại hết hạn (quá 10 phút hoặc đã dùng): không thử lại được, quay về bước 1 xin mã mới.
+        viewModel.getResetExpired().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                ((ForgotPasswordActivity) requireActivity()).backToEmailStep();
+            }
+        });
     }
 
     private void resetPassword() {
@@ -102,8 +138,7 @@ public class ForgotPasswordResetFragment extends Fragment {
             return;
         }
 
-        // TODO: gọi API đổi mật khẩu khi có backend.
-        ((ForgotPasswordActivity) requireActivity()).showResetSuccessDialog();
+        viewModel.resetPassword(password);
     }
 
     private String getPassword() {

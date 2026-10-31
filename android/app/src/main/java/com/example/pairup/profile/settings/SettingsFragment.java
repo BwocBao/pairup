@@ -9,6 +9,8 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import com.example.pairup.R;
+import com.example.pairup.data.ProfileRepository;
+import com.example.pairup.data.SettingsSync;
 
 /**
  * Màn Cài đặt - Figma 242:978.
@@ -45,6 +47,9 @@ public class SettingsFragment extends Fragment {
                 navController.navigate(R.id.action_settings_to_terms));
 
         view.findViewById(R.id.btn_logout).setOnClickListener(v -> showLogoutDialog());
+
+        // Thấy thay đổi cài đặt từ máy khác: kéo bản mới nhất về trước khi người dùng mở từng màn con
+        new SettingsSync(requireContext(), new ProfileRepository()).pull();
     }
 
     /** Dialog xác nhận đăng xuất (Figma 192:314). */
