@@ -35,14 +35,20 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
         properties = {
                 "pairup.mail.mode=test",
                 "pairup.storage.mode=test",
-                "pairup.chat.dev-create-enabled=true",
                 "pairup.goal.dev-practice-enabled=true",
                 "pairup.push.mode=test",
                 "pairup.call.agora.app-id=0123456789abcdef0123456789abcdef",
                 "pairup.call.agora.app-certificate=fedcba9876543210fedcba9876543210",
                 "pairup.call.sweep-interval=PT1S",
                 "pairup.call.sweep-initial-delay=PT1S",
-                "pairup.cleanup.initial-delay=PT24H"
+                "pairup.match.sweep-interval=PT1S",
+                "pairup.match.sweep-initial-delay=PT1S",
+                "pairup.match.topic-relax-seconds=3",
+                "pairup.match.queue-offline-grace=PT6S",
+                "pairup.match.session-offline-grace=PT3S",
+                "pairup.match.allow-rematch=true",
+                "pairup.cleanup.initial-delay=PT24H",
+                "pairup.notification.cleanup-initial-delay=PT24H"     // như trên: NotificationPushTest gọi tay purge()
         })
 @Import({ContainersConfig.class, IntegrationTest.MailTestConfig.class})
 public abstract class IntegrationTest {

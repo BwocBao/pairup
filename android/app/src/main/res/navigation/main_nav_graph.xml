@@ -46,7 +46,17 @@
         android:id="@+id/notificationsFragment"
         android:name="com.example.pairup.notifications.NotificationsFragment"
         android:label="@string/nav_notifications"
-        tools:layout="@layout/fragment_notifications" />
+        tools:layout="@layout/fragment_notifications">
+
+        <!-- Chạm một thông báo: mở đoạn chat với người đó -->
+        <action
+            android:id="@+id/action_notifications_to_chat"
+            app:destination="@id/chatThreadFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
 
     <fragment
         android:id="@+id/profileFragment"

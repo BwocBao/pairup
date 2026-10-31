@@ -85,6 +85,11 @@ public class WebSocketSessionRegistry {
         return connections.values().stream().filter(c -> c.userId() == userId.longValue()).count();
     }
 
+    /** Người này có ít nhất một kết nối WebSocket đã CONNECT thành công không (dùng để biết "còn online" khi ghép cặp). */
+    public boolean isOnline(Long userId) {
+        return userId != null && countOf(userId) > 0;
+    }
+
     public int size() {
         return connections.size();
     }

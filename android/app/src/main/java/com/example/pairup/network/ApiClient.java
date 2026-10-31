@@ -60,6 +60,11 @@ public final class ApiClient {
         return client.session;
     }
 
+    /** OkHttpClient dùng chung (cho kết nối WebSocket). */
+    public okhttp3.OkHttpClient http() {
+        return client.http;
+    }
+
     /** Đã có token trên máy hay chưa (dùng cho Splash để vào thẳng màn chính). */
     public boolean hasSession() {
         return tokenStore.accessToken() != null;

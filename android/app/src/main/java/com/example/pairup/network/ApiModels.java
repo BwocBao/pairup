@@ -248,17 +248,30 @@ public final class ApiModels {
         public String createdAt;
     }
 
+    /**
+     * Một dòng ở màn Thông báo. type: FRIEND_REQUEST (còn nút Chấp nhận / Từ chối khi resolved = false), FRIEND_ACCEPTED, FRIEND_DECLINED,
+     * MISSED_CALL. actor null nếu người đó đã xóa tài khoản.
+     */
+    public static class NotificationItem {
+        public long id;
+        public String type;
+        public Peer actor;
+        public Long conversationId;
+        public boolean resolved;
+        public boolean read;
+        public String createdAt;
+    }
+
+    /** Một trang thông báo, mới nhất trước. hasMore = true thì gọi tiếp với before = id của dòng CUỐI. unreadCount là tổng số chưa đọc của cả tài khoản. */
+    public static class NotificationPage {
+        public List<NotificationItem> items;
+        public boolean hasMore;
+        public long unreadCount;
+    }
+
     public static class MessagePage {
         public List<Message> messages;
         public boolean hasMore;
-    }
-
-    public static class OpenConversationRequest {
-        public long userId;
-
-        public OpenConversationRequest(long userId) {
-            this.userId = userId;
-        }
     }
 
     public static class MarkReadRequest {
@@ -273,13 +286,30 @@ public final class ApiModels {
         public int readCount;
     }
 
-    /** Sự kiện ở kênh /user/queue/dm: đọc "type" (MESSAGE, ACK, READ) rồi dùng các trường tương ứng, còn lại là null. */
+    /** Sự kiện ở kênh /user/queue/dm: đọc "type" (MESSAGE, ACK, READ, TYPING) rồi dùng các trường tương ứng, còn lại là null. */
     public static class DmEvent {
         public String type;
         public Message message;
         public Long conversationId;
         public Long readerId;
         public Long upToMessageId;
+        public Long typingUserId;             // chỉ có ở TYPING: người kia đang nhập tin trong conversationId
+    }
+
+    /** Nội dung gửi tới /app/dm/typing khi người dùng đang gõ. */
+    public static class DmTypingRequest {
+        public long conversationId;
+
+        public DmTypingRequest(long conversationId) {
+            this.conversationId = conversationId;
+        }
+    }
+
+    /** Lỗi server báo riêng cho mình ở /user/queue/errors; details.clientMsgId cho biết lỗi của tin nào. */
+    public static class WsError {
+        public String code;
+        public String message;
+        public java.util.Map<String, String> details;
     }
 
     /** Nội dung gửi tới /app/dm/send. */

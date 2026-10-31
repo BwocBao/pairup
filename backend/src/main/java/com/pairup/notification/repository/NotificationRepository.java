@@ -1,6 +1,7 @@
 package com.pairup.notification.repository;
 
 import com.pairup.notification.entity.Notification;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -24,6 +25,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      */
     @Query("select n from Notification n where n.userId = :userId and n.id < :before and (:unreadOnly = false or n.readAt is null) order by n.id desc")
     List<Notification> page(@Param("userId") Long userId, @Param("before") Long before, @Param("unreadOnly") boolean unreadOnly, Pageable pageable);
+
+    /** Xóa mọi thông báo tạo trước {@code before} (việc dọn định kỳ, xem NotificationCleanupJob). Trả số dòng đã xóa. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "DELETE FROM notification WHERE created_at < :before", nativeQuery = true)
+    int deleteCreatedBefore(@Param("before") Instant before);
 
     /** Số thông báo chưa đọc của một người (dùng chỉ mục từng phần trên các dòng chưa đọc). */
     @Query("select count(n) from Notification n where n.userId = :userId and n.readAt is null")

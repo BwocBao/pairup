@@ -26,8 +26,8 @@ import java.util.List;
 /**
  * Adapter cho danh sách thông báo - Figma 321:1681.
  *
- * <p>Danh sách hiển thị gồm tiêu đề nhóm và các thẻ thông báo. Nhóm được dựng lại mỗi khi
- * đổi bộ lọc hoặc trạng thái đã đọc để tiêu đề nhóm không bị hiện khi không còn thông báo nào.</p>
+ * <p>Danh sách hiển thị gồm tiêu đề nhóm và các thẻ thông báo. Nhóm được dựng lại mỗi khi ViewModel cấp danh sách mới
+ * để tiêu đề nhóm không bị hiện khi không còn thông báo nào.</p>
  */
 public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -41,51 +41,17 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     private static final int TYPE_SECTION = 0;
     private static final int TYPE_NOTIFICATION = 1;
 
-    private final List<AppNotification> notifications;
+    private List<AppNotification> notifications = new ArrayList<>();
     private final Listener listener;
     private final List<Row> rows = new ArrayList<>();
 
-    private boolean unreadOnly;
-
-    public NotificationAdapter(@NonNull List<AppNotification> notifications,
-                               @NonNull Listener listener) {
-        this.notifications = notifications;
+    public NotificationAdapter(@NonNull Listener listener) {
         this.listener = listener;
-        rebuild();
     }
 
-    /** Lọc chỉ giữ thông báo chưa đọc; bật/tắt đều dựng lại danh sách hiển thị. */
-    public void setUnreadOnly(boolean unreadOnly) {
-        if (this.unreadOnly == unreadOnly) {
-            return;
-        }
-        this.unreadOnly = unreadOnly;
-        rebuild();
-        notifyDataSetChanged();
-    }
-
-    /** Đánh dấu tất cả đã đọc; trả về true nếu có thay đổi. */
-    public boolean markAllRead() {
-        boolean changed = false;
-        for (AppNotification notification : notifications) {
-            if (notification.unread) {
-                notification.unread = false;
-                changed = true;
-            }
-        }
-        if (changed) {
-            rebuild();
-            notifyDataSetChanged();
-        }
-        return changed;
-    }
-
-    /** Đánh dấu một thông báo đã đọc (dùng khi người dùng chạm vào thẻ). */
-    public void markRead(@NonNull AppNotification notification) {
-        if (!notification.unread) {
-            return;
-        }
-        notification.unread = false;
+    /** Thay nguyên danh sách (mới nhất trước, đã lọc ở server theo "Tất cả" / "Chưa đọc"); tiêu đề nhóm dựng lại theo ngày. */
+    public void setNotifications(@NonNull List<AppNotification> list) {
+        notifications = new ArrayList<>(list);
         rebuild();
         notifyDataSetChanged();
     }
@@ -126,9 +92,6 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         rows.clear();
         int currentSection = 0;
         for (AppNotification notification : notifications) {
-            if (unreadOnly && !notification.unread) {
-                continue;
-            }
             if (currentSection != notification.sectionTitleRes) {
                 currentSection = notification.sectionTitleRes;
                 rows.add(Row.section(currentSection));
@@ -217,7 +180,7 @@ public class NotificationAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             time.setTextColor(ContextCompat.getColor(
                     itemView.getContext(), timeColorRes(notification.sectionTitleRes)));
 
-            ChatAvatar.bind(itemView, notification.avatarRes, notification.avatarLetter);
+            ChatAvatar.bind(itemView, notification.avatarUrl, notification.actor);
             bindBadge(notification.badge);
             bindActions(notification);
 

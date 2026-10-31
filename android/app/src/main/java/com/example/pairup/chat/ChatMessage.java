@@ -6,9 +6,10 @@ import androidx.annotation.Nullable;
 /**
  * Một dòng trong màn Đoạn chat - Figma 361:1763.
  *
- * <p>Gồm nhãn ngày, tin nhắn nhận/gửi, trạng thái "Đang nhập" và thẻ lịch hẹn.
- * Tin nhắn tiếng Anh mang thêm {@link #translation}; hàng "Dịch" dưới bong bóng
- * sẽ mở/ẩn bản dịch tiếng Việt.</p>
+ * <p>Gồm nhãn ngày, tin nhắn nhận/gửi, trạng thái "Đang nhập" và thẻ lịch hẹn. Tin nhắn tiếng Anh mang thêm {@link #translation};
+ * hàng "Dịch" dưới bong bóng sẽ mở/ẩn bản dịch tiếng Việt (dịch trên máy bằng ML Kit: chưa làm, hiện luôn null).</p>
+ *
+ * <p>Tin nhắn thật do {@link ChatViewModel} dựng từ dữ liệu server: {@link #key} ổn định để giữ vị trí cuộn, {@link #status} cho tin mình gửi.</p>
  */
 public class ChatMessage {
 
@@ -18,6 +19,17 @@ public class ChatMessage {
         OUTGOING,
         TYPING,
         APPOINTMENT
+    }
+
+    /** Trạng thái của tin MÌNH gửi. */
+    public enum Status {
+        /** Không hiện gì (đã gửi xong, hoặc là tin nhận). */
+        NONE,
+        SENDING,
+        /** Gửi lỗi: chạm vào để gửi lại. */
+        FAILED,
+        /** Người kia đã đọc (chỉ hiện ở tin cuối cùng mình gửi mà người kia đã đọc). */
+        SEEN
     }
 
     @NonNull
@@ -33,40 +45,69 @@ public class ChatMessage {
     /** true: đang mở bản dịch, false: chỉ hiện nhãn "Dịch". */
     public boolean translationExpanded;
 
+    /** Khóa ổn định của dòng (mã tin trên server, hoặc clientMsgId khi tin chưa có mã); null với dòng không phải tin nhắn. */
+    @Nullable
+    public final String key;
+
+    /** Mã tin do app đặt khi gửi; dùng để gửi lại tin lỗi. null với tin nhận. */
+    @Nullable
+    public final String clientMsgId;
+
+    @NonNull
+    public final Status status;
+
     private ChatMessage(@NonNull Kind kind,
                         @Nullable String text,
                         @Nullable String translation,
-                        boolean translationExpanded) {
+                        boolean translationExpanded,
+                        @Nullable String key,
+                        @Nullable String clientMsgId,
+                        @NonNull Status status) {
         this.kind = kind;
         this.text = text;
         this.translation = translation;
         this.translationExpanded = translationExpanded;
+        this.key = key;
+        this.clientMsgId = clientMsgId;
+        this.status = status;
     }
 
     @NonNull
     public static ChatMessage date(@NonNull String label) {
-        return new ChatMessage(Kind.DATE, label, null, false);
+        return new ChatMessage(Kind.DATE, label, null, false, "date:" + label, null, Status.NONE);
     }
 
     @NonNull
     public static ChatMessage incoming(@NonNull String text,
                                        @Nullable String translation,
                                        boolean translationExpanded) {
-        return new ChatMessage(Kind.INCOMING, text, translation, translationExpanded);
+        return new ChatMessage(Kind.INCOMING, text, translation, translationExpanded, null, null, Status.NONE);
     }
 
     @NonNull
     public static ChatMessage outgoing(@NonNull String text) {
-        return new ChatMessage(Kind.OUTGOING, text, null, false);
+        return new ChatMessage(Kind.OUTGOING, text, null, false, null, null, Status.NONE);
+    }
+
+    /** Tin nhận từ người kia, có mã thật trên server. */
+    @NonNull
+    public static ChatMessage incomingReal(@NonNull String key, @NonNull String text) {
+        return new ChatMessage(Kind.INCOMING, text, null, false, key, null, Status.NONE);
+    }
+
+    /** Tin mình gửi (đã có mã thật hoặc còn đang chờ), kèm trạng thái. */
+    @NonNull
+    public static ChatMessage outgoingReal(@NonNull String key, @NonNull String text, @NonNull String clientMsgId, @NonNull Status status) {
+        return new ChatMessage(Kind.OUTGOING, text, null, false, key, clientMsgId, status);
     }
 
     @NonNull
     public static ChatMessage typing(@NonNull String label) {
-        return new ChatMessage(Kind.TYPING, label, null, false);
+        return new ChatMessage(Kind.TYPING, label, null, false, "typing", null, Status.NONE);
     }
 
     @NonNull
     public static ChatMessage appointment() {
-        return new ChatMessage(Kind.APPOINTMENT, null, null, false);
+        return new ChatMessage(Kind.APPOINTMENT, null, null, false, null, null, Status.NONE);
     }
 }

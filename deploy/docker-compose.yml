@@ -27,7 +27,8 @@
 # TÙY CHỌN: muốn thử gọi video thì thêm vào cùng file deploy/.env hai dòng (bạn backend đưa riêng, KHÔNG commit, KHÔNG đăng lên nhóm chat công khai):
 #     AGORA_APP_ID=...
 #     AGORA_APP_CERTIFICATE=...
-# Không có thì API gọi video trả 503 CALL_NOT_CONFIGURED. Thông báo đẩy (FCM) không chạy trong Docker này (cần khóa Firebase riêng của server):
+# Không có thì API gọi video VÀ ghép cặp trả 503 CALL_NOT_CONFIGURED. Chỉ muốn thử CHAT trong ghép cặp (chưa có Agora thật)? Đặt AGORA_APP_ID=bat-ky-chuoi-nao, bỏ trống AGORA_APP_CERTIFICATE:
+# ghép cặp và chat chạy được, riêng phần vào phòng gọi thì không (token rỗng). Thông báo đẩy (FCM) không chạy trong Docker này (cần khóa Firebase riêng của server):
 # khi app mở vẫn nhận cuộc gọi đến qua WebSocket.
 name: pairup
 
@@ -72,8 +73,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: pairup
       SPRING_DATA_REDIS_HOST: redis
       MAIL_MODE: log
-      CHAT_DEV_CREATE: "true"
       PRACTICE_DEV: "true"
+      MATCH_ALLOW_REMATCH: "true"          # hai tài khoản thử được ghép lại nhiều lần
       STORAGE_MODE: ${STORAGE_MODE:-none}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}

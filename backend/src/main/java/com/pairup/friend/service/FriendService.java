@@ -70,7 +70,7 @@ public class FriendService {
             case FRIENDS -> { }
             case REQUESTED -> {
                 if (!me.equals(c.getRequestedBy())) {
-                    becomeFriends(c);                       // người kia đã mời mình trước: hai bên cùng muốn
+                    becomeFriends(c, me);                   // người kia đã mời mình trước: hai bên cùng muốn
                 }
             }
             default -> {
@@ -97,7 +97,7 @@ public class FriendService {
         if (conversationService.isBlocked(me, c.peerOf(me))) {
             throw blocked();
         }
-        becomeFriends(c);
+        becomeFriends(c, me);
         return c;
     }
 
@@ -139,14 +139,14 @@ public class FriendService {
      * Hai người thành bạn: đặt FRIENDS, đóng các lời mời còn chờ, ghi thông báo "Hai bạn đã là bạn" cho CẢ HAI, và đẩy FRIEND_ACCEPTED cho cả hai
      * (máy khác của người vừa bấm cũng nhận để cập nhật).
      */
-    private void becomeFriends(Conversation c) {
+    private void becomeFriends(Conversation c, Long byUserId) {
         c.setFriendStatus(FRIENDS);
         c.setRequestedBy(null);
         c.setFriendsSince(Instant.now());
         notifications.resolveFriendRequests(c.getId());
         notifications.add(c.getUserAId(), FRIEND_ACCEPTED, c.getUserBId(), c.getId());
         notifications.add(c.getUserBId(), FRIEND_ACCEPTED, c.getUserAId(), c.getId());
-        events.publishEvent(new FriendsMade(c.getId(), c.getUserAId(), c.getUserBId()));
+        events.publishEvent(new FriendsMade(c.getId(), c.getUserAId(), c.getUserBId(), byUserId));
     }
 
     /** Phải có lời mời đang chờ do NGƯỜI KIA gửi (không phải do chính mình). */
@@ -182,8 +182,8 @@ public class FriendService {
     public record FriendRequested(Long conversationId, Long requesterId, Long recipientId) {
     }
 
-    /** Hai người vừa thành bạn (userAId nhỏ hơn userBId). */
-    public record FriendsMade(Long conversationId, Long userAId, Long userBId) {
+    /** Hai người vừa thành bạn (userAId nhỏ hơn userBId); {@code byUserId} là người vừa bấm (người kia là người đã mời từ trước). */
+    public record FriendsMade(Long conversationId, Long userAId, Long userBId, Long byUserId) {
     }
 
     /** {@code declinerId} vừa từ chối lời mời của {@code requesterId}. */

@@ -10,17 +10,15 @@ import com.pairup.chat.repository.BlockedUserRepository;
 import com.pairup.chat.repository.ConversationRepository;
 import com.pairup.chat.repository.DirectMessageRepository;
 import com.pairup.common.error.ApiException;
-import com.pairup.common.ratelimit.RateLimiter;
 import com.pairup.user.entity.User;
 import com.pairup.user.repository.UserRepository;
-import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -38,10 +36,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ConversationService {
 
-    /** Kết quả mở cuộc trò chuyện: created = true nếu vừa tạo mới, false nếu đã có từ trước. */
-    public record Opened(Conversation conversation, boolean created) {
-    }
-
     /** Tối đa bấy nhiêu cuộc trò chuyện trong danh sách (chưa phân trang). */
     private static final int LIST_LIMIT = 100;
 
@@ -49,59 +43,36 @@ public class ConversationService {
     private final DirectMessageRepository messages;
     private final BlockedUserRepository blocked;
     private final UserRepository users;
-    private final RateLimiter rateLimiter;
     private final ApplicationEventPublisher events;
 
-    @Value("${pairup.chat.dev-create-enabled:false}") private boolean devCreateEnabled;
-    @Value("${pairup.rate-limit.conversation-create-per-hour:30}") private int createPerHour;
-
     public ConversationService(ConversationRepository conversations, DirectMessageRepository messages,
-                               BlockedUserRepository blocked, UserRepository users, RateLimiter rateLimiter,
+                               BlockedUserRepository blocked, UserRepository users,
                                ApplicationEventPublisher events) {
         this.conversations = conversations;
         this.messages = messages;
         this.blocked = blocked;
         this.users = users;
-        this.rateLimiter = rateLimiter;
         this.events = events;
     }
 
-    // ------------------------------------------------------------------ tạo / mở
+    // ------------------------------------------------------------------ tạo (do hệ thống)
 
     /**
-     * MỞ cuộc trò chuyện với một người (đã có thì trả lại cái cũ). ĐÂY LÀ ĐƯỜNG TẠM cho giai đoạn phát triển.
-     *
-     * Theo thiết kế thật, cuộc trò chuyện chỉ sinh ra SAU KHI hai người được ghép cặp luyện chung (chức năng ghép cặp, chưa làm).
-     * Trong lúc chưa có ghép cặp, đường này cho phép nhắn thử. Nó tắt mặc định (pairup.chat.dev-create-enabled = false) vì
-     * để mở thì ai cũng nhắn được cho bất kỳ ai biết mã người dùng (mã tăng dần nên đoán được) => nguy cơ nhắn tin rác.
-     * Phải tắt khi chạy thật; khi làm xong ghép cặp thì bỏ hẳn đường này.
-     *
-     * Các bước: (0) kiểm tra đang bật; (1) không tự nhắn cho mình; (2) giới hạn số lần tạo mỗi giờ; (3) người kia phải tồn tại,
-     * đã xác nhận email, không bị khóa (không phân biệt các lý do để không lộ thông tin); (4) tạo kiểu "thêm nếu chưa có" rồi đọc lại,
-     * nên hai người cùng mở một lúc vẫn chỉ ra một cuộc trò chuyện.
+     * Mở (hoặc lấy lại) cuộc trò chuyện giữa hai người vừa được GHÉP CẶP, DÀNH CHO HỆ THỐNG, không qua công tắc dev và không cần người dùng gọi.
+     * Gọi NGAY LÚC GHÉP để hai người nhắn được trong lúc gọi, cùng một khung chat với chat riêng. Đây là đường thật để cuộc trò chuyện với người lạ
+     * sinh ra. Mới tạo thì đánh dấu from_match (ẩn khỏi danh sách cho tới khi có tin, xem ConversationRepository.findOfUser); đã có thì giữ nguyên.
+     * Trả mã cuộc trò chuyện.
      */
     @Transactional
-    public Opened open(Long me, Long otherId) {
-        if (!devCreateEnabled) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "FEATURE_DISABLED",
-                    "Chức năng mở cuộc trò chuyện trực tiếp chưa được bật trên máy chủ");
-        }
-        if (otherId == null || otherId <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Mã người dùng không hợp lệ");
-        }
-        if (me.equals(otherId)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Không thể nhắn tin cho chính mình");
-        }
-        rateLimiter.check("rl:conv-create:user:" + me, createPerHour, Duration.ofHours(1));
+    public Long openBetween(Long a, Long b) {
+        String key = Conversation.pairKey(a, b);
+        conversations.insertForMatchIfAbsent(Math.min(a, b), Math.max(a, b), key);
+        return conversations.findByPairKey(key).orElseThrow().getId();
+    }
 
-        users.findById(otherId)
-                .filter(u -> u.isEmailVerified() && !"BANNED".equals(u.getStatus()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy người dùng"));
-
-        String key = Conversation.pairKey(me, otherId);
-        int inserted = conversations.insertIfAbsent(Math.min(me, otherId), Math.max(me, otherId), key);
-        Conversation c = conversations.findByPairKey(key).orElseThrow();
-        return new Opened(c, inserted == 1);
+    /** Mã cuộc trò chuyện của hai người nếu đã có, không tạo mới (dùng khi chỉ đọc). */
+    public Optional<Long> findIdBetween(Long a, Long b) {
+        return conversations.findByPairKey(Conversation.pairKey(a, b)).map(Conversation::getId);
     }
 
     // ------------------------------------------------------------------ quyền truy cập

@@ -256,6 +256,119 @@ public final class ApiModels {
         }
     }
 
+    // ------------------------------------------------------------------ luyện với người (ghép cặp)
+
+    /**
+     * Một buổi luyện với người lạ. status: ACTIVE hoặc ENDED. peer là NGƯỜI KIA. topic là chủ đề chung (null nếu không có).
+     * agora chỉ có khi ACTIVE (token mới ký cho bạn): dùng để vào phòng, tương tự cuộc gọi bạn bè.
+     */
+    public static class MatchSession {
+        public String sessionId;
+        public String status;
+        public String topic;
+        public PracticePeer peer;
+        public Long conversationId;          // cuộc trò chuyện của hai người, có ngay khi ghép xong: chat trong lúc gọi chính là chat riêng này (/app/dm/send)
+        public Boolean peerMic;              // mic của NGƯỜI KIA: true bật, false tắt, null chưa báo (khôi phục khi mở lại app; đang trong buổi theo dõi bằng PEER_MEDIA)
+        public Boolean peerCamera;
+        public String startedAt;
+        public RtcCredentials agora;
+    }
+
+    /** Trạng thái ghép cặp. status: IDLE (rảnh), WAITING (đang chờ, có waitingSince), MATCHED (đang trong buổi, có session). */
+    public static class MatchState {
+        public String status;
+        public String waitingSince;
+        public MatchSession session;
+    }
+
+    /** Sự kiện ở kênh /user/queue/match. type: MATCH_FOUND (vào phòng ngay bằng session.agora; chống trùng theo session.sessionId). */
+    public static class MatchEvent {
+        public String type;
+        public MatchSession session;
+    }
+
+    /**
+     * Sự kiện ở kênh /user/queue/session. type: PEER_DISCONNECTED, PEER_RECONNECTED, SESSION_ENDED. Với SESSION_ENDED: reason (END, NEXT, DISCONNECT),
+     * byPeer (true nếu NGƯỜI KIA kết thúc), durationSeconds, conversationId (dùng cho Lưu bạn luyện, nhắn tin, chặn).
+     */
+    public static class SessionEvent {
+        public String type;
+        public String sessionId;
+        public String reason;
+        public Boolean byPeer;
+        public Integer durationSeconds;
+        public Long conversationId;
+        public Boolean mic;                  // chỉ có ở PEER_MEDIA: mic của NGƯỜI KIA (true bật, false tắt, null chưa báo)
+        public Boolean camera;
+    }
+
+    /** Kết quả khi kết thúc một buổi (màn kết thúc buổi). */
+    public static class SessionSummary {
+        public String sessionId;
+        public String reason;
+        public int durationSeconds;
+        public long conversationId;
+    }
+
+    /** Bộ lọc ghép cặp. topics rỗng = chủ đề nào cũng được. */
+    public static class MatchPreferences {
+        public boolean matchSame;
+        public boolean matchLower;
+        public boolean matchHigher;
+        public List<String> topics;
+    }
+
+    /** Sửa bộ lọc, từng phần: trường nào để null thì giữ nguyên. Ít nhất một cờ trình độ phải bật; tối đa 5 chủ đề (mã trong topics()). */
+    public static class UpdateMatchPreferencesRequest {
+        public Boolean matchSame;
+        public Boolean matchLower;
+        public Boolean matchHigher;
+        public List<String> topics;
+    }
+
+    /** Báo mic/camera của mình, từng phần: trường nào để null thì giữ nguyên; phải có ít nhất một. */
+    public static class MediaStatusRequest {
+        public Boolean mic;
+        public Boolean camera;
+
+        public MediaStatusRequest(Boolean mic, Boolean camera) {
+            this.mic = mic;
+            this.camera = camera;
+        }
+    }
+
+    /** Đánh giá buổi: 1 (👍) hoặc -1 (👎). */
+    public static class RatingRequest {
+        public int rating;
+
+        public RatingRequest(int rating) {
+            this.rating = rating;
+        }
+    }
+
+    /**
+     * Báo cáo người kia. Gửi ĐÚNG MỘT trong sessionId (buổi ghép cặp) và conversationId (khung chat). reason: INSULT, HARASSMENT, SPAM, OTHER.
+     * description không bắt buộc, tối đa 500 ký tự.
+     */
+    public static class ReportRequest {
+        public String sessionId;
+        public Long conversationId;
+        public String reason;
+        public String description;
+    }
+
+    /** Báo cáo vừa gửi; status luôn là PENDING (chờ quản trị viên). */
+    public static class ReportResponse {
+        public long id;
+        public String status;
+    }
+
+    /** Một chủ đề: code để lưu bộ lọc, name để hiển thị. */
+    public static class Topic {
+        public String code;
+        public String name;
+    }
+
     // ------------------------------------------------------------------ thông báo
 
     /**
@@ -369,14 +482,6 @@ public final class ApiModels {
         public boolean hasMore;
     }
 
-    public static class OpenConversationRequest {
-        public long userId;
-
-        public OpenConversationRequest(long userId) {
-            this.userId = userId;
-        }
-    }
-
     public static class MarkReadRequest {
         public long upToMessageId;
 
@@ -396,6 +501,7 @@ public final class ApiModels {
         public Long conversationId;
         public Long readerId;
         public Long upToMessageId;
+        public Long typingUserId;             // chỉ có ở TYPING: người kia đang nhập tin trong conversationId (hiện "đang nhập..." rồi tự tắt sau khoảng 5 giây)
     }
 
     /** Nội dung gửi tới /app/dm/send. */

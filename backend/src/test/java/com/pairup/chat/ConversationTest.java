@@ -2,154 +2,45 @@ package com.pairup.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.pairup.chat.service.ConversationService;
-import com.pairup.support.Api;
 import com.pairup.support.ChatTestBase;
 import com.pairup.support.Json;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.util.ReflectionTestUtils;
 
-/** POST /api/conversations (đường tạm mở cuộc trò chuyện) và GET /api/conversations (màn Tin nhắn). */
+/** GET /api/conversations (màn Tin nhắn). Cuộc trò chuyện được dựng bằng SQL (openConv): đường API tạo trực tiếp đã bỏ, chỉ ghép cặp mới tạo. */
 class ConversationTest extends ChatTestBase {
 
-    @Autowired ConversationService conversationService;
-
-    private Api.Resp open(Account me, long otherId) {
-        return api.post("/api/conversations", Json.of("userId", otherId), me.accessToken());
-    }
-
-    // ------------------------------------------------------------------ mở
+    // ------------------------------------------------------------------ dạng một dòng của danh sách
 
     @Test
-    @DisplayName("Mở lần đầu: 201 và tóm tắt; mở lại 200 cùng mã; người kia mở lại cũng ra đúng cuộc trò chuyện đó; CSDL chỉ có một dòng")
-    void openCreatesThenIsIdempotent() {
+    @DisplayName("Dòng của cuộc trò chuyện mới: người kia (tên, ảnh), chưa có tin, 0 chưa đọc, chưa là bạn, không chặn; mỗi bên thấy ĐÚNG người kia")
+    void freshConversationShape() {
         var a = newVerifiedAccount();
         var b = newVerifiedAccount();
-        long idA = userId(a.email());
-        long idB = userId(b.email());
+        long conv = openConv(a, b);
 
-        var first = open(a, idB);
-        var again = open(a, idB);
-        var fromB = open(b, idA);
+        var fromA = api.get("/api/conversations", a.accessToken());
+        var fromB = api.get("/api/conversations", b.accessToken());
 
-        assertThat(first.status()).isEqualTo(201);
-        assertThat(again.status()).isEqualTo(200);
-        assertThat(fromB.status()).isEqualTo(200);
-        assertThat(again.<Integer>at("$.id")).isEqualTo(first.<Integer>at("$.id"));
-        assertThat(fromB.<Integer>at("$.id")).isEqualTo(first.<Integer>at("$.id"));
-        assertThat(jdbc.queryForObject("select count(*) from conversation", Integer.class)).isEqualTo(1);
-        var row = jdbc.queryForMap("select user_a_id, user_b_id, pair_key from conversation");
-        assertThat(((Number) row.get("user_a_id")).longValue()).isEqualTo(Math.min(idA, idB));
-        assertThat(((Number) row.get("user_b_id")).longValue()).isEqualTo(Math.max(idA, idB));
-        assertThat(row.get("pair_key")).isEqualTo(Math.min(idA, idB) + ":" + Math.max(idA, idB));
+        assertThat(fromA.<Integer>at("$[0].id").longValue()).isEqualTo(conv);
+        assertThat(fromA.<Integer>at("$[0].peer.id").longValue()).isEqualTo(userId(b.email()));
+        assertThat(fromA.<String>at("$[0].peer.displayName")).isEqualTo("Ten Test");
+        assertThat(fromA.<Object>at("$[0].peer.avatarUrl")).isNull();
+        assertThat(fromA.<Object>at("$[0].lastMessage")).isNull();
+        assertThat(fromA.<Integer>at("$[0].unreadCount")).isZero();
+        assertThat(fromA.<String>at("$[0].friendStatus")).isEqualTo("NONE");
+        assertThat(fromA.<String>at("$[0].blockStatus")).isEqualTo("NONE");
+        assertThat(fromB.<Integer>at("$[0].peer.id").longValue()).isEqualTo(userId(a.email()));
     }
 
     @Test
-    @DisplayName("Tóm tắt khi mới mở: người kia (tên, ảnh), chưa có tin, 0 chưa đọc, chưa là bạn, không chặn; mỗi bên thấy ĐÚNG người kia")
-    void openedSummaryShape() {
+    @DisplayName("Chưa đăng nhập: 401; đường API tạo cuộc trò chuyện trực tiếp đã bỏ (POST /api/conversations không còn)")
+    void requiresLoginAndNoDirectCreate() {
         var a = newVerifiedAccount();
-        var b = newVerifiedAccount();
-
-        var fromA = open(a, userId(b.email()));
-        var fromB = open(b, userId(a.email()));
-
-        assertThat(fromA.<Integer>at("$.peer.id").longValue()).isEqualTo(userId(b.email()));
-        assertThat(fromA.<String>at("$.peer.displayName")).isEqualTo("Ten Test");
-        assertThat(fromA.<Object>at("$.peer.avatarUrl")).isNull();
-        assertThat(fromA.<Object>at("$.lastMessage")).isNull();
-        assertThat(fromA.<Integer>at("$.unreadCount")).isZero();
-        assertThat(fromA.<String>at("$.friendStatus")).isEqualTo("NONE");
-        assertThat(fromA.<String>at("$.blockStatus")).isEqualTo("NONE");
-        assertThat(fromB.<Integer>at("$.peer.id").longValue()).isEqualTo(userId(a.email()));
-    }
-
-    @Test
-    @DisplayName("Tự nhắn cho chính mình, mã lạ, mã sai kiểu: 400; người không tồn tại, chưa xác nhận email, bị khóa: đều 404 (không phân biệt)")
-    void invalidTargets() {
-        var a = newVerifiedAccount();
-        long unverified = insertUser("chua-xac-nhan@test.com", "ACTIVE", false);
-        long banned = insertUser("bi-khoa@test.com", "BANNED", true);
-
-        assertThat(open(a, userId(a.email())).status()).as("tự nhắn mình").isEqualTo(400);
-        assertThat(open(a, 0).status()).isEqualTo(400);
-        assertThat(open(a, -5).status()).isEqualTo(400);
-        assertThat(api.post("/api/conversations", Json.of("userId", "abc"), a.accessToken()).status()).isEqualTo(400);
-        assertThat(api.post("/api/conversations", "{}", a.accessToken()).status()).isEqualTo(400);
-        assertThat(open(a, 999_999L).status()).as("không tồn tại").isEqualTo(404);
-        assertThat(open(a, unverified).status()).as("chưa xác nhận email").isEqualTo(404);
-        assertThat(open(a, banned).status()).as("bị khóa").isEqualTo(404);
-        assertThat(jdbc.queryForObject("select count(*) from conversation", Integer.class)).isZero();
-    }
-
-    @Test
-    @DisplayName("Chưa đăng nhập: 401")
-    void requiresLogin() {
-        assertThat(api.post("/api/conversations", Json.of("userId", 1)).status()).isEqualTo(401);
         assertThat(api.get("/api/conversations").status()).isEqualTo(401);
-    }
-
-    @Test
-    @DisplayName("Đường tạm bị TẮT (mặc định khi chạy thật): 403 FEATURE_DISABLED và không tạo gì")
-    void disabledByDefaultFlag() {
-        var a = newVerifiedAccount();
-        var b = newVerifiedAccount();
-        ReflectionTestUtils.setField(conversationService, "devCreateEnabled", false);
-        try {
-            var r = open(a, userId(b.email()));
-
-            assertThat(r.status()).isEqualTo(403);
-            assertThat(r.code()).isEqualTo("FEATURE_DISABLED");
-            assertThat(jdbc.queryForObject("select count(*) from conversation", Integer.class)).isZero();
-        } finally {
-            ReflectionTestUtils.setField(conversationService, "devCreateEnabled", true);
-        }
-    }
-
-    @Test
-    @DisplayName("8 yêu cầu mở CÙNG LÚC (cả hai chiều): đúng một cuộc trò chuyện, đúng một yêu cầu nhận 201, không lỗi 500")
-    void concurrentOpenCreatesOne() throws Exception {
-        var a = newVerifiedAccount();
-        var b = newVerifiedAccount();
-        ExecutorService pool = Executors.newFixedThreadPool(8);
-        try {
-            List<Callable<Api.Resp>> jobs = new ArrayList<>();
-            for (int i = 0; i < 8; i++) {
-                boolean fromA = i % 2 == 0;
-                jobs.add(() -> fromA ? open(a, userId(b.email())) : open(b, userId(a.email())));
-            }
-            List<Integer> statuses = new ArrayList<>();
-            for (Future<Api.Resp> f : pool.invokeAll(jobs)) {
-                statuses.add(f.get().status());
-            }
-
-            assertThat(statuses).as("mã trạng thái: %s", statuses).allMatch(s -> s == 200 || s == 201);
-            assertThat(statuses.stream().filter(s -> s == 201).count()).isEqualTo(1);
-            assertThat(jdbc.queryForObject("select count(*) from conversation", Integer.class)).isEqualTo(1);
-        } finally {
-            pool.shutdownNow();
-        }
-    }
-
-    @Test
-    @DisplayName("Giới hạn: mở tối đa 30 cuộc trò chuyện mỗi giờ; lần 31 bị 429")
-    void createRateLimit() {
-        var a = newVerifiedAccount();
-        List<Integer> statuses = new ArrayList<>();
-        for (int i = 0; i < 31; i++) {
-            long other = insertUser("lan-" + i + "@test.com", "ACTIVE", true);
-            statuses.add(open(a, other).status());
-        }
-
-        assertThat(statuses.subList(0, 30)).containsOnly(201);
-        assertThat(statuses.get(30)).isEqualTo(429);
+        assertThat(api.post("/api/conversations", Json.of("userId", 1)).status()).isEqualTo(401);
+        assertThat(api.post("/api/conversations", Json.of("userId", 1), a.accessToken()).status()).as("không còn đường tạo trực tiếp").isIn(404, 405);
     }
 
     // ------------------------------------------------------------------ danh sách

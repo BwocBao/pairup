@@ -52,7 +52,7 @@ public class SettingsController {
             | `showOnline` | cho người khác thấy mình đang online |
             | `allowInvites` | cho phép nhận lời mời luyện |
             | `aiMemoryEnabled` | cho AI nhớ nội dung các buổi trước |
-            | `pushEnabled` | bật thông báo đẩy |
+            | `pushEnabled` | bật thông báo đẩy khi không mở app: tin nhắn mới và kết bạn. Tắt thì server không đẩy hai loại này nữa; **cuộc gọi đến vẫn đổ chuông** (tắt cũng lỡ cuộc gọi thì vô nghĩa) |
             """)
     @ApiResponse(responseCode = "200", description = "Cài đặt đầy đủ của người dùng.")
     @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")

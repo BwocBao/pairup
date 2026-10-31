@@ -19,11 +19,17 @@ public abstract class ChatTestBase extends IntegrationTest {
 
     // ------------------------------------------------------------------ cuộc trò chuyện
 
-    /** A mở cuộc trò chuyện với B (đường tạm), trả mã cuộc trò chuyện. */
+    /**
+     * Tạo cuộc trò chuyện giữa A và B bằng SQL (có rồi thì lấy lại), trả mã. Ngoài đời, cuộc trò chuyện chỉ sinh ra khi hai người được ghép cặp
+     * (hoặc cùng nhau trò chuyện từ trước); đường API tạo trực tiếp đã bỏ, nên test dựng dữ liệu thẳng ở đây.
+     */
     protected long openConv(Account a, Account b) {
-        var r = api.post("/api/conversations", Json.of("userId", userId(b.email())), a.accessToken());
-        assertThat(r.status()).as("mở cuộc trò chuyện: %s", r.body()).isIn(200, 201);
-        return ((Number) r.at("$.id")).longValue();
+        long x = userId(a.email());
+        long y = userId(b.email());
+        String key = Math.min(x, y) + ":" + Math.max(x, y);
+        jdbc.update("insert into conversation (user_a_id, user_b_id, pair_key) values (?, ?, ?) on conflict (pair_key) do nothing",
+                Math.min(x, y), Math.max(x, y), key);
+        return jdbc.queryForObject("select id from conversation where pair_key = ?", Long.class, key);
     }
 
     // ------------------------------------------------------------------ WebSocket

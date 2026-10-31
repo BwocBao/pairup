@@ -3,13 +3,13 @@ package com.example.pairup.network;
 import com.example.pairup.network.ApiModels.AuthResponse;
 import com.example.pairup.network.ApiModels.ChangePasswordRequest;
 import com.example.pairup.network.ApiModels.Conversation;
+import com.example.pairup.network.ApiModels.NotificationPage;
 import com.example.pairup.network.ApiModels.GoalToday;
 import com.example.pairup.network.ApiModels.EmailRequest;
 import com.example.pairup.network.ApiModels.LoginRequest;
 import com.example.pairup.network.ApiModels.MarkReadRequest;
 import com.example.pairup.network.ApiModels.MarkReadResponse;
 import com.example.pairup.network.ApiModels.MessagePage;
-import com.example.pairup.network.ApiModels.OpenConversationRequest;
 import com.example.pairup.network.ApiModels.RefreshRequest;
 import com.example.pairup.network.ApiModels.RegisterRequest;
 import com.example.pairup.network.ApiModels.RegisterResponse;
@@ -118,10 +118,6 @@ public interface PairUpApi {
 
     // ------------------------------------------------------------------ tin nhắn (gửi và nhận tin qua WebSocket, xem PairUpStompClient)
 
-    /** API TẠM cho giai đoạn phát triển (cần CHAT_DEV_CREATE=true ở backend). */
-    @POST("api/conversations")
-    Call<Conversation> openConversation(@Body OpenConversationRequest body);
-
     @GET("api/conversations")
     Call<List<Conversation>> conversations();
 
@@ -140,4 +136,26 @@ public interface PairUpApi {
 
     @POST("api/conversations/{id}/unblock")
     Call<Void> unblock(@Path("id") long conversationId);
+
+    // ------------------------------------------------------------------ kết bạn (lời mời trong màn Thông báo)
+
+    /** Chấp nhận lời mời của người kia: hai người thành bạn. 409 NO_PENDING_REQUEST nếu lời mời không còn. */
+    @POST("api/conversations/{id}/friend-request/accept")
+    Call<Conversation> acceptFriend(@Path("id") long conversationId);
+
+    /** Từ chối lời mời của người kia. */
+    @POST("api/conversations/{id}/friend-request/decline")
+    Call<Conversation> declineFriend(@Path("id") long conversationId);
+
+    // ------------------------------------------------------------------ thông báo
+
+    /** before: id của dòng cuối trang trước (null = từ mới nhất); limit 1 đến 100 (null = 30); unreadOnly cho bộ lọc "Chưa đọc". */
+    @GET("api/notifications")
+    Call<NotificationPage> notifications(@Query("unreadOnly") boolean unreadOnly, @Query("before") Long before, @Query("limit") Integer limit);
+
+    @PUT("api/notifications/{id}/read")
+    Call<Void> markNotificationRead(@Path("id") long id);
+
+    @PUT("api/notifications/read-all")
+    Call<Void> markAllNotificationsRead();
 }

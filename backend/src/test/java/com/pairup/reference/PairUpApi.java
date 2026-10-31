@@ -2,6 +2,9 @@ package com.pairup.reference;
 
 import com.pairup.reference.ApiModels.AuthResponse;
 import com.pairup.reference.ApiModels.CallInfo;
+import com.pairup.reference.ApiModels.SessionSummary;
+import com.pairup.reference.ApiModels.Topic;
+import com.pairup.reference.ApiModels.UpdateMatchPreferencesRequest;
 import com.pairup.reference.ApiModels.ChangePasswordRequest;
 import com.pairup.reference.ApiModels.Conversation;
 import com.pairup.reference.ApiModels.DevPracticeRequest;
@@ -10,10 +13,15 @@ import com.pairup.reference.ApiModels.GoalToday;
 import com.pairup.reference.ApiModels.EmailRequest;
 import com.pairup.reference.ApiModels.LoginRequest;
 import com.pairup.reference.ApiModels.MarkReadRequest;
+import com.pairup.reference.ApiModels.MatchPreferences;
+import com.pairup.reference.ApiModels.MediaStatusRequest;
+import com.pairup.reference.ApiModels.RatingRequest;
+import com.pairup.reference.ApiModels.ReportRequest;
+import com.pairup.reference.ApiModels.ReportResponse;
+import com.pairup.reference.ApiModels.MatchState;
 import com.pairup.reference.ApiModels.MarkReadResponse;
 import com.pairup.reference.ApiModels.MessagePage;
 import com.pairup.reference.ApiModels.NotificationPage;
-import com.pairup.reference.ApiModels.OpenConversationRequest;
 import com.pairup.reference.ApiModels.RefreshRequest;
 import com.pairup.reference.ApiModels.RegisterTokenRequest;
 import com.pairup.reference.ApiModels.RegisterRequest;
@@ -166,6 +174,53 @@ public interface PairUpApi {
     @POST("api/notifications/unregister-token")
     Call<Void> unregisterPushToken(@Body RegisterTokenRequest request);
 
+    // ------------------------------------------------------------------ luyện với người (ghép cặp; sự kiện qua WebSocket /user/queue/match và /user/queue/session)
+
+    /**
+     * Bấm tìm bạn luyện (phải đang nối WebSocket). Kết quả MATCHED (vào phòng ngay bằng session.agora) hoặc WAITING (chờ sự kiện MATCH_FOUND).
+     * Bấm lặp lại vô hại. Lỗi: 409 ALREADY_IN_CALL (đang trong cuộc gọi bạn bè), 503 CALL_NOT_CONFIGURED.
+     */
+    @POST("api/match/join")
+    Call<MatchState> matchJoin();
+
+    /** Hủy tìm. Thường trả IDLE; trả MATCHED nếu đúng lúc đó đã được ghép (phải vào phòng, đừng bỏ qua). */
+    @POST("api/match/leave")
+    Call<MatchState> matchLeave();
+
+    /** Hỏi lại trạng thái khi mở app / nối lại mạng, và xin token MỚI khi sắp hết hạn (session.agora.expiresAt). */
+    @GET("api/match/current")
+    Call<MatchState> matchCurrent();
+
+    /** Next: kết thúc buổi (lý do NEXT) rồi vào hàng đợi lại. Kết quả WAITING hoặc MATCHED. 404 SESSION_NOT_FOUND nếu không thuộc buổi. */
+    @POST("api/match/sessions/{id}/next")
+    Call<MatchState> matchNext(@Path("id") String sessionId);
+
+    /** Kết thúc buổi (lý do END). Gọi lặp lại vô hại, trả kết quả cuối. conversationId dùng cho Lưu bạn luyện (friendRequest), nhắn tin, chặn. */
+    @POST("api/match/sessions/{id}/end")
+    Call<SessionSummary> matchEnd(@Path("id") String sessionId);
+
+    /** Báo mic/camera của mình (204). Người kia nhận PEER_MEDIA. 409 SESSION_ENDED nếu buổi đã kết thúc. */
+    @PUT("api/match/sessions/{id}/status")
+    Call<Void> matchMediaStatus(@Path("id") String sessionId, @Body MediaStatusRequest body);
+
+    /** 👍 (1) / 👎 (-1) sau khi buổi kết thúc (204). 409 SESSION_NOT_ENDED nếu buổi còn đang diễn ra; đánh giá lại thì ghi đè. */
+    @POST("api/match/sessions/{id}/rating")
+    Call<Void> matchRate(@Path("id") String sessionId, @Body RatingRequest body);
+
+    /** Báo cáo người kia (201 PENDING). 409 ALREADY_REPORTED nếu đã báo cáo, 429 nếu quá 10 báo cáo mỗi giờ. Không tự chặn: muốn chặn thì gọi API chặn riêng. */
+    @POST("api/reports")
+    Call<ReportResponse> report(@Body ReportRequest body);
+
+    @GET("api/match/preferences")
+    Call<MatchPreferences> matchPreferences();
+
+    /** Sửa từng phần. 400 VALIDATION_ERROR: tắt hết cờ trình độ, chủ đề lạ, quá 5 chủ đề. */
+    @PUT("api/match/preferences")
+    Call<MatchPreferences> updateMatchPreferences(@Body UpdateMatchPreferencesRequest body);
+
+    @GET("api/topics")
+    Call<List<Topic>> topics();
+
     // ------------------------------------------------------------------ thông báo
 
     /** before: id của dòng cuối trang trước (null = từ mới nhất); limit 1 đến 100 (null = 30); unreadOnly cho bộ lọc "Chưa đọc". */
@@ -193,10 +248,6 @@ public interface PairUpApi {
     Call<Void> devPracticeReset();
 
     // ------------------------------------------------------------------ tin nhắn (gửi và nhận tin qua WebSocket, xem PairUpStompClient)
-
-    /** API TẠM cho giai đoạn phát triển (cần CHAT_DEV_CREATE=true ở backend). */
-    @POST("api/conversations")
-    Call<Conversation> openConversation(@Body OpenConversationRequest body);
 
     @GET("api/conversations")
     Call<List<Conversation>> conversations();

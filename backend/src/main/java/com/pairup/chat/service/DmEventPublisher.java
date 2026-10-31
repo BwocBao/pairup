@@ -42,6 +42,11 @@ public class DmEventPublisher {
         push(e.senderId(), DmEvent.read(e.conversationId(), e.readerId(), e.upToMessageId()));
     }
 
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onTyping(TypingEvent e) {
+        push(e.recipientId(), DmEvent.typing(e.conversationId(), e.typingUserId()));
+    }
+
     private void push(Long userId, DmEvent event) {
         try {
             messaging.convertAndSendToUser(String.valueOf(userId), QUEUE, event);

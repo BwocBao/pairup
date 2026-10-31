@@ -15,7 +15,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class CapturingPushSender implements PushSender {
 
     /** Một lần gửi: tới những mã nào, nội dung, ưu tiên cao hay không, hạn giao. */
-    public record Sent(List<String> tokens, Map<String, String> data, boolean urgent, Duration ttl) {
+    public record Sent(List<String> tokens, Map<String, String> data, boolean urgent, Duration ttl, String collapseKey) {
         public String type() {
             return data.get("type");
         }
@@ -25,8 +25,8 @@ public class CapturingPushSender implements PushSender {
     private final Set<String> dead = ConcurrentHashMap.newKeySet();
 
     @Override
-    public List<String> send(List<String> tokens, Map<String, String> data, boolean urgent, Duration ttl) {
-        sent.add(new Sent(List.copyOf(tokens), Map.copyOf(data), urgent, ttl));
+    public List<String> send(List<String> tokens, Map<String, String> data, boolean urgent, Duration ttl, String collapseKey) {
+        sent.add(new Sent(List.copyOf(tokens), Map.copyOf(data), urgent, ttl, collapseKey));
         return tokens.stream().filter(dead::contains).toList();
     }
 

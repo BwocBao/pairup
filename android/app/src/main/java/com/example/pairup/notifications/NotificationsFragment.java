@@ -3,14 +3,21 @@ package com.example.pairup.notifications;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pairup.R;
+import com.example.pairup.chat.ChatFragment;
+import com.example.pairup.data.AuthRepository;
+import com.example.pairup.data.ChatRepository;
+import com.example.pairup.network.ApiModels.Conversation;
 
 /**
  * Tab Thông báo - Figma 321:1681.
@@ -18,15 +25,18 @@ import com.example.pairup.R;
  * <p>Gồm tiêu đề, bộ lọc Tất cả / Chưa đọc, danh sách thông báo chia nhóm theo ngày và nút
  * ba chấm mở sheet tùy chọn (Figma 346:1519). Thông báo chưa đọc có nền xanh #3C4AA6.</p>
  *
- * <p>Danh sách loại thông báo chưa chốt nên dữ liệu là mẫu và màn hình không gọi mạng;
- * TODO: ghép API thông báo khi backend sẵn sàng.</p>
+ * <p>Dữ liệu thật từ server ({@link NotificationsViewModel}): bốn loại hiện có là lời mời kết bạn, được chấp nhận, bị từ chối và cuộc gọi nhỡ.
+ * Chạm một thẻ là đánh dấu đã đọc và mở đoạn chat với người đó; "Chấp nhận" và "Từ chối" trả lời lời mời kết bạn ngay trên thẻ. Tin nhắn
+ * mới KHÔNG nằm ở đây (chỉ có thông báo đẩy và màn Tin nhắn). "Mời luyện lại" tạm mở đoạn chat vì màn gọi video chưa nối Agora.</p>
  */
 public class NotificationsFragment extends Fragment {
 
+    private NotificationsViewModel viewModel;
     private NotificationAdapter adapter;
     private TextView filterAll;
     private TextView filterUnread;
     private TextView emptyView;
+    private RecyclerView list;
 
     public NotificationsFragment() {
         super(R.layout.fragment_notifications);
@@ -36,58 +46,95 @@ public class NotificationsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        viewModel = new ViewModelProvider(this).get(NotificationsViewModel.class);
+
         filterAll = view.findViewById(R.id.tv_filter_all);
         filterUnread = view.findViewById(R.id.tv_filter_unread);
         emptyView = view.findViewById(R.id.tv_notifications_empty);
 
-        RecyclerView list = view.findViewById(R.id.rv_notifications);
-        list.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new NotificationAdapter(
-                NotificationSampleData.notifications(requireContext()),
-                new NotificationAdapter.Listener() {
-                    @Override
-                    public void onNotificationClick(@NonNull AppNotification notification) {
-                        // TODO: mở màn hình tương ứng (đoạn chat, lời mời, hồ sơ...) khi có backend.
-                        adapter.markRead(notification);
-                        updateEmptyState();
-                    }
+        list = view.findViewById(R.id.rv_notifications);
+        LinearLayoutManager layoutManager = new LinearLayoutManager(requireContext());
+        list.setLayoutManager(layoutManager);
+        adapter = new NotificationAdapter(new NotificationAdapter.Listener() {
+            @Override
+            public void onNotificationClick(@NonNull AppNotification notification) {
+                viewModel.markRead(notification);
+                openChat(notification);
+            }
 
-                    @Override
-                    public void onNotificationAction(@NonNull AppNotification notification,
-                                                     @NonNull NotificationAction action) {
-                        // TODO: gọi API Mời luyện lại / Chấp nhận / Từ chối khi backend sẵn sàng.
-                        adapter.markRead(notification);
-                        updateEmptyState();
-                    }
-                });
+            @Override
+            public void onNotificationAction(@NonNull AppNotification notification,
+                                             @NonNull NotificationAction action) {
+                switch (action.style) {
+                    case ACCEPT:
+                        viewModel.acceptFriend(notification);
+                        break;
+                    case DECLINE:
+                        viewModel.declineFriend(notification);
+                        break;
+                    default:
+                        // "Mời luyện lại": cuộc gọi chưa nối, mở đoạn chat để nhắn thay.
+                        viewModel.markRead(notification);
+                        openChat(notification);
+                        break;
+                }
+            }
+        });
         list.setAdapter(adapter);
+        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                // kéo xuống gần cuối thì tải trang cũ hơn
+                if (dy > 0 && layoutManager.findLastVisibleItemPosition() >= adapter.getItemCount() - 3) {
+                    viewModel.loadMore();
+                }
+            }
+        });
 
         filterAll.setOnClickListener(v -> showFilter(false));
         filterUnread.setOnClickListener(v -> showFilter(true));
-
         view.findViewById(R.id.btn_notification_options)
                 .setOnClickListener(v -> showOptionsSheet());
-
         getParentFragmentManager().setFragmentResultListener(
                 NotificationOptionsBottomSheetFragment.REQUEST_KEY,
-                this,
+                getViewLifecycleOwner(),
                 (requestKey, result) -> {
                     String action = result.getString(
                             NotificationOptionsBottomSheetFragment.RESULT_ACTION);
                     if (NotificationOptionsBottomSheetFragment.ACTION_MARK_ALL_READ
                             .equals(action)) {
-                        adapter.markAllRead();
-                        updateEmptyState();
+                        viewModel.markAllRead();
                     }
                 });
 
-        showFilter(false);
+        viewModel.getItems().observe(getViewLifecycleOwner(), items -> {
+            adapter.setNotifications(items);
+            updateEmptyState();
+        });
+        viewModel.getLoaded().observe(getViewLifecycleOwner(), loaded -> updateEmptyState());
+        viewModel.getError().observe(getViewLifecycleOwner(), event -> {
+            String message = event == null ? null : event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        showFilter(viewModel.isUnreadOnly());
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        // quay lại tab: có thể đã có thông báo mới hoặc đã xử lý ở màn khác
+        if (viewModel != null) {
+            viewModel.refresh();
+        }
     }
 
     private void showFilter(boolean unreadOnly) {
         filterAll.setSelected(!unreadOnly);
         filterUnread.setSelected(unreadOnly);
-        adapter.setUnreadOnly(unreadOnly);
+        viewModel.setUnreadOnly(unreadOnly);
         emptyView.setText(unreadOnly
                 ? R.string.notifications_empty_unread
                 : R.string.notifications_empty);
@@ -99,7 +146,36 @@ public class NotificationsFragment extends Fragment {
                 .show(getParentFragmentManager(), NotificationOptionsBottomSheetFragment.TAG);
     }
 
+    /** Hiện câu "chưa có thông báo" khi đã tải xong mà danh sách rỗng. */
     private void updateEmptyState() {
-        emptyView.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+        boolean loaded = Boolean.TRUE.equals(viewModel.getLoaded().getValue());
+        emptyView.setVisibility(loaded && adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /** Mở đoạn chat của thông báo (nếu có cuộc trò chuyện liên quan), kèm đủ tên, ảnh và trạng thái chặn lấy từ server. */
+    private void openChat(@NonNull AppNotification notification) {
+        if (notification.conversationId == null) {
+            return;
+        }
+        new ChatRepository().conversation(notification.conversationId, new AuthRepository.Callback<Conversation>() {
+            @Override
+            public void onSuccess(Conversation c) {
+                if (!isAdded()) {
+                    return;
+                }
+                Bundle args = ChatFragment.argsFor(c.id, c.peer == null ? 0 : c.peer.id,
+                        c.peer == null || c.peer.displayName == null ? notification.actor : c.peer.displayName,
+                        c.peer == null ? null : c.peer.avatarUrl,
+                        c.blockStatus == null ? "NONE" : c.blockStatus);
+                NavHostFragment.findNavController(NotificationsFragment.this).navigate(R.id.action_notifications_to_chat, args);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isAdded()) {
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 }

@@ -26,6 +26,15 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             + " on conflict (pair_key) do nothing", nativeQuery = true)
     int insertIfAbsent(@Param("a") Long a, @Param("b") Long b, @Param("key") String pairKey);
 
+    /**
+     * Như {@link #insertIfAbsent} nhưng đánh dấu cuộc trò chuyện do GHÉP CẶP tạo (from_match = true, xem V11): bị ẩn khỏi danh sách cho tới khi có tin,
+     * có kết bạn, hoặc đang trong một buổi ghép. Cuộc trò chuyện đã có thì giữ nguyên (không đổi cờ).
+     */
+    @Modifying
+    @Query(value = "insert into conversation (user_a_id, user_b_id, pair_key, from_match) values (:a, :b, :key, true)"
+            + " on conflict (pair_key) do nothing", nativeQuery = true)
+    int insertForMatchIfAbsent(@Param("a") Long a, @Param("b") Long b, @Param("key") String pairKey);
+
     Optional<Conversation> findByPairKey(String pairKey);
 
     /** {@code me} có thuộc cuộc trò chuyện {@code id} không. Chỉ đếm, không nạp cuộc trò chuyện vào bộ nhớ (để lần nạp có khóa sau đó luôn đọc dữ liệu mới nhất). */
@@ -43,8 +52,13 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     /**
      * Các cuộc trò chuyện của một người, cái có hoạt động mới nhất lên đầu (chưa có tin nào thì tính theo lúc tạo).
      * Pageable để giới hạn số dòng trả về.
+     *
+     * ẨN cuộc trò chuyện do ghép cặp tạo (from_match) mà CHƯA có tin nào, chưa kết bạn (NONE) và hai người không còn trong một buổi ghép đang diễn ra:
+     * người lạ bấm Next không để lại cuộc trò chuyện rỗng trong danh sách. Cuộc trò chuyện vẫn tồn tại, nhắn được bình thường, và hiện ra khi có tin đầu tiên.
      */
-    @Query("select c from Conversation c where c.userAId = :me or c.userBId = :me"
+    @Query("select c from Conversation c where (c.userAId = :me or c.userBId = :me)"
+            + " and (c.fromMatch = false or c.lastMessageAt is not null or c.friendStatus <> 'NONE'"
+            + "      or exists (select 1 from MatchSession s where s.pairKey = c.pairKey and s.status = 'ACTIVE'))"
             + " order by coalesce(c.lastMessageAt, c.createdAt) desc, c.id desc")
     List<Conversation> findOfUser(@Param("me") Long me, Pageable page);
 
