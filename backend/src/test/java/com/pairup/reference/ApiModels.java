@@ -204,6 +204,81 @@ public final class ApiModels {
         public FriendUser user;
     }
 
+    // ------------------------------------------------------------------ gọi video cho bạn bè
+
+    /** Thông tin vào phòng gọi Agora: appId để khởi tạo SDK, rồi joinChannel(token, channel, uid). uid PHẢI đúng số này. token rỗng nếu server chưa bật chứng chỉ (chỉ khi thử). */
+    public static class RtcCredentials {
+        public String appId;
+        public String channel;
+        public int uid;
+        public String token;
+        public String expiresAt;              // gọi lại GET /api/calls/{id} trước lúc này để lấy token mới
+    }
+
+    /**
+     * Trạng thái một cuộc gọi. status: RINGING, ACCEPTED, ENDED, REJECTED, CANCELLED, EXPIRED, BUSY. role: CALLER hoặc CALLEE. peer là NGƯỜI KIA.
+     * agora chỉ có khi status = ACCEPTED (token mới ký cho bạn); các trạng thái khác là null.
+     */
+    public static class CallInfo {
+        public String callId;
+        public long conversationId;
+        public String status;
+        public String role;
+        public PracticePeer peer;
+        public String createdAt;
+        public String expiresAt;              // hết hạn đổ chuông: đếm ngược trên màn "Đang mời..."
+        public String acceptedAt;             // null nếu chưa ai nhận
+        public String endedAt;                // null nếu chưa kết thúc
+        public Integer durationSeconds;       // null nếu chưa được nhận hoặc chưa kết thúc
+        public RtcCredentials agora;
+    }
+
+    /**
+     * Sự kiện ở kênh /user/queue/call. type: INVITE (có người gọi: popup + chuông), ACCEPTED (đã nhận; người gọi nhận kèm agora để vào phòng),
+     * REJECTED, CANCELLED, EXPIRED, ENDED. peer là NGƯỜI KIA từ góc nhìn của người nhận. Chống trùng theo callId (thông báo đẩy FCM có thể tới cùng lúc).
+     */
+    public static class CallEvent {
+        public String type;
+        public String callId;
+        public long conversationId;
+        public PracticePeer peer;
+        public String expiresAt;              // chỉ có ở INVITE
+        public Integer durationSeconds;       // chỉ có ở ENDED
+        public RtcCredentials agora;          // chỉ có ở ACCEPTED gửi cho NGƯỜI GỌI
+    }
+
+    /** Gửi mã thiết bị FCM của máy này (đăng ký để nhận cuộc gọi khi app tắt) hoặc xóa nó (đăng xuất). */
+    public static class RegisterTokenRequest {
+        public String fcmToken;
+
+        public RegisterTokenRequest(String fcmToken) {
+            this.fcmToken = fcmToken;
+        }
+    }
+
+    // ------------------------------------------------------------------ thông báo
+
+    /**
+     * Một dòng ở màn Thông báo. type: FRIEND_REQUEST (còn nút Chấp nhận / Từ chối khi resolved = false), FRIEND_ACCEPTED, FRIEND_DECLINED,
+     * MISSED_CALL (nút "Mời luyện lại" = startCall(conversationId)). actor null nếu người đó đã xóa tài khoản.
+     */
+    public static class NotificationItem {
+        public long id;
+        public String type;
+        public PracticePeer actor;
+        public Long conversationId;
+        public boolean resolved;
+        public boolean read;
+        public String createdAt;
+    }
+
+    /** Một trang thông báo, mới nhất trước. hasMore = true thì gọi tiếp với before = id của dòng CUỐI. unreadCount là tổng số chưa đọc của cả tài khoản. */
+    public static class NotificationPage {
+        public List<NotificationItem> items;
+        public boolean hasMore;
+        public long unreadCount;
+    }
+
     // ------------------------------------------------------------------ mục tiêu hôm nay
 
     public static class PracticePeer {

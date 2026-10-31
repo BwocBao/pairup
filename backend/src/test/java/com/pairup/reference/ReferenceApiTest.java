@@ -433,6 +433,26 @@ class ReferenceApiTest extends ChatTestBase {
         assertThat(phone.client.api.me().execute().body().avatarUrl).isNull();
     }
 
+    @Test
+    @DisplayName("Đăng xuất mọi thiết bị KHÁC qua Retrofit (logoutOthers): máy gọi ở lại, máy kia bị đá về màn Đăng nhập")
+    void logoutOthers() throws Exception {
+        Phone mine = new Phone();
+        Phone other = new Phone();
+        var acc = newVerifiedAccount();
+        mine.login(acc, "Pixel 8");
+        other.login(acc, "Tablet");
+
+        assertThat(mine.client.api.logoutOthers().execute().code()).isEqualTo(204);
+
+        assertThat(mine.client.api.me().execute().code()).isEqualTo(200);
+        assertThat(mine.sessionExpired.get()).isFalse();
+        assertThat(other.client.api.me().execute().code()).isEqualTo(401);
+        assertThat(other.sessionExpired.get()).as("máy bị đá phải được đưa về màn Đăng nhập").isTrue();
+        var sessions = mine.client.api.sessions().execute().body();
+        assertThat(sessions).hasSize(1);
+        assertThat(sessions.get(0).current).isTrue();
+    }
+
     // ------------------------------------------------------------------ kết bạn
 
     @Test
@@ -472,6 +492,106 @@ class ReferenceApiTest extends ChatTestBase {
         assertThat(pa.client.api.declineFriend(conv).execute().body().friendStatus).isEqualTo("NONE");
         assertThat(pa.client.api.block(conv).execute().code()).isEqualTo(204);
         assertThat(PairUpAuth.parseError(pb.client.api.friendRequest(conv).execute()).code).isEqualTo("BLOCKED");
+    }
+
+    // ------------------------------------------------------------------ gọi video và thông báo
+
+    @Test
+    @DisplayName("Gọi video qua Retrofit: bấm gọi, người kia nhận sự kiện INVITE, nhận cuộc gọi có token vào phòng, người gọi nhận ACCEPTED kèm token, kết thúc ghi phút; lỗi đọc đúng mã")
+    void videoCall() throws Exception {
+        Phone pa = new Phone();
+        Phone pb = new Phone();
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        pa.login(a, "Pixel 8");
+        pb.login(b, "Tablet");
+        long conv = pa.client.api.openConversation(new OpenConversationRequest(userId(b.email()))).execute().body().id;
+        assertThat(PairUpAuth.parseError(pa.client.api.startCall(conv).execute()).code).isEqualTo("NOT_FRIENDS");
+        pa.client.api.friendRequest(conv).execute();
+        pb.client.api.acceptFriend(conv).execute();
+        assertThat(pb.client.api.registerPushToken(new ApiModels.RegisterTokenRequest("fcm-b")).execute().code()).isEqualTo(204);
+
+        long uidA = userId(a.email());
+        long uidB = userId(b.email());
+        long beforeA = subscriptionCount(uidA, "/user/queue/call");
+        long beforeB = subscriptionCount(uidB, "/user/queue/call");
+        try (RawStomp wsA = wsConnect(a.accessToken()); RawStomp wsB = wsConnect(b.accessToken())) {
+            wsA.subscribe("ca", "/user/queue/call");
+            wsB.subscribe("cb", "/user/queue/call");
+            awaitSubscribed(uidA, "/user/queue/call", (int) beforeA + 1);
+            awaitSubscribed(uidB, "/user/queue/call", (int) beforeB + 1);
+
+            var started = pa.client.api.startCall(conv).execute();
+            assertThat(started.code()).isEqualTo(201);
+            ApiModels.CallInfo call = started.body();
+            assertThat(call.status).isEqualTo("RINGING");
+            assertThat(call.role).isEqualTo("CALLER");
+            assertThat(call.agora).isNull();
+
+            ApiModels.CallEvent invite = new com.google.gson.Gson().fromJson(wsB.awaitFrame("MESSAGE", WAIT).body(), ApiModels.CallEvent.class);
+            assertThat(invite.type).isEqualTo("INVITE");
+            assertThat(invite.callId).isEqualTo(call.callId);
+            assertThat(invite.peer.id).isEqualTo(uidA);
+            assertThat(invite.expiresAt).isEqualTo(call.expiresAt);
+
+            ApiModels.CallInfo accepted = pb.client.api.acceptCall(call.callId).execute().body();
+            assertThat(accepted.status).isEqualTo("ACCEPTED");
+            assertThat(accepted.agora.uid).isEqualTo((int) uidB);
+            assertThat(accepted.agora.token).isNotBlank();
+
+            ApiModels.CallEvent acceptedEvent = new com.google.gson.Gson().fromJson(wsA.awaitFrame("MESSAGE", WAIT).body(), ApiModels.CallEvent.class);
+            assertThat(acceptedEvent.type).isEqualTo("ACCEPTED");
+            assertThat(acceptedEvent.agora.channel).isEqualTo(accepted.agora.channel);
+            assertThat(acceptedEvent.agora.uid).isEqualTo((int) uidA);
+            assertThat(pa.client.api.callInfo(call.callId).execute().body().agora.token).isNotBlank();
+
+            assertThat(PairUpAuth.parseError(pa.client.api.startCall(conv).execute()).code).isEqualTo("ALREADY_IN_CALL");
+            ApiModels.CallInfo ended = pa.client.api.endCall(call.callId).execute().body();
+            assertThat(ended.status).isEqualTo("ENDED");
+            assertThat(ended.durationSeconds).isNotNull();
+            assertThat(pb.client.api.callInfo(call.callId).execute().body().status).isEqualTo("ENDED");
+        }
+        assertThat(pb.client.api.unregisterPushToken(new ApiModels.RegisterTokenRequest("fcm-b")).execute().code()).isEqualTo(204);
+        assertThat(PairUpAuth.parseError(pb.client.api.acceptCall(java.util.UUID.randomUUID().toString()).execute()).code).isEqualTo("CALL_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("Thông báo qua Retrofit: cuộc gọi lỡ và lời mời kết bạn hiện trong danh sách, bộ lọc chưa đọc, đánh dấu đã đọc, phân trang, đánh dấu tất cả")
+    void notificationsList() throws Exception {
+        Phone pa = new Phone();
+        Phone pb = new Phone();
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        pa.login(a, "Pixel 8");
+        pb.login(b, "Tablet");
+        long conv = pa.client.api.openConversation(new OpenConversationRequest(userId(b.email()))).execute().body().id;
+        pa.client.api.friendRequest(conv).execute();
+        pb.client.api.acceptFriend(conv).execute();
+        ApiModels.CallInfo call = pa.client.api.startCall(conv).execute().body();
+        pa.client.api.endCall(call.callId).execute();                       // người gọi hủy: b có cuộc gọi lỡ
+
+        ApiModels.NotificationPage all = pb.client.api.notifications(false, null, null).execute().body();
+        assertThat(all.items).extracting(n -> n.type).containsExactly("MISSED_CALL", "FRIEND_ACCEPTED", "FRIEND_REQUEST");
+        assertThat(all.unreadCount).isEqualTo(3);
+        assertThat(all.items.get(0).actor.id).isEqualTo(userId(a.email()));
+        assertThat(all.items.get(0).conversationId).isEqualTo(conv);
+        assertThat(all.items.get(2).resolved).isTrue();
+
+        assertThat(pb.client.api.markNotificationRead(all.items.get(0).id).execute().code()).isEqualTo(204);
+        ApiModels.NotificationPage unread = pb.client.api.notifications(true, null, null).execute().body();
+        assertThat(unread.items).hasSize(2);
+        assertThat(unread.unreadCount).isEqualTo(2);
+
+        ApiModels.NotificationPage first = pb.client.api.notifications(false, null, 2).execute().body();
+        assertThat(first.items).hasSize(2);
+        assertThat(first.hasMore).isTrue();
+        ApiModels.NotificationPage rest = pb.client.api.notifications(false, first.items.get(1).id, 2).execute().body();
+        assertThat(rest.items).hasSize(1);
+        assertThat(rest.hasMore).isFalse();
+
+        assertThat(pb.client.api.markAllNotificationsRead().execute().code()).isEqualTo(204);
+        assertThat(pb.client.api.notifications(true, null, null).execute().body().items).isEmpty();
+        assertThat(PairUpAuth.parseError(pb.client.api.markNotificationRead(999999).execute()).code).isEqualTo("NOT_FOUND");
     }
 
     // ------------------------------------------------------------------ mục tiêu hôm nay
