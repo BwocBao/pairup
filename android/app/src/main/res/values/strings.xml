@@ -10,12 +10,13 @@
     <!-- Figma 17:322 — "PairUp" giữ màu hồng thương hiệu, cả dòng in đậm (inter_bold) -->
     <string name="login_welcome_title">Chào mừng đến với <font color="#FF5CAA">PairUp</font></string>
     <string name="login_welcome_subtitle">Gặp người lạ, kết bạn mới</string>
-    <string name="login_username_label">Tên đăng nhập</string>
-    <string name="login_username_placeholder">Nhập email hoặc số điện thoại</string>
+    <string name="login_username_label">Email</string>
+    <string name="login_username_placeholder">Nhập email</string>
     <string name="login_password_label">Mật khẩu</string>
     <string name="login_password_placeholder">Nhập mật khẩu</string>
     <string name="login_forgot_password">Quên mật khẩu?</string>
     <string name="login_button">Đăng nhập</string>
+    <string name="login_button_loading">Đang đăng nhập…</string>
     <string name="login_no_account">Chưa có tài khoản?</string>
     <string name="login_register_button">Tạo tài khoản mới</string>
 
@@ -26,8 +27,6 @@
     <string name="register_username_hint">Username</string>
     <string name="register_email_label">EMAIL</string>
     <string name="register_email_hint">Email Address</string>
-    <string name="register_language_label">NGÔN NGỮ MẸ ĐẺ</string>
-    <string name="register_language_hint">Language</string>
     <string name="register_password_label">MẬT KHẨU</string>
     <string name="register_password_hint">Password</string>
     <string name="register_confirm_password_label">NHẬP LẠI MẬT KHẨU</string>
@@ -103,12 +102,14 @@
     <string name="forgot_email_required">Vui lòng nhập email</string>
     <string name="forgot_email_invalid">Email không hợp lệ</string>
     <string name="forgot_send_code">Gửi mã xác nhận</string>
+    <string name="forgot_sending">Đang gửi mã…</string>
     <string name="forgot_back_to_login">Quay lại đăng nhập</string>
 
     <!-- Quên mật khẩu: nhập mã xác nhận (Figma 62:211) -->
     <string name="forgot_code_title">Kiểm tra email</string>
     <string name="forgot_code_subtitle">Mã 6 số đã được gửi tới %1$s</string>
     <string name="forgot_code_confirm">Xác nhận</string>
+    <string name="forgot_code_confirming">Đang xác nhận…</string>
     <string name="forgot_code_resend_in">Gửi lại mã sau: %1$s</string>
     <string name="forgot_code_resend">Gửi lại mã</string>
     <string name="forgot_code_resent">Đã gửi lại mã xác nhận</string>
@@ -127,6 +128,7 @@
     <string name="forgot_rule_case">Có chữ hoa và chữ thường</string>
     <string name="forgot_rule_digit">Có ít nhất 1 chữ số</string>
     <string name="forgot_reset_button">Đặt lại mật khẩu</string>
+    <string name="forgot_resetting">Đang đặt lại…</string>
     <string name="forgot_password_required">Vui lòng nhập mật khẩu mới</string>
     <string name="forgot_password_weak">Mật khẩu chưa đáp ứng đủ yêu cầu</string>
     <string name="forgot_password_mismatch">Mật khẩu nhập lại không khớp</string>
@@ -154,10 +156,12 @@
     <string name="profile_name">NHÓM 5</string>
     <string name="profile_email">nhom5@gmail.com</string>
     <string name="profile_level">Trình độ B1</string>
-    <string name="profile_language">VN  Tiếng Việt</string>
 
     <!-- Hồ sơ cá nhân - 1 (Figma 236:870): chuỗi ngày, thống kê tuần, kỹ năng -->
     <string name="profile_streak_days">12 ngày liên tiếp</string>
+    <string name="profile_streak_days_empty">Chuỗi ngày luyện</string>
+    <string name="profile_streak_days_format">%1$d ngày liên tiếp</string>
+    <string name="profile_level_format">Trình độ %1$s</string>
     <string name="profile_streak_open">Xem chi tiết chuỗi ngày luyện tập</string>
     <string name="profile_week_title">TUẦN NÀY</string>
     <string name="profile_see_progress">Xem tiến bộ &gt;</string>
@@ -267,12 +271,19 @@
     <string name="edit_profile_title">Chỉnh sửa hồ sơ</string>
     <string name="edit_profile_avatar_hint">Chạm vào ảnh để thay đổi</string>
     <string name="edit_profile_name_label">TÊN HIỂN THỊ</string>
-    <string name="edit_profile_language_label">NGÔN NGỮ MẸ ĐẺ</string>
     <string name="edit_profile_email_label">EMAIL (KHÔNG THỂ ĐỔI)</string>
-    <string name="edit_profile_language_hint">Language</string>
     <string name="edit_profile_save">Lưu thay đổi</string>
     <string name="edit_profile_saved">Đã lưu thay đổi</string>
     <string name="edit_profile_name_required">Vui lòng nhập tên hiển thị</string>
+    <string name="edit_profile_name_too_long">Tên hiển thị tối đa %1$d ký tự</string>
+    <string name="edit_profile_saving">Đang lưu…</string>
+    <string name="avatar_menu_title">Ảnh đại diện</string>
+    <string name="avatar_menu_pick">Chọn ảnh từ thư viện</string>
+    <string name="avatar_menu_remove">Xóa ảnh hiện tại</string>
+    <string name="avatar_menu_cancel">Hủy</string>
+    <string name="avatar_uploading">Đang tải ảnh lên…</string>
+    <string name="avatar_updated">Đã cập nhật ảnh đại diện</string>
+    <string name="avatar_removed">Đã xóa ảnh đại diện</string>
 
     <!-- Cài đặt (Figma 242:978) -->
     <string name="settings_title">Cài đặt</string>
@@ -365,6 +376,8 @@
     <string name="devices_logout">Đăng xuất</string>
     <string name="devices_logout_all">Đăng xuất khỏi tất cả các thiết bị</string>
     <string name="devices_logging_out">Đang đăng xuất...</string>
+    <string name="devices_os_android">Android %1$s</string>
+    <string name="logout_logging_out">Đang đăng xuất…</string>
     <!-- Dialog xác nhận (Figma 179:285 - một thiết bị, 232:697 - tất cả thiết bị) -->
     <string name="devices_dialog_single_title">Đăng xuất khỏi thiết bị này?</string>
     <string name="devices_dialog_single_message">Thiết bị này sẽ bị đăng xuất và cần đăng nhập lại để dùng PairUp</string>
@@ -408,6 +421,7 @@
     <string name="change_password_confirm_label">NHẬP LẠI MẬT KHẨU MỚI</string>
     <string name="change_password_forgot">Quên mật khẩu ?</string>
     <string name="change_password_submit">Cập nhật mật khẩu</string>
+    <string name="change_password_submitting">Đang cập nhật…</string>
     <string name="change_password_current_required">Vui lòng nhập mật khẩu hiện tại</string>
     <string name="change_password_new_required">Vui lòng nhập mật khẩu mới</string>
     <string name="change_password_weak">Mật khẩu mới chưa đáp ứng đủ yêu cầu</string>

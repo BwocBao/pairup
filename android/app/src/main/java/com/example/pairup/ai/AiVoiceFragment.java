@@ -13,19 +13,25 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
 import com.example.pairup.core.SettingsPrefs;
+import com.example.pairup.data.AuthRepository;
+import com.example.pairup.data.ProfileRepository;
+import com.example.pairup.data.SettingsSync;
+import com.example.pairup.network.ApiModels.Settings;
+import com.example.pairup.network.ApiModels.UpdateSettingsRequest;
+import com.example.pairup.profile.settings.SyncedSwitch;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 /**
  * Màn Giọng gia sư AI - Figma 255:1830.
  *
  * <p>Chọn tốc độ nói (Chậm / Bình thường / Nhanh), nghe thử và bật/tắt phụ đề, bản dịch.
- * Dữ liệu lưu tạm ở {@link SettingsPrefs}; TODO: đẩy lên API khi có backend.</p>
+ * Cài đặt lưu trên server ({@link SettingsSync}); {@link SettingsPrefs} là bản sao trên máy.</p>
  */
 public class AiVoiceFragment extends Fragment {
 
-    private static final String KEY_PACE = "voice_pace";
-    private static final String KEY_SUBTITLE = "voice_subtitle";
-    private static final String KEY_TRANSLATION = "voice_translation";
+    private static final String KEY_PACE = SettingsPrefs.KEY_VOICE_PACE;
+    private static final String KEY_SUBTITLE = SettingsPrefs.KEY_VOICE_SUBTITLE;
+    private static final String KEY_TRANSLATION = SettingsPrefs.KEY_VOICE_TRANSLATION;
 
     private static final int[] PACE_CARD_IDS = {
             R.id.card_slow, R.id.card_normal, R.id.card_fast
@@ -33,6 +39,7 @@ public class AiVoiceFragment extends Fragment {
     private static final int DEFAULT_PACE = 1;
 
     private SharedPreferences prefs;
+    private SettingsSync sync;
     private int pace = DEFAULT_PACE;
 
     public AiVoiceFragment() {
@@ -47,12 +54,14 @@ public class AiVoiceFragment extends Fragment {
         view.findViewById(R.id.btn_back).setOnClickListener(v -> navController.navigateUp());
 
         prefs = SettingsPrefs.get(requireContext());
+        sync = new SettingsSync(requireContext(), new ProfileRepository());
         pace = prefs.getInt(KEY_PACE, DEFAULT_PACE);
 
         MaterialSwitch subtitleSwitch = view.findViewById(R.id.switch_subtitle);
         MaterialSwitch translationSwitch = view.findViewById(R.id.switch_translation);
-        subtitleSwitch.setChecked(prefs.getBoolean(KEY_SUBTITLE, true));
-        translationSwitch.setChecked(prefs.getBoolean(KEY_TRANSLATION, false));
+        // Hai công tắc gửi lên server ngay khi gạt (lỗi thì tự gạt lại)
+        SyncedSwitch.bind(subtitleSwitch, prefs.getBoolean(KEY_SUBTITLE, true), sync, (r, v) -> r.aiShowSubtitle = v);
+        SyncedSwitch.bind(translationSwitch, prefs.getBoolean(KEY_TRANSLATION, false), sync, (r, v) -> r.aiShowTranslation = v);
 
         for (int i = 0; i < PACE_CARD_IDS.length; i++) {
             final int index = i;
@@ -67,16 +76,30 @@ public class AiVoiceFragment extends Fragment {
                 Toast.makeText(requireContext(), R.string.ai_voice_previewing, Toast.LENGTH_SHORT).show());
         // TODO: phát audio mẫu bằng TTS/API giọng gia sư khi có backend.
 
-        subtitleSwitch.setOnCheckedChangeListener((button, checked) ->
-                prefs.edit().putBoolean(KEY_SUBTITLE, checked).apply());
-        translationSwitch.setOnCheckedChangeListener((button, checked) ->
-                prefs.edit().putBoolean(KEY_TRANSLATION, checked).apply());
+        View saveButton = view.findViewById(R.id.btn_save);
+        saveButton.setOnClickListener(v -> {
+            UpdateSettingsRequest request = new UpdateSettingsRequest();
+            request.aiSpeed = SettingsSync.paceToSpeed(pace);
+            saveButton.setEnabled(false);
+            sync.push(request, new AuthRepository.Callback<Settings>() {
+                @Override
+                public void onSuccess(Settings data) {
+                    if (!isAdded()) {
+                        return;
+                    }
+                    Toast.makeText(requireContext(), R.string.ai_voice_saved, Toast.LENGTH_SHORT).show();
+                    navController.navigateUp();
+                }
 
-        view.findViewById(R.id.btn_save).setOnClickListener(v -> {
-            prefs.edit().putInt(KEY_PACE, pace).apply();
-            // TODO: đồng bộ tốc độ nói lên API khi có backend.
-            Toast.makeText(requireContext(), R.string.ai_voice_saved, Toast.LENGTH_SHORT).show();
-            navController.navigateUp();
+                @Override
+                public void onError(String message) {
+                    if (!isAdded()) {
+                        return;
+                    }
+                    saveButton.setEnabled(true);
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                }
+            });
         });
     }
 

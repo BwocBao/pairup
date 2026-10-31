@@ -1,12 +1,11 @@
 package com.example.pairup.auth.register;
 
-import android.os.Build;
-
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 
+import com.example.pairup.core.DeviceNames;
 import com.example.pairup.core.Event;
 import com.example.pairup.data.AuthRepository;
 import com.example.pairup.network.ApiModels.AuthResponse;
@@ -30,7 +29,6 @@ public class RegisterViewModel extends ViewModel {
 
     private static final int DEFAULT_DAILY_GOAL_MINUTES = 10;
     private static final long DEFAULT_RESEND_AFTER_SECONDS = 60L;
-    private static final int MAX_DEVICE_NAME_LENGTH = 100;
 
     private final AuthRepository repository;
 
@@ -149,7 +147,7 @@ public class RegisterViewModel extends ViewModel {
         }
 
         verifyBusy.setValue(true);
-        repository.verifyEmail(email, code, deviceName(), new AuthRepository.Callback<AuthResponse>() {
+        repository.verifyEmail(email, code, DeviceNames.current(), new AuthRepository.Callback<AuthResponse>() {
             @Override
             public void onSuccess(AuthResponse data) {
                 verifyBusy.setValue(false);
@@ -250,15 +248,5 @@ public class RegisterViewModel extends ViewModel {
 
     public long getResendAfterSeconds() {
         return resendAfterSeconds;
-    }
-
-    private static String deviceName() {
-        String name = (Build.MANUFACTURER + " " + Build.MODEL).trim();
-        if (name.isEmpty()) {
-            name = "Android";
-        }
-        return name.length() > MAX_DEVICE_NAME_LENGTH
-                ? name.substring(0, MAX_DEVICE_NAME_LENGTH)
-                : name;
     }
 }

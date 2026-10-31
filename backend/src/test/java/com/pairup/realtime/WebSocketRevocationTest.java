@@ -69,6 +69,23 @@ class WebSocketRevocationTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Đăng xuất mọi thiết bị KHÁC: kết nối của các máy khác bị đóng, kết nối của máy đang gọi và của người khác vẫn mở")
+    void logoutOthersClosesOnlyOtherDevices() throws Exception {
+        var acc = newVerifiedAccount();
+        var phone = login(acc, "Phone");
+        var laptop = login(acc, "Laptop");
+        RawStomp phoneWs = wsConnect(phone.accessToken());
+        RawStomp laptopWs = wsConnect(laptop.accessToken());
+        RawStomp strangerWs = wsConnect(newVerifiedAccount().accessToken());
+
+        api.post("/api/auth/logout-all?keepCurrent=true", null, phone.accessToken());
+
+        assertClosedRevoked(laptopWs, "laptop (máy khác)");
+        assertStaysOpen(phoneWs, "điện thoại (máy đang gọi)");
+        assertStaysOpen(strangerWs, "người khác");
+    }
+
+    @Test
     @DisplayName("Đổi mật khẩu: mọi kết nối cũ bị đóng; kết nối mở lại bằng token MỚI nhận được thì vẫn mở")
     void changePasswordClosesOldConnections() throws Exception {
         var acc = newVerifiedAccount();

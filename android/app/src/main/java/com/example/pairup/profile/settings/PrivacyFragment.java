@@ -17,26 +17,26 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
 import com.example.pairup.core.SettingsPrefs;
+import com.example.pairup.data.AuthRepository;
+import com.example.pairup.data.ProfileRepository;
+import com.example.pairup.data.SettingsSync;
+import com.example.pairup.network.ApiModels.Conversation;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
  * Màn Quyền riêng tư - Figma 255:2025.
  *
- * <p>Ba công tắc quyền riêng tư lưu ngay vào {@link SettingsPrefs} và danh sách người đã chặn.
- * "Bỏ chặn" mở dialog xác nhận rồi xoá dòng tương ứng. TODO: đồng bộ API khi có backend.</p>
+ * <p>Ba công tắc (hiện online, nhận lời mời luyện, cho AI nhớ buổi trước) đồng bộ với server qua {@link SyncedSwitch}: gạt thì gửi lên ngay,
+ * lỗi thì tự gạt lại. Danh sách "Người đã chặn" lấy từ server (các cuộc trò chuyện mình đã chặn người kia); "Bỏ chặn" mở dialog xác nhận
+ * rồi gọi server và chỉ xóa dòng khi server đã bỏ chặn.</p>
  */
 public class PrivacyFragment extends Fragment {
 
-    private static final String KEY_ONLINE = "privacy_online";
-    private static final String KEY_INVITE = "privacy_invite";
-    private static final String KEY_MEMORY = "privacy_memory";
-
-    /** TODO: thay bằng danh sách người đã chặn từ API. */
-    private static final String[] BLOCKED_NAMES = {"Minh", "Linh", "Bảo", "Ngọc"};
-
     private SharedPreferences prefs;
+    private ProfileRepository repository;
     private LinearLayout blockedContainer;
     private TextView blockedEmpty;
 
@@ -52,47 +52,65 @@ public class PrivacyFragment extends Fragment {
         view.findViewById(R.id.btn_back).setOnClickListener(v -> navController.navigateUp());
 
         prefs = SettingsPrefs.get(requireContext());
+        repository = new ProfileRepository();
+        SettingsSync sync = new SettingsSync(requireContext(), repository);
 
-        MaterialSwitch onlineSwitch = view.findViewById(R.id.switch_online);
-        MaterialSwitch inviteSwitch = view.findViewById(R.id.switch_invite);
-        MaterialSwitch memorySwitch = view.findViewById(R.id.switch_memory);
-
-        onlineSwitch.setChecked(prefs.getBoolean(KEY_ONLINE, true));
-        inviteSwitch.setChecked(prefs.getBoolean(KEY_INVITE, true));
-        memorySwitch.setChecked(prefs.getBoolean(KEY_MEMORY, true));
-
-        onlineSwitch.setOnCheckedChangeListener((button, checked) ->
-                prefs.edit().putBoolean(KEY_ONLINE, checked).apply());
-        inviteSwitch.setOnCheckedChangeListener((button, checked) ->
-                prefs.edit().putBoolean(KEY_INVITE, checked).apply());
-        memorySwitch.setOnCheckedChangeListener((button, checked) ->
-                prefs.edit().putBoolean(KEY_MEMORY, checked).apply());
+        SyncedSwitch.bind(view.findViewById(R.id.switch_online),
+                prefs.getBoolean(SettingsPrefs.KEY_PRIVACY_ONLINE, true), sync, (r, v) -> r.showOnline = v);
+        SyncedSwitch.bind(view.findViewById(R.id.switch_invite),
+                prefs.getBoolean(SettingsPrefs.KEY_PRIVACY_INVITE, true), sync, (r, v) -> r.allowInvites = v);
+        SyncedSwitch.bind(view.findViewById(R.id.switch_memory),
+                prefs.getBoolean(SettingsPrefs.KEY_PRIVACY_MEMORY, true), sync, (r, v) -> r.aiMemoryEnabled = v);
 
         blockedContainer = view.findViewById(R.id.container_blocked);
         blockedEmpty = view.findViewById(R.id.tv_blocked_empty);
-
-        LayoutInflater inflater = getLayoutInflater();
-        for (String name : BLOCKED_NAMES) {
-            blockedContainer.addView(createBlockedRow(inflater, blockedContainer, name));
-        }
         updateEmptyState();
+        loadBlocked();
 
         getParentFragmentManager().setFragmentResultListener(
                 ConfirmUnblockDialogFragment.REQUEST_KEY,
                 getViewLifecycleOwner(),
                 (requestKey, bundle) -> {
-                    String name = bundle.getString(ConfirmUnblockDialogFragment.RESULT_NAME);
-                    if (name != null) {
-                        unblock(name);
+                    long conversationId = bundle.getLong(ConfirmUnblockDialogFragment.RESULT_CONVERSATION_ID, -1);
+                    String name = bundle.getString(ConfirmUnblockDialogFragment.RESULT_NAME, "");
+                    if (conversationId > 0) {
+                        unblock(conversationId, name);
                     }
                 });
     }
 
+    /** Tải danh sách người đã chặn từ server rồi vẽ lại. Lỗi mạng thì để danh sách trống và báo lỗi. */
+    private void loadBlocked() {
+        repository.blockedConversations(new AuthRepository.Callback<List<Conversation>>() {
+            @Override
+            public void onSuccess(List<Conversation> blocked) {
+                if (!isAdded()) {
+                    return;
+                }
+                blockedContainer.removeAllViews();
+                LayoutInflater inflater = getLayoutInflater();
+                for (Conversation c : blocked) {
+                    String name = c.peer != null && c.peer.displayName != null ? c.peer.displayName : "?";
+                    blockedContainer.addView(createBlockedRow(inflater, blockedContainer, c.id, name));
+                }
+                updateEmptyState();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isAdded()) {
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
     private View createBlockedRow(@NonNull LayoutInflater inflater,
                                   @NonNull ViewGroup parent,
+                                  long conversationId,
                                   @NonNull String name) {
         View row = inflater.inflate(R.layout.item_blocked_person, parent, false);
-        row.setTag(name);
+        row.setTag(conversationId);
 
         TextView avatar = row.findViewById(R.id.tv_blocked_avatar);
         avatar.setText(name.substring(0, 1).toUpperCase(Locale.getDefault()));
@@ -100,31 +118,45 @@ public class PrivacyFragment extends Fragment {
         TextView label = row.findViewById(R.id.tv_blocked_name);
         label.setText(name);
 
-        row.findViewById(R.id.btn_unblock).setOnClickListener(v -> showUnblockDialog(name));
+        row.findViewById(R.id.btn_unblock).setOnClickListener(v -> showUnblockDialog(conversationId, name));
         return row;
     }
 
-    private void showUnblockDialog(@NonNull String name) {
+    private void showUnblockDialog(long conversationId, @NonNull String name) {
         if (getParentFragmentManager().isStateSaved()
                 || getParentFragmentManager().findFragmentByTag(ConfirmUnblockDialogFragment.TAG) != null) {
             return;
         }
-        ConfirmUnblockDialogFragment.newInstance(name)
+        ConfirmUnblockDialogFragment.newInstance(conversationId, name)
                 .show(getParentFragmentManager(), ConfirmUnblockDialogFragment.TAG);
     }
 
-    private void unblock(@NonNull String name) {
-        for (int i = 0; i < blockedContainer.getChildCount(); i++) {
-            View row = blockedContainer.getChildAt(i);
-            if (name.equals(row.getTag())) {
-                blockedContainer.removeViewAt(i);
-                break;
+    /** Gọi server bỏ chặn; chỉ khi thành công mới xóa dòng, lỗi thì giữ dòng và báo lỗi. */
+    private void unblock(long conversationId, @NonNull String name) {
+        repository.unblock(conversationId, new AuthRepository.Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                if (!isAdded()) {
+                    return;
+                }
+                for (int i = 0; i < blockedContainer.getChildCount(); i++) {
+                    View row = blockedContainer.getChildAt(i);
+                    if (Long.valueOf(conversationId).equals(row.getTag())) {
+                        blockedContainer.removeViewAt(i);
+                        break;
+                    }
+                }
+                Toast.makeText(requireContext(), getString(R.string.privacy_unblocked, name), Toast.LENGTH_SHORT).show();
+                updateEmptyState();
             }
-        }
-        // TODO: gọi API bỏ chặn khi có backend.
-        Toast.makeText(requireContext(),
-                getString(R.string.privacy_unblocked, name), Toast.LENGTH_SHORT).show();
-        updateEmptyState();
+
+            @Override
+            public void onError(String message) {
+                if (isAdded()) {
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
     }
 
     private void updateEmptyState() {

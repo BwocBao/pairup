@@ -2,22 +2,41 @@ package com.example.pairup.profile;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import com.example.pairup.R;
+import com.example.pairup.core.ui.AvatarImages;
+import com.example.pairup.network.ApiModels.User;
+import com.google.android.material.imageview.ShapeableImageView;
 
 /**
  * Tab Hồ sơ - Figma 236:870.
- * Bấm icon bút chì -> Chỉnh sửa hồ sơ; bấm icon cài đặt -> Cài đặt.
+ * Bấm icon bút chì -> Chỉnh sửa hồ sơ; bấm icon cài đặt -> Cài đặt; bấm ảnh -> đổi hoặc xóa ảnh đại diện.
+ *
+ * <p>Tên, email, trình độ, ảnh đại diện và số ngày luyện liên tiếp là dữ liệu thật từ server ({@link ProfileViewModel}).
+ * Các thống kê tuần này, kỹ năng trung bình và lịch sử luyện tập vẫn là hình mẫu cho tới khi backend có API Tiến bộ.</p>
  */
 public class ProfileFragment extends Fragment {
 
+    private ProfileViewModel viewModel;
+    private AvatarActions avatarActions;
+
     public ProfileFragment() {
         super(R.layout.fragment_profile);
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        viewModel = new ViewModelProvider(requireActivity()).get(ProfileViewModel.class);
+        avatarActions = new AvatarActions(this, viewModel);
     }
 
     @Override
@@ -44,6 +63,52 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.card_streak).setOnClickListener(v -> {
         });
 
-        // TODO: bấm avatar / badge camera -> chọn ảnh mới khi có API upload ảnh.
+        ShapeableImageView avatar = view.findViewById(R.id.iv_profile_avatar);
+        avatar.setOnClickListener(v -> avatarActions.showMenu());
+        view.findViewById(R.id.badge_profile_avatar).setOnClickListener(v -> avatarActions.showMenu());
+
+        viewModel.getUser().observe(getViewLifecycleOwner(), user -> render(view, user));
+        viewModel.getStreakDays().observe(getViewLifecycleOwner(), days -> {
+            if (days != null) {
+                ((TextView) view.findViewById(R.id.tv_streak_days)).setText(getString(R.string.profile_streak_days_format, days));
+            }
+        });
+        viewModel.getAvatarBusy().observe(getViewLifecycleOwner(), busy ->
+                avatar.setAlpha(Boolean.TRUE.equals(busy) ? 0.5f : 1f));
+        viewModel.getNotice().observe(getViewLifecycleOwner(), event -> {
+            ProfileViewModel.Notice notice = event.getContentIfNotHandled();
+            if (notice == ProfileViewModel.Notice.AVATAR_UPDATED) {
+                Toast.makeText(requireContext(), R.string.avatar_updated, Toast.LENGTH_SHORT).show();
+            } else if (notice == ProfileViewModel.Notice.AVATAR_REMOVED) {
+                Toast.makeText(requireContext(), R.string.avatar_removed, Toast.LENGTH_SHORT).show();
+            }
+        });
+        viewModel.getError().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
+
+        viewModel.refresh();
+    }
+
+    /** Vẽ phần thông tin cá nhân từ hồ sơ thật; chưa tải xong thì để tạm tên và email trống (không hiện dữ liệu của người khác). */
+    private void render(View root, @Nullable User user) {
+        TextView name = root.findViewById(R.id.tv_profile_name);
+        TextView email = root.findViewById(R.id.tv_profile_email);
+        TextView level = root.findViewById(R.id.tv_profile_level);
+        ShapeableImageView avatar = root.findViewById(R.id.iv_profile_avatar);
+        if (user == null) {
+            name.setText("");
+            email.setText("");
+            level.setText("");
+            AvatarImages.bind(avatar, null, null);
+            return;
+        }
+        name.setText(user.displayName);
+        email.setText(user.email);
+        level.setText(getString(R.string.profile_level_format, user.level));
+        AvatarImages.bind(avatar, user.avatarUrl, user.displayName);
     }
 }

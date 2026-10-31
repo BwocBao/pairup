@@ -63,6 +63,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     /** Họ này có thuộc người này không? Dùng để chặn người dùng đăng xuất thiết bị của NGƯỜI KHÁC. */
     boolean existsByUserIdAndFamilyId(Long userId, UUID familyId);
 
+    /**
+     * Các "họ" (thiết bị) còn hiệu lực của một người, TRỪ họ {@code keepFamilyId}: còn ít nhất một refresh token chưa bị thu hồi.
+     * Dùng để đăng xuất mọi thiết bị khác mà giữ lại thiết bị đang cầm.
+     */
+    @Query("select distinct t.familyId from RefreshToken t where t.userId = :userId and t.familyId <> :keepFamilyId and t.revokedAt is null")
+    List<UUID> findActiveFamiliesExcept(@Param("userId") Long userId, @Param("keepFamilyId") UUID keepFamilyId);
+
     /** Giống revokeFamily nhưng thu hồi mọi token của MỘT NGƯỜI (đăng xuất mọi thiết bị). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update RefreshToken t set t.revokedAt = :now where t.userId = :userId and t.revokedAt is null")

@@ -13,6 +13,8 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.pairup.R;
+import com.example.pairup.data.ProfileRepository;
+import com.example.pairup.data.SettingsSync;
 import com.example.pairup.core.BaseActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -39,6 +41,9 @@ public class MainActivity extends BaseActivity {
             applyRootPadding(v);
             return insets;
         });
+
+        // Đã đăng nhập: lấy cài đặt từ server về máy (nhắc luyện tập, giọng gia sư AI, quyền riêng tư)
+        new SettingsSync(this, new ProfileRepository()).pull();
 
         NavHostFragment navHostFragment = (NavHostFragment)
                 getSupportFragmentManager().findFragmentById(R.id.nav_host_fragment);

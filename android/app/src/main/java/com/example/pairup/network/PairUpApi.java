@@ -3,6 +3,7 @@ package com.example.pairup.network;
 import com.example.pairup.network.ApiModels.AuthResponse;
 import com.example.pairup.network.ApiModels.ChangePasswordRequest;
 import com.example.pairup.network.ApiModels.Conversation;
+import com.example.pairup.network.ApiModels.GoalToday;
 import com.example.pairup.network.ApiModels.EmailRequest;
 import com.example.pairup.network.ApiModels.LoginRequest;
 import com.example.pairup.network.ApiModels.MarkReadRequest;
@@ -78,6 +79,10 @@ public interface PairUpApi {
     @POST("api/auth/logout-all")
     Call<Void> logoutAll();
 
+    /** Đăng xuất mọi thiết bị KHÁC, giữ máy đang cầm (nút "Đăng xuất khỏi tất cả các thiết bị" trong màn Thiết bị đăng nhập). Một yêu cầu duy nhất. */
+    @POST("api/auth/logout-all?keepCurrent=true")
+    Call<Void> logoutOthers();
+
     @GET("api/users/me")
     Call<User> me();
 
@@ -106,6 +111,10 @@ public interface PairUpApi {
 
     @DELETE("api/users/me/avatar")
     Call<Void> deleteAvatar();
+
+    /** Mục tiêu hôm nay, kèm chuỗi ngày (màn Hồ sơ lấy chuỗi từ đây). */
+    @GET("api/goals/today")
+    Call<GoalToday> goalToday();
 
     // ------------------------------------------------------------------ tin nhắn (gửi và nhận tin qua WebSocket, xem PairUpStompClient)
 

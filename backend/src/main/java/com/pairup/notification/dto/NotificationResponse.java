@@ -1,0 +1,28 @@
+package com.pairup.notification.dto;
+
+import com.pairup.chat.dto.PeerResponse;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+
+/**
+ * Một thông báo trong màn Thông báo. App tự dựng câu chữ và nút từ {@code type}:
+ * FRIEND_REQUEST (A muốn kết bạn; còn nút Chấp nhận / Từ chối khi {@code resolved} = false), FRIEND_ACCEPTED (hai bạn đã là bạn),
+ * FRIEND_DECLINED (A đã từ chối kết bạn), MISSED_CALL (cuộc gọi lỡ từ A, nút "Mời luyện lại" = gọi lại).
+ */
+public record NotificationResponse(
+        @Schema(description = "Mã thông báo (dùng để đánh dấu đã đọc và để phân trang).", example = "58")
+        Long id,
+        @Schema(description = "Loại thông báo.", allowableValues = {"FRIEND_REQUEST", "FRIEND_ACCEPTED", "FRIEND_DECLINED", "MISSED_CALL"}, example = "MISSED_CALL")
+        String type,
+        @Schema(description = "Người gây ra thông báo (người mời kết bạn, người gọi lỡ...). null nếu người đó đã xóa tài khoản.", nullable = true)
+        PeerResponse actor,
+        @Schema(description = "Cuộc trò chuyện liên quan: dùng để mở màn chat và gọi các API kết bạn (`.../friend-request/accept|decline`) hoặc gọi lại (`.../call`).",
+                nullable = true, example = "12")
+        Long conversationId,
+        @Schema(description = "Đã xử lý xong. Chỉ có ý nghĩa với FRIEND_REQUEST: `true` thì ẨN nút Chấp nhận / Từ chối (đã trả lời, hoặc hai người đã thành bạn).", example = "false")
+        boolean resolved,
+        @Schema(description = "Đã đọc. `false` thì vẽ nền xanh và tính vào số chưa đọc.", example = "false")
+        boolean read,
+        @Schema(description = "Lúc tạo thông báo. App nhóm theo ngày (Hôm nay, Hôm qua, Cũ hơn) từ trường này.", example = "2026-11-01T09:30:00Z")
+        Instant createdAt) {
+}

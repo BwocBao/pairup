@@ -105,6 +105,24 @@ pairup:
     # CÔNG CỤ THỬ: cho phép tự khai báo "vừa luyện xong" để dựng giao diện khi chưa có gia sư AI và gọi video. PHẢI để false khi
     # chạy thật (ai cũng tự cộng phút, gian lận chuỗi được). Bỏ hẳn khi các chức năng thật đã ghi nhận buổi luyện.
     dev-practice-enabled: ${PRACTICE_DEV:false}
+  # Cuộc gọi video cho bạn bè (xem CallService)
+  call:
+    ring-seconds: 60              # đổ chuông tối đa bấy nhiêu giây, quá hạn thì hết hạn và người nhận có mục "cuộc gọi lỡ"
+    max-duration: PT2H            # cuộc đang gọi quá lâu thì server tự kết thúc (lưới an toàn khi một máy sập mà không ai bấm kết thúc,
+                                  # nếu không hai người sẽ bị coi là "bận" mãi)
+    token-ttl: PT1H               # token vào phòng gọi sống 1 giờ; app xin token mới bằng GET /api/calls/{id} khi sắp hết hạn
+    sweep-interval: PT5S          # chu kỳ quét các cuộc đổ chuông quá hạn / đang gọi quá lâu
+    sweep-initial-delay: PT10S
+    agora:
+      # Lấy ở https://console.agora.io (dự án -> App ID và App Certificate). KHÔNG ghi trực tiếp vào file, KHÔNG commit, KHÔNG dán vào chat.
+      # Chưa có App ID thì API gọi trả 503 CALL_NOT_CONFIGURED. Có App ID mà bỏ trống App Certificate thì token để rỗng
+      # (chỉ vào được phòng nếu dự án Agora đặt chế độ "Testing mode: App ID"; không an toàn, chỉ dùng khi thử).
+      app-id: ${AGORA_APP_ID:}
+      app-certificate: ${AGORA_APP_CERTIFICATE:}
+  # Thông báo đẩy (FCM): cuộc gọi đến khi app tắt hoặc ở nền
+  push:
+    mode: ${PUSH_MODE:none}       # none = không gửi (chỉ ghi log); fcm = gửi thật bằng Firebase. Đặt fcm khi chạy thật
+    firebase-credentials-file: ${FIREBASE_CREDENTIALS_FILE:}   # đường dẫn tới file khóa service account (JSON). KHÔNG commit file này
   # Nơi lưu ảnh người dùng tải lên (ảnh đại diện)
   storage:
     mode: ${STORAGE_MODE:none}        # none = chưa bật (API tải ảnh trả 503); cloudinary = lưu lên Cloudinary

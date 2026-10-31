@@ -25,15 +25,19 @@ public class ConfirmUnblockDialogFragment extends DialogFragment {
     public static final String TAG = "unblock_confirm";
     public static final String REQUEST_KEY = "unblock_request";
     public static final String RESULT_NAME = "unblock_name";
+    /** Mã cuộc trò chuyện của người được bỏ chặn (dùng để gọi API bỏ chặn). */
+    public static final String RESULT_CONVERSATION_ID = "unblock_conversation_id";
 
     private static final String ARG_NAME = "name";
+    private static final String ARG_CONVERSATION_ID = "conversation_id";
 
     /** Khung Figma 390x340 quy đổi sang 360dp (hệ số 0.857). */
     private static final int DIALOG_WIDTH_DP = 334;
 
-    public static ConfirmUnblockDialogFragment newInstance(String name) {
+    public static ConfirmUnblockDialogFragment newInstance(long conversationId, String name) {
         ConfirmUnblockDialogFragment fragment = new ConfirmUnblockDialogFragment();
         Bundle args = new Bundle();
+        args.putLong(ARG_CONVERSATION_ID, conversationId);
         args.putString(ARG_NAME, name);
         fragment.setArguments(args);
         return fragment;
@@ -48,6 +52,7 @@ public class ConfirmUnblockDialogFragment extends DialogFragment {
         super.onViewCreated(view, savedInstanceState);
 
         String name = getArguments() != null ? getArguments().getString(ARG_NAME, "") : "";
+        long conversationId = getArguments() != null ? getArguments().getLong(ARG_CONVERSATION_ID, -1) : -1;
 
         TextView title = view.findViewById(R.id.tv_unblock_title);
         TextView message = view.findViewById(R.id.tv_unblock_message);
@@ -58,6 +63,7 @@ public class ConfirmUnblockDialogFragment extends DialogFragment {
         view.findViewById(R.id.btn_unblock_confirm).setOnClickListener(v -> {
             Bundle result = new Bundle();
             result.putString(RESULT_NAME, name);
+            result.putLong(RESULT_CONVERSATION_ID, conversationId);
             getParentFragmentManager().setFragmentResult(REQUEST_KEY, result);
             dismiss();
         });

@@ -23,6 +23,12 @@
 #     CLOUDINARY_API_KEY=...
 #     CLOUDINARY_API_SECRET=...
 # Không có file này thì mọi chức năng vẫn chạy, riêng API ảnh đại diện trả 503.
+#
+# TÙY CHỌN: muốn thử gọi video thì thêm vào cùng file deploy/.env hai dòng (bạn backend đưa riêng, KHÔNG commit, KHÔNG đăng lên nhóm chat công khai):
+#     AGORA_APP_ID=...
+#     AGORA_APP_CERTIFICATE=...
+# Không có thì API gọi video trả 503 CALL_NOT_CONFIGURED. Thông báo đẩy (FCM) không chạy trong Docker này (cần khóa Firebase riêng của server):
+# khi app mở vẫn nhận cuộc gọi đến qua WebSocket.
 name: pairup
 
 services:
@@ -72,6 +78,9 @@ services:
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      # Gọi video (Agora). Không có thì bấm gọi trả 503 CALL_NOT_CONFIGURED; các chức năng khác vẫn chạy
+      AGORA_APP_ID: ${AGORA_APP_ID:-}
+      AGORA_APP_CERTIFICATE: ${AGORA_APP_CERTIFICATE:-}
     restart: unless-stopped
 
 volumes:

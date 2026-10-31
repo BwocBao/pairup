@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -163,6 +164,22 @@ public class RefreshTokenService {
     public void revokeAllOfUser(Long userId) {
         tokens.revokeAllOfUser(userId, Instant.now());
         revocation.revokeUserTokensIssuedBefore(userId);
+    }
+
+    /**
+     * Thu hồi mọi thiết bị của một người TRỪ thiết bị {@code keepFamilyId} (đăng xuất mọi thiết bị khác, giữ máy đang cầm).
+     * Mỗi thiết bị khác được thu hồi đúng như đăng xuất một thiết bị (CSDL và danh sách đen Redis, nên access token còn hạn của nó
+     * cũng chết ngay và WebSocket của nó bị đóng). Thiết bị giữ lại không bị đụng tới. Trả số thiết bị đã đăng xuất.
+     *
+     * Không dùng mốc "mọi token cấp trước giờ này vô hiệu" của {@link #revokeAllOfUser} vì mốc đó cũng giết luôn access token của thiết bị giữ lại.
+     */
+    @Transactional
+    public int revokeOthersOfUser(Long userId, UUID keepFamilyId) {
+        List<UUID> others = tokens.findActiveFamiliesExcept(userId, keepFamilyId);
+        for (UUID family : others) {
+            revokeFamily(family);
+        }
+        return others.size();
     }
 
     private RefreshToken build(Long userId, UUID familyId, String raw, String deviceName, Instant now) {

@@ -202,6 +202,14 @@ public class AuthService {
         refreshTokens.revokeAllOfUser(userId);
     }
 
+    /**
+     * ĐĂNG XUẤT MỌI THIẾT BỊ KHÁC, GIỮ MÁY ĐANG CẦM: thu hồi từng thiết bị còn lại của người dùng (xem
+     * RefreshTokenService.revokeOthersOfUser). Thiết bị gọi API giữ nguyên token, không phải đăng nhập lại.
+     */
+    public void logoutOthers(AuthPrincipal principal) {
+        refreshTokens.revokeOthersOfUser(principal.userId(), principal.familyId());
+    }
+
     private ApiException emailTaken() {
         return new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "Email đã được đăng ký");
     }

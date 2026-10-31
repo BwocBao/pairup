@@ -43,8 +43,11 @@
 
             <!-- Avatar 180px -> 154dp + badge camera 45px -> 39dp -->
             <FrameLayout
+                android:id="@+id/btn_edit_avatar"
                 android:layout_width="154dp"
                 android:layout_height="154dp"
+                android:clickable="true"
+                android:focusable="true"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="8dp">
 
@@ -55,11 +58,10 @@
                     android:contentDescription="@string/profile_change_avatar"
                     android:scaleType="centerCrop"
                     app:shapeAppearanceOverlay="@style/PairUpAvatarCircle"
-                    app:srcCompat="@drawable/img_profile_avatar"
                     app:strokeColor="@color/avatar_ring"
                     app:strokeWidth="2dp" />
 
-                <!-- TODO: chọn ảnh mới khi có backend upload -->
+                <!-- Bấm vào ảnh hoặc biểu tượng máy ảnh: chọn ảnh mới hoặc xóa ảnh (AvatarActions) -->
                 <FrameLayout
                     android:layout_width="39dp"
                     android:layout_height="39dp"
@@ -108,45 +110,10 @@
                     android:imeOptions="actionNext"
                     android:inputType="textPersonName"
                     android:singleLine="true"
-                    android:text="@string/profile_name"
+                    tools:text="@string/profile_name"
                     android:textColor="@color/white"
                     android:textColorHint="@color/edit_language_hint"
                     android:textSize="15sp" />
-            </LinearLayout>
-
-            <!-- NGÔN NGỮ MẸ ĐẺ -->
-            <TextView
-                style="@style/PairUpSectionLabel"
-                android:layout_marginTop="17dp"
-                android:text="@string/edit_profile_language_label" />
-
-            <LinearLayout
-                android:id="@+id/row_language"
-                android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input_field"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="16dp">
-
-                <!-- TODO: mở bảng chọn ngôn ngữ khi có danh sách ngôn ngữ -->
-                <TextView
-                    android:id="@+id/tv_language"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/inter_regular"
-                    android:text="@string/edit_profile_language_hint"
-                    android:textColor="@color/edit_language_hint"
-                    android:textSize="15sp" />
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="6dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_down" />
             </LinearLayout>
 
             <!-- EMAIL (KHÔNG THỂ ĐỔI) -->
@@ -169,7 +136,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="@font/inter_regular"
-                    android:text="@string/profile_email"
+                    tools:text="@string/profile_email"
                     android:textColor="@color/edit_disabled_text"
                     android:textSize="13sp" />
 

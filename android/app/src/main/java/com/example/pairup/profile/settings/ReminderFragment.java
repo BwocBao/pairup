@@ -14,6 +14,11 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
 import com.example.pairup.core.SettingsPrefs;
+import com.example.pairup.data.AuthRepository;
+import com.example.pairup.data.ProfileRepository;
+import com.example.pairup.data.SettingsSync;
+import com.example.pairup.network.ApiModels.Settings;
+import com.example.pairup.network.ApiModels.UpdateSettingsRequest;
 import com.example.pairup.core.ui.TimePickerBottomSheetFragment;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
@@ -25,14 +30,15 @@ import java.util.Locale;
  * <p>Bật/tắt nhắc, chọn giờ nhắc qua bottom sheet và chọn các thứ trong tuần.
  * Khi công tắc tắt, hai nhóm "GIỜ NHẮC" và "NHẮC VÀO CÁC NGÀY" bị làm mờ và không chạm được.</p>
  *
- * <p>Dữ liệu lưu tạm ở {@link SettingsPrefs}; TODO: đẩy lên API khi có backend.</p>
+ * <p>Lịch nhắc lưu trên server ({@link SettingsSync}); {@link SettingsPrefs} là bản sao trên máy. Việc đặt thông báo nhắc theo lịch
+ * (WorkManager) chưa làm.</p>
  */
 public class ReminderFragment extends Fragment {
 
-    private static final String KEY_ENABLED = "reminder_enabled";
-    private static final String KEY_HOUR = "reminder_hour";
-    private static final String KEY_MINUTE = "reminder_minute";
-    private static final String KEY_DAYS = "reminder_days";
+    private static final String KEY_ENABLED = SettingsPrefs.KEY_REMINDER_ENABLED;
+    private static final String KEY_HOUR = SettingsPrefs.KEY_REMINDER_HOUR;
+    private static final String KEY_MINUTE = SettingsPrefs.KEY_REMINDER_MINUTE;
+    private static final String KEY_DAYS = SettingsPrefs.KEY_REMINDER_DAYS;
 
     /** Bit 0 = T2 ... bit 6 = CN. */
     private static final int ALL_DAYS = 0x7F;
@@ -45,6 +51,8 @@ public class ReminderFragment extends Fragment {
     };
 
     private SharedPreferences prefs;
+    private SettingsSync sync;
+    private View btnSave;
     private MaterialSwitch switchReminder;
     private View sectionTime;
     private View sectionDays;
@@ -68,6 +76,8 @@ public class ReminderFragment extends Fragment {
         view.findViewById(R.id.btn_back).setOnClickListener(v -> navController.navigateUp());
 
         prefs = SettingsPrefs.get(requireContext());
+        sync = new SettingsSync(requireContext(), new ProfileRepository());
+        btnSave = view.findViewById(R.id.btn_save);
         switchReminder = view.findViewById(R.id.switch_reminder);
         sectionTime = view.findViewById(R.id.section_time);
         sectionDays = view.findViewById(R.id.section_days);
@@ -98,7 +108,7 @@ public class ReminderFragment extends Fragment {
                     updateTimeLabel();
                 });
 
-        view.findViewById(R.id.btn_save).setOnClickListener(v -> save(navController));
+        btnSave.setOnClickListener(v -> save(navController));
     }
 
     /** Gắn trạng thái chọn và sự kiện chạm cho 7 chip thứ. */
@@ -149,15 +159,31 @@ public class ReminderFragment extends Fragment {
                 .show(getParentFragmentManager(), TimePickerBottomSheetFragment.TAG);
     }
 
+    /** Gửi lịch nhắc lên server; chỉ khi server lưu xong mới báo "đã lưu" và đóng màn (lỗi thì ở lại để thử lại). */
     private void save(@NonNull NavController navController) {
-        prefs.edit()
-                .putBoolean(KEY_ENABLED, switchReminder.isChecked())
-                .putInt(KEY_HOUR, hour)
-                .putInt(KEY_MINUTE, minute)
-                .putInt(KEY_DAYS, dayMask)
-                .apply();
-        // TODO: đồng bộ lịch nhắc lên API khi có backend.
-        Toast.makeText(requireContext(), R.string.reminder_saved, Toast.LENGTH_SHORT).show();
-        navController.navigateUp();
+        UpdateSettingsRequest request = new UpdateSettingsRequest();
+        request.reminderEnabled = switchReminder.isChecked();
+        request.reminderTime = SettingsSync.formatTime(hour, minute);
+        request.reminderDays = dayMask;
+        btnSave.setEnabled(false);
+        sync.push(request, new AuthRepository.Callback<Settings>() {
+            @Override
+            public void onSuccess(Settings data) {
+                if (!isAdded()) {
+                    return;
+                }
+                Toast.makeText(requireContext(), R.string.reminder_saved, Toast.LENGTH_SHORT).show();
+                navController.navigateUp();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isAdded()) {
+                    return;
+                }
+                btnSave.setEnabled(true);
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 }

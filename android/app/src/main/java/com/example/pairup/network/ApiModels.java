@@ -187,6 +187,40 @@ public final class ApiModels {
 
     // ------------------------------------------------------------------ tin nhắn
 
+    // ------------------------------------------------------------------ mục tiêu hôm nay (chỉ phần màn Hồ sơ cần: chuỗi ngày)
+
+    public static class PracticePeer {
+        public long id;
+        public String displayName;
+        public String avatarUrl;              // null nếu chưa có ảnh
+    }
+
+    /** kind = "AI": có topic, peer = null. kind = "HUMAN": có peer, topic = null. */
+    public static class PracticeSession {
+        public long id;
+        public String kind;                   // "AI" hoặc "HUMAN"
+        public String topic;
+        public PracticePeer peer;
+        public int durationSeconds;
+        public String startedAt;
+    }
+
+    public static class Streak {
+        public int current;
+        public int best;
+        public boolean atRisk;                // chuỗi đang có nhưng hôm nay chưa đạt
+    }
+
+    /** state: "NOT_STARTED" (Chưa đạt), "IN_PROGRESS" (Đang đạt), "ACHIEVED" (Đã đạt). */
+    public static class GoalToday {
+        public String date;
+        public String state;
+        public int goalMinutes;
+        public long doneSeconds;
+        public Streak streak;
+        public List<PracticeSession> sessions;
+    }
+
     public static class Peer {
         public long id;
         public String displayName;

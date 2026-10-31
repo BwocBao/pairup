@@ -6,6 +6,7 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.Toast;
@@ -17,6 +18,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import com.example.pairup.R;
@@ -39,6 +41,8 @@ public class ChangePasswordFragment extends Fragment {
     private EditText etCurrentPassword;
     private EditText etNewPassword;
     private EditText etConfirmPassword;
+    private Button btnUpdate;
+    private ChangePasswordViewModel viewModel;
     private ImageView ivRuleLength;
     private ImageView ivRuleCase;
     private ImageView ivRuleDigit;
@@ -100,7 +104,10 @@ public class ChangePasswordFragment extends Fragment {
             }
         });
 
-        view.findViewById(R.id.btnUpdatePassword).setOnClickListener(v -> submit());
+        viewModel = new ViewModelProvider(this).get(ChangePasswordViewModel.class);
+        btnUpdate = view.findViewById(R.id.btnUpdatePassword);
+        btnUpdate.setOnClickListener(v -> submit());
+        observeViewModel();
 
         // Người dùng quên mật khẩu hiện tại -> mở luồng quên mật khẩu đã có.
         view.findViewById(R.id.tvForgotPassword).setOnClickListener(v ->
@@ -145,8 +152,28 @@ public class ChangePasswordFragment extends Fragment {
             return;
         }
 
-        // TODO: gọi API đổi mật khẩu khi có backend; hiện tại xác nhận bằng dialog thành công.
-        showSuccessDialog();
+        viewModel.changePassword(currentPassword, newPassword);
+    }
+
+    private void observeViewModel() {
+        viewModel.getBusy().observe(getViewLifecycleOwner(), busy -> {
+            boolean running = Boolean.TRUE.equals(busy);
+            btnUpdate.setEnabled(!running);
+            btnUpdate.setText(running ? R.string.change_password_submitting : R.string.change_password_submit);
+        });
+
+        viewModel.getSuccess().observe(getViewLifecycleOwner(), event -> {
+            if (event.getContentIfNotHandled() != null) {
+                showSuccessDialog();
+            }
+        });
+
+        viewModel.getError().observe(getViewLifecycleOwner(), event -> {
+            String message = event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void showSuccessDialog() {

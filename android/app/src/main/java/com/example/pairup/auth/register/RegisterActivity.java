@@ -46,7 +46,7 @@ import com.example.pairup.core.BaseActivity;
  */
 public class RegisterActivity extends BaseActivity {
 
-    /** Bước 1: nhập tên, email, ngôn ngữ, mật khẩu. */
+    /** Bước 1: nhập tên, email, mật khẩu. */
     public static final int STEP_ACCOUNT = 1;
     /** Bước 2: chọn trình độ tiếng Anh (RegisterStep2Fragment). */
     public static final int STEP_LEVEL = 2;

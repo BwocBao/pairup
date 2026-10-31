@@ -16,6 +16,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.lifecycle.ViewModelProvider;
 import com.example.pairup.R;
 import com.example.pairup.auth.login.LoginActivity;
 import com.example.pairup.core.BaseActivity;
@@ -48,6 +49,7 @@ public class ForgotPasswordActivity extends BaseActivity {
     private int currentStep = STEP_EMAIL;
     /** Email đã đăng ký do người dùng nhập ở bước 1. */
     private String email = "";
+    private ForgotPasswordViewModel viewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,6 +64,10 @@ public class ForgotPasswordActivity extends BaseActivity {
                 email = "";
             }
         }
+
+        // ViewModel dùng chung 3 bước, tạo trước setContentView vì fragment được khôi phục sẽ lấy nó ngay khi dựng view.
+        viewModel = new ViewModelProvider(this).get(ForgotPasswordViewModel.class);
+        viewModel.restoreEmail(email);
 
         EdgeToEdge.enable(
                 this,
@@ -98,6 +104,11 @@ public class ForgotPasswordActivity extends BaseActivity {
     /** Email người dùng đã nhập ở bước 1 (bước 2 dùng để hiển thị email đã che). */
     public String getEmail() {
         return email;
+    }
+
+    /** Dữ liệu và lời gọi API của cả luồng (email, resetToken, trạng thái từng bước). */
+    public ForgotPasswordViewModel getViewModel() {
+        return viewModel;
     }
 
     /**
@@ -138,10 +149,13 @@ public class ForgotPasswordActivity extends BaseActivity {
                 .show(getSupportFragmentManager(), DIALOG_SUCCESS_TAG);
     }
 
-    /** Người dùng bấm OK ở dialog thành công: quay về màn hình đăng nhập. */
+    /**
+     * Người dùng bấm OK ở dialog thành công: về màn đăng nhập và xóa mọi màn đang mở. Xóa hết vì server đã đăng xuất mọi thiết bị khi đặt lại
+     * mật khẩu, nên nếu người dùng vào luồng này từ màn Đổi mật khẩu (đang đăng nhập) thì các màn phía sau không còn dùng được nữa.
+     */
     public void onResetPasswordConfirmed() {
         Intent intent = new Intent(this, LoginActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }

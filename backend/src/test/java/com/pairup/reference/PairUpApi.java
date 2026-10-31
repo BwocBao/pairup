@@ -1,6 +1,7 @@
 package com.pairup.reference;
 
 import com.pairup.reference.ApiModels.AuthResponse;
+import com.pairup.reference.ApiModels.CallInfo;
 import com.pairup.reference.ApiModels.ChangePasswordRequest;
 import com.pairup.reference.ApiModels.Conversation;
 import com.pairup.reference.ApiModels.DevPracticeRequest;
@@ -11,8 +12,10 @@ import com.pairup.reference.ApiModels.LoginRequest;
 import com.pairup.reference.ApiModels.MarkReadRequest;
 import com.pairup.reference.ApiModels.MarkReadResponse;
 import com.pairup.reference.ApiModels.MessagePage;
+import com.pairup.reference.ApiModels.NotificationPage;
 import com.pairup.reference.ApiModels.OpenConversationRequest;
 import com.pairup.reference.ApiModels.RefreshRequest;
+import com.pairup.reference.ApiModels.RegisterTokenRequest;
 import com.pairup.reference.ApiModels.RegisterRequest;
 import com.pairup.reference.ApiModels.RegisterResponse;
 import com.pairup.reference.ApiModels.ResetPasswordRequest;
@@ -82,6 +85,10 @@ public interface PairUpApi {
     @POST("api/auth/logout-all")
     Call<Void> logoutAll();
 
+    /** Đăng xuất mọi thiết bị KHÁC, giữ máy đang cầm (nút "Đăng xuất khỏi tất cả các thiết bị" trong màn Thiết bị đăng nhập). Một yêu cầu duy nhất. */
+    @POST("api/auth/logout-all?keepCurrent=true")
+    Call<Void> logoutOthers();
+
     @GET("api/users/me")
     Call<User> me();
 
@@ -126,6 +133,50 @@ public interface PairUpApi {
     /** Hủy bạn: cuộc trò chuyện và tin nhắn vẫn còn. */
     @DELETE("api/conversations/{id}/friend")
     Call<Conversation> unfriend(@Path("id") long conversationId);
+
+    // ------------------------------------------------------------------ gọi video cho bạn bè (sự kiện qua WebSocket /user/queue/call và thông báo đẩy FCM)
+
+    /**
+     * Bấm gọi. 201: RINGING (đang đổ chuông) hoặc BUSY (người kia đang bận, không đổ chuông); 200: trả lại cuộc đang mời, hoặc ACCEPTED nếu người kia vừa gọi bạn
+     * cùng lúc (có agora). Lỗi: 403 NOT_FRIENDS / BLOCKED, 409 ALREADY_IN_CALL, 503 CALL_NOT_CONFIGURED.
+     */
+    @POST("api/conversations/{id}/call")
+    Call<CallInfo> startCall(@Path("id") long conversationId);
+
+    /** Người được gọi nhận: kết quả có agora để vào phòng. 409 CALL_EXPIRED / CALL_NOT_RINGING khi đã muộn (chỉ cần tắt popup). */
+    @POST("api/calls/{id}/accept")
+    Call<CallInfo> acceptCall(@Path("id") String callId);
+
+    @POST("api/calls/{id}/reject")
+    Call<CallInfo> rejectCall(@Path("id") String callId);
+
+    /** Người gọi hủy lời mời (CANCELLED), hoặc một trong hai tắt máy khi đang gọi (ENDED, tự cộng phút vào mục tiêu của cả hai). Gọi lặp lại vô hại. */
+    @POST("api/calls/{id}/end")
+    Call<CallInfo> endCall(@Path("id") String callId);
+
+    /** Hỏi lại trạng thái (mở từ thông báo đẩy, mất WebSocket) và xin token MỚI khi sắp hết hạn (agora.expiresAt). */
+    @GET("api/calls/{id}")
+    Call<CallInfo> callInfo(@Path("id") String callId);
+
+    /** Đăng ký mã FCM của máy này: sau mỗi lần đăng nhập, mỗi lần mở app và trong onNewToken. Không đăng ký thì không nhận cuộc gọi khi app tắt. */
+    @POST("api/notifications/register-token")
+    Call<Void> registerPushToken(@Body RegisterTokenRequest request);
+
+    /** Gọi TRƯỚC khi đăng xuất để tài khoản cũ không còn nhận cuộc gọi trên máy này. */
+    @POST("api/notifications/unregister-token")
+    Call<Void> unregisterPushToken(@Body RegisterTokenRequest request);
+
+    // ------------------------------------------------------------------ thông báo
+
+    /** before: id của dòng cuối trang trước (null = từ mới nhất); limit 1 đến 100 (null = 30); unreadOnly cho bộ lọc "Chưa đọc". */
+    @GET("api/notifications")
+    Call<NotificationPage> notifications(@Query("unreadOnly") boolean unreadOnly, @Query("before") Long before, @Query("limit") Integer limit);
+
+    @PUT("api/notifications/{id}/read")
+    Call<Void> markNotificationRead(@Path("id") long id);
+
+    @PUT("api/notifications/read-all")
+    Call<Void> markAllNotificationsRead();
 
     // ------------------------------------------------------------------ mục tiêu hôm nay
 

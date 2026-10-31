@@ -102,44 +102,6 @@
                 android:textSize="15sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Label: NGÔN NGỮ -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="8dp"
-            android:text="@string/register_language_label"
-            android:textColor="#E0C7EB"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <!-- Input: Ngôn ngữ (Dropdown Exposed Menu) -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilLanguage"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:boxBackgroundColor="#292C70"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
-            app:boxStrokeColor="#66EAE7ED"
-            app:endIconTint="#A6A5A5"
-            app:hintEnabled="false">
-
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/actvLanguage"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/register_language_hint"
-                android:inputType="none"
-                android:paddingVertical="18dp"
-                android:textColor="@color/white"
-                android:textColorHint="#A6A5A5"
-                android:textSize="15sp" />
-        </com.google.android.material.textfield.TextInputLayout>
-
         <!-- Label: MẬT KHẨU -->
         <TextView
             android:layout_width="wrap_content"

@@ -12,7 +12,8 @@ import lombok.NoArgsConstructor;
 
 /**
  * Một thông báo của một người (bảng notification, V8__notification.sql). Chỉ ĐỌC từ Java: dòng được tạo và đóng bằng các câu SQL riêng trong
- * NotificationRepository. Hiện chỉ chức năng kết bạn ghi vào đây; cột payload chưa dùng nên chưa ánh xạ. API danh sách thông báo làm sau.
+ * NotificationRepository. Hiện kết bạn (lời mời, đã là bạn, bị từ chối) và gọi video (cuộc gọi lỡ) ghi vào đây; cột payload chưa dùng nên chưa ánh xạ.
+ * NotificationService đọc ra cho màn Thông báo.
  */
 @Entity
 @Table(name = "notification")
@@ -28,7 +29,7 @@ public class Notification {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
-    /** FRIEND_REQUEST, FRIEND_ACCEPTED, FRIEND_DECLINED. */
+    /** FRIEND_REQUEST, FRIEND_ACCEPTED, FRIEND_DECLINED, MISSED_CALL. */
     @Column(nullable = false)
     private String type;
 

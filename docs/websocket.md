@@ -85,8 +85,9 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | App gửi | `/app/dm/send` | `{"conversationId":12,"clientMsgId":"<uuid>","content":"Hi"}` | Gửi tin nhắn riêng (mục 9) |
 | Server trả | `/user/queue/dm` | `{"type":"MESSAGE" / "ACK" / "READ", ...}` | Tin nhắn đến, xác nhận tin mình gửi, báo đã đọc (mục 9) |
 | Server trả | `/user/queue/friend` | `{"type":"FRIEND_REQUEST" / "FRIEND_ACCEPTED" / "FRIEND_DECLINED", "conversationId":12, "user":{...}}` | Lời mời kết bạn, hai bạn đã là bạn, bị từ chối (mục 11) |
+| Server trả | `/user/queue/call` | `{"type":"INVITE" / "ACCEPTED" / "REJECTED" / "CANCELLED" / "EXPIRED" / "ENDED", "callId":"...", "conversationId":12, "peer":{...}, ...}` | Cuộc gọi video: đổ chuông, đã nhận, từ chối, hủy, hết hạn, kết thúc (mục 12) |
 
-Các chức năng sau (ghép cặp, cuộc gọi đến) sẽ thêm kênh vào bảng này.
+Các chức năng sau (ghép cặp) sẽ thêm kênh vào bảng này.
 
 **Luôn lấy "người gửi" từ server.** Đừng gửi trường kiểu `fromUserId` trong nội dung vì server không tin nó, danh tính lấy từ token lúc `CONNECT`.
 
@@ -281,3 +282,24 @@ Hủy bạn **không** có sự kiện: người kia thấy trạng thái mới 
 - Lỗi thường gặp: `404 NOT_FOUND` (không thuộc cuộc trò chuyện), `403 BLOCKED`, `409 NO_PENDING_REQUEST` (chấp nhận/từ chối khi không có lời mời của người kia đang chờ: tải lại trạng thái). Hai thiết bị cùng bấm "Chấp nhận" thì thiết bị sau vẫn nhận `200 FRIENDS`.
 - Lời mời, "đã là bạn" và "bị từ chối" cũng được ghi vào bảng `notification` (lời mời có trạng thái đã xử lý để ẩn nút); **API danh sách thông báo làm ở chức năng Thông báo sau**, hiện chưa có.
 - Người nhận đang offline không nhận được sự kiện WebSocket: lời mời vẫn hiện ở `friendStatus = REQUEST_RECEIVED` trong danh sách cuộc trò chuyện. Thông báo đẩy FCM sẽ bổ sung sau.
+
+## 12. Cuộc gọi video
+
+Gọi video cho bạn bè (xem `docs/android-guide.md` mục 6.8 cho cả luồng, API REST và thông báo đẩy FCM). Các thao tác (gọi, nhận, từ chối, kết thúc) là **API REST**; **WebSocket chỉ để báo cho người kia** và để người gọi nhận token vào phòng khi cuộc gọi được nhận. Hình và tiếng đi qua SDK Agora, không qua WebSocket này.
+
+### Việc cần làm sau khi kết nối
+Đăng ký thêm kênh riêng **`/user/queue/call`** (cùng lúc với `/user/queue/dm`, `/user/queue/friend` và `/user/queue/errors`) và đăng ký lại sau mỗi lần nối lại. Nếu mất kết nối lúc đang đổ chuông, sau khi nối lại hãy hỏi `GET /api/calls/{callId}` để biết cuộc gọi còn đổ chuông không.
+
+### Sự kiện nhận ở `/user/queue/call`
+Nội dung: `{"type":"...","callId":"<uuid>","conversationId":12,"peer":{"id":7,"displayName":"Linh","avatarUrl":null},"expiresAt":null,"durationSeconds":null,"agora":null}`. `peer` luôn là **người kia** từ góc nhìn của người nhận.
+
+| `type` | Ai nhận | Khi nào | Trường đặc biệt | App làm gì |
+|---|---|---|---|---|
+| `INVITE` | Người được gọi | Có người vừa gọi | `expiresAt` (hết hạn đổ chuông, 60 giây) | Hiện popup + chuông tới `expiresAt` |
+| `ACCEPTED` | **Cả hai** | Người được gọi đã nhận | **Người gọi**: có `agora` (App ID, phòng, uid, token) → vào phòng. **Người được gọi**: `agora` là `null` (họ đã có token từ kết quả API nhận); máy khác của họ thấy sự kiện này thì tắt chuông | Người gọi: vào phòng |
+| `REJECTED` | Cả hai | Người được gọi từ chối | | Người gọi: "chưa thể nhận lúc này" |
+| `CANCELLED` | Cả hai | Người gọi hủy, hoặc một bên chặn người kia lúc đang đổ chuông | | Người được gọi: tắt popup và chuông |
+| `EXPIRED` | Cả hai | Hết 60 giây không ai nhận | | Người gọi: "chưa thể nhận lúc này"; người được gọi: tắt popup |
+| `ENDED` | Cả hai | Một bên kết thúc (hoặc bị chặn giữa chừng, hoặc quá 2 giờ) | `durationSeconds` (null nếu server kết thúc vì quá lâu) | Rời phòng, về màn trước |
+
+Sự kiện **chỉ đẩy sau khi dữ liệu đã lưu xong**. Người nhận đang offline không nhận WebSocket: dùng thông báo đẩy FCM (`CALL_INVITE`, `CALL_CANCEL`) và `GET /api/calls/{callId}` để lấy lại trạng thái. App đang mở có thể nhận cả WebSocket lẫn FCM cho cùng cuộc gọi: chống trùng theo `callId`.
