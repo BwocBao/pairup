@@ -49,4 +49,20 @@ public class AsyncConfig {
         executor.initialize();
         return executor;
     }
+
+    /**
+     * Bể luồng riêng cho việc gửi thông báo đẩy FCM (gọi mạng ra Firebase): 2 đến 4 luồng, hàng chờ 200. Có giới hạn để Firebase chậm
+     * thì việc gửi không dồn vô hạn; quá hàng chờ thì bỏ bớt thông báo (xem PushService.sendToUser). Khai báo kiểu Executor (như mailExecutor)
+     * để KHÔNG tính là AsyncTaskExecutor thứ hai, xem ghi chú ở WebSocketConfig.applicationTaskExecutor.
+     */
+    @Bean("pushExecutor")
+    public Executor pushExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(200);
+        executor.setThreadNamePrefix("push-");
+        executor.initialize();
+        return executor;
+    }
 }

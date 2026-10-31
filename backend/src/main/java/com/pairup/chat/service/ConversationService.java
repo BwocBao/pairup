@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -49,17 +50,20 @@ public class ConversationService {
     private final BlockedUserRepository blocked;
     private final UserRepository users;
     private final RateLimiter rateLimiter;
+    private final ApplicationEventPublisher events;
 
     @Value("${pairup.chat.dev-create-enabled:false}") private boolean devCreateEnabled;
     @Value("${pairup.rate-limit.conversation-create-per-hour:30}") private int createPerHour;
 
     public ConversationService(ConversationRepository conversations, DirectMessageRepository messages,
-                               BlockedUserRepository blocked, UserRepository users, RateLimiter rateLimiter) {
+                               BlockedUserRepository blocked, UserRepository users, RateLimiter rateLimiter,
+                               ApplicationEventPublisher events) {
         this.conversations = conversations;
         this.messages = messages;
         this.blocked = blocked;
         this.users = users;
         this.rateLimiter = rateLimiter;
+        this.events = events;
     }
 
     // ------------------------------------------------------------------ tạo / mở
@@ -184,11 +188,14 @@ public class ConversationService {
     /**
      * CHẶN người kia trong cuộc trò chuyện này. Từ đó cả hai chiều không nhắn được cho nhau. Không xóa tin cũ, không đổi quan hệ bạn bè.
      * Chặn lặp lại vô hại. Người bị chặn không được báo; họ chỉ thấy lỗi BLOCKED khi gửi và trạng thái BLOCKED_ME trong danh sách.
+     * Cuộc gọi đang đổ chuông hoặc đang diễn ra giữa hai người bị kết thúc cùng giao dịch (xem CallService.onBlocked).
      */
     @Transactional
     public void block(Long me, Long conversationId) {
         Conversation c = requireMember(me, conversationId);
-        blocked.insertIfAbsent(me, c.peerOf(me));
+        Long peer = c.peerOf(me);
+        blocked.insertIfAbsent(me, peer);
+        events.publishEvent(new UserBlockedEvent(me, peer, c.getId()));
     }
 
     /** BỎ CHẶN (chỉ bỏ phần MÌNH chặn; nếu người kia cũng đang chặn mình thì vẫn không nhắn được). Gọi khi chưa chặn cũng không lỗi. */

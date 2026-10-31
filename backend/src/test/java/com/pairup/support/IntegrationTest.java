@@ -37,6 +37,11 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
                 "pairup.storage.mode=test",
                 "pairup.chat.dev-create-enabled=true",
                 "pairup.goal.dev-practice-enabled=true",
+                "pairup.push.mode=test",
+                "pairup.call.agora.app-id=0123456789abcdef0123456789abcdef",
+                "pairup.call.agora.app-certificate=fedcba9876543210fedcba9876543210",
+                "pairup.call.sweep-interval=PT1S",
+                "pairup.call.sweep-initial-delay=PT1S",
                 "pairup.cleanup.initial-delay=PT24H"
         })
 @Import({ContainersConfig.class, IntegrationTest.MailTestConfig.class})
@@ -58,6 +63,12 @@ public abstract class IntegrationTest {
         CapturingImageStorage capturingImageStorage() {
             return new CapturingImageStorage();
         }
+
+        /** Bộ gửi thông báo đẩy giả thay cho Firebase (pairup.push.mode=test tắt hai bộ gửi thật). */
+        @Bean
+        CapturingPushSender capturingPushSender() {
+            return new CapturingPushSender();
+        }
     }
 
     private static final AtomicInteger EMAIL_SEQ = new AtomicInteger();
@@ -67,10 +78,12 @@ public abstract class IntegrationTest {
     @Autowired protected StringRedisTemplate redis;
     @Autowired protected CapturingEmailSender mail;
     @Autowired protected CapturingImageStorage images;
+    @Autowired protected CapturingPushSender push;
     @Autowired protected com.pairup.realtime.service.WebSocketSessionRegistry wsRegistry;
     @Autowired protected org.springframework.messaging.simp.SimpMessagingTemplate messaging;
     @Autowired protected JwtService jwtService;
     @Autowired @Qualifier("mailExecutor") protected Executor mailExecutor;
+    @Autowired @Qualifier("pushExecutor") protected Executor pushExecutor;
 
     protected Api api;
     private final java.util.List<RawStomp> openSockets = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -79,10 +92,12 @@ public abstract class IntegrationTest {
     void resetState() {
         api = new Api(Integer.parseInt(env.getRequiredProperty("local.server.port")));
         awaitMailIdle();                                  // email của test trước (nếu còn) gửi xong rồi mới xóa
+        awaitPushIdle();                                  // thông báo đẩy của test trước (nếu còn) cũng vậy
         jdbc.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
         flushRedis();
         mail.clear();
         images.clear();
+        push.clear();
     }
 
     /**
@@ -153,6 +168,13 @@ public abstract class IntegrationTest {
 
     protected void awaitMailIdle() {
         ThreadPoolExecutor pool = ((ThreadPoolTaskExecutor) mailExecutor).getThreadPoolExecutor();
+        await().atMost(Duration.ofSeconds(10))
+                .until(() -> pool.getQueue().isEmpty() && pool.getActiveCount() == 0);
+    }
+
+    /** Chờ bể luồng gửi thông báo đẩy rảnh (mọi thông báo đã được giao cho bộ gửi giả). */
+    protected void awaitPushIdle() {
+        ThreadPoolExecutor pool = ((ThreadPoolTaskExecutor) pushExecutor).getThreadPoolExecutor();
         await().atMost(Duration.ofSeconds(10))
                 .until(() -> pool.getQueue().isEmpty() && pool.getActiveCount() == 0);
     }

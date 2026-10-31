@@ -87,12 +87,16 @@ public class OpenApiConfig {
             "/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/logout-all",
             "/api/auth/forgot-password", "/api/auth/verify-reset-code", "/api/auth/reset-password",
             "/api/users/me", "/api/users/me/avatar", "/api/users/me/password",
-            "/api/users/me/sessions", "/api/users/me/sessions/{familyId}", "/api/users/me/settings",
+            "/api/users/me/sessions", "/api/users/me/sessions/{familyId}",
+            "/api/notifications/register-token", "/api/notifications/unregister-token", "/api/users/me/settings",
             "/api/conversations", "/api/conversations/{conversationId}/messages",
             "/api/conversations/{conversationId}/read", "/api/conversations/{conversationId}/block",
             "/api/conversations/{conversationId}/unblock",
             "/api/conversations/{conversationId}/friend-request", "/api/conversations/{conversationId}/friend-request/accept",
             "/api/conversations/{conversationId}/friend-request/decline", "/api/conversations/{conversationId}/friend",
+            "/api/conversations/{conversationId}/call", "/api/calls/{callId}", "/api/calls/{callId}/accept",
+            "/api/calls/{callId}/reject", "/api/calls/{callId}/end",
+            "/api/notifications", "/api/notifications/read-all", "/api/notifications/{id}/read",
             "/api/goals/today", "/api/dev/practice");
 
     private static int orderOf(String path) {
