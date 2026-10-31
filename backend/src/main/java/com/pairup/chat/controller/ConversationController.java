@@ -94,8 +94,9 @@ public class ConversationController {
             - `peer`: người kia (tên, ảnh đại diện).
             - `lastMessage`: tin cuối (`null` nếu chưa có tin nào) để hiện xem trước.
             - `unreadCount`: số tin chưa đọc của người kia gửi, hiện chấm đỏ khi lớn hơn 0.
-            - `friendStatus`: `NONE`, `REQUEST_SENT`, `REQUEST_RECEIVED`, `FRIENDS`. Dùng bật hoặc làm mờ **nút gọi** ở góc phải màn chat
-              (chỉ `FRIENDS` mới gọi được). Hiện tại luôn `NONE` vì chức năng kết bạn chưa làm.
+            - `friendStatus`: `NONE` (hiện nút **Kết bạn**), `REQUEST_SENT` (hiện **Đã gửi lời mời**), `REQUEST_RECEIVED` (hiện **Chấp nhận / Từ chối**),
+              `FRIENDS`. Dùng bật hoặc làm mờ **nút gọi** ở góc phải màn chat (chỉ `FRIENDS` mới gọi được). Các API kết bạn nằm cùng nhóm này
+              (`/friend-request`, `/accept`, `/decline`, `DELETE /friend`); sự kiện báo cho người kia đi qua WebSocket `/user/queue/friend`.
             - `blockStatus`: `NONE`, `BLOCKED_BY_ME` (hiện nút Bỏ chặn), `BLOCKED_ME` (hiện không thể trả lời cuộc trò chuyện này).
 
             **Mẹo:** nếu nhận tin mới qua WebSocket ở một cuộc trò chuyện chưa có trong danh sách (người lạ nhắn đến), gọi lại API này.

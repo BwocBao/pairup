@@ -39,3 +39,10 @@ backend/target/
 backend/build/
 .env
 *.env
+
+# Khóa bí mật của Firebase (service account) và thư mục chứa khóa: KHÔNG BAO GIỜ commit.
+# Cất khóa ngoài dự án (ví dụ D:\dev\secrets\) và trỏ tới nó bằng biến môi trường.
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+service-account*.json
+secrets/

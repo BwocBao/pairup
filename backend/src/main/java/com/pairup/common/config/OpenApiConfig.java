@@ -90,7 +90,10 @@ public class OpenApiConfig {
             "/api/users/me/sessions", "/api/users/me/sessions/{familyId}", "/api/users/me/settings",
             "/api/conversations", "/api/conversations/{conversationId}/messages",
             "/api/conversations/{conversationId}/read", "/api/conversations/{conversationId}/block",
-            "/api/conversations/{conversationId}/unblock");
+            "/api/conversations/{conversationId}/unblock",
+            "/api/conversations/{conversationId}/friend-request", "/api/conversations/{conversationId}/friend-request/accept",
+            "/api/conversations/{conversationId}/friend-request/decline", "/api/conversations/{conversationId}/friend",
+            "/api/goals/today", "/api/dev/practice");
 
     private static int orderOf(String path) {
         int i = PATH_ORDER.indexOf(path);

@@ -7,7 +7,9 @@ import com.pairup.reference.ApiModels.ApiError;
 import com.pairup.reference.ApiModels.AuthResponse;
 import com.pairup.reference.ApiModels.ChangePasswordRequest;
 import com.pairup.reference.ApiModels.Conversation;
+import com.pairup.reference.ApiModels.DevPracticeRequest;
 import com.pairup.reference.ApiModels.EmailRequest;
+import com.pairup.reference.ApiModels.GoalToday;
 import com.pairup.reference.ApiModels.LoginRequest;
 import com.pairup.reference.ApiModels.MarkReadRequest;
 import com.pairup.reference.ApiModels.MessagePage;
@@ -25,6 +27,7 @@ import com.pairup.reference.PairUpAuth.Client;
 import com.pairup.reference.PairUpAuth.InMemoryTokenStore;
 import com.pairup.support.ChatTestBase;
 import com.pairup.support.DmSocket;
+import com.pairup.support.RawStomp;
 import com.pairup.support.TokenForge;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -428,6 +431,96 @@ class ReferenceApiTest extends ChatTestBase {
         assertThat(uploaded.avatarUrl).startsWith("https://");
         assertThat(phone.client.api.deleteAvatar().execute().code()).isEqualTo(204);
         assertThat(phone.client.api.me().execute().body().avatarUrl).isNull();
+    }
+
+    // ------------------------------------------------------------------ kết bạn
+
+    @Test
+    @DisplayName("Kết bạn qua Retrofit: gửi lời mời, người kia thấy REQUEST_RECEIVED và nhận sự kiện FRIEND_REQUEST, chấp nhận, hủy bạn; lỗi đọc đúng mã")
+    void friends() throws Exception {
+        Phone pa = new Phone();
+        Phone pb = new Phone();
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        pa.login(a, "Pixel 8");
+        pb.login(b, "Tablet");
+        long conv = pa.client.api.openConversation(new OpenConversationRequest(userId(b.email()))).execute().body().id;
+        long uidB = userId(b.email());
+        long countBefore = subscriptionCount(uidB, "/user/queue/friend");
+        try (RawStomp wsB = wsConnect(b.accessToken())) {
+            wsB.subscribe("f", "/user/queue/friend");
+            awaitSubscribed(uidB, "/user/queue/friend", (int) countBefore + 1);
+
+            assertThat(PairUpAuth.parseError(pb.client.api.acceptFriend(conv).execute()).code).isEqualTo("NO_PENDING_REQUEST");
+            Conversation sent = pa.client.api.friendRequest(conv).execute().body();
+            assertThat(sent.friendStatus).isEqualTo("REQUEST_SENT");
+            assertThat(pb.client.api.conversations().execute().body().get(0).friendStatus).isEqualTo("REQUEST_RECEIVED");
+
+            var frame = wsB.awaitFrame("MESSAGE", WAIT);
+            assertThat(frame).isNotNull();
+            ApiModels.FriendEvent event = new com.google.gson.Gson().fromJson(frame.body(), ApiModels.FriendEvent.class);
+            assertThat(event.type).isEqualTo("FRIEND_REQUEST");
+            assertThat(event.conversationId).isEqualTo(conv);
+            assertThat(event.user.id).isEqualTo(userId(a.email()));
+            assertThat(event.user.displayName).isNotBlank();
+        }
+
+        assertThat(pb.client.api.acceptFriend(conv).execute().body().friendStatus).isEqualTo("FRIENDS");
+        assertThat(pa.client.api.conversations().execute().body().get(0).friendStatus).isEqualTo("FRIENDS");
+        assertThat(pa.client.api.unfriend(conv).execute().body().friendStatus).isEqualTo("NONE");
+        assertThat(pb.client.api.friendRequest(conv).execute().body().friendStatus).isEqualTo("REQUEST_SENT");
+        assertThat(pa.client.api.declineFriend(conv).execute().body().friendStatus).isEqualTo("NONE");
+        assertThat(pa.client.api.block(conv).execute().code()).isEqualTo(204);
+        assertThat(PairUpAuth.parseError(pb.client.api.friendRequest(conv).execute()).code).isEqualTo("BLOCKED");
+    }
+
+    // ------------------------------------------------------------------ mục tiêu hôm nay
+
+    @Test
+    @DisplayName("Mục tiêu hôm nay qua Retrofit: Chưa đạt, Đang đạt (AI có chủ đề, người có tên), Đã đạt kèm chuỗi; đổi mục tiêu không đổi hôm nay; xóa sạch")
+    void goalToday() throws Exception {
+        Phone phone = new Phone();
+        var a = newVerifiedAccount();
+        var linh = newVerifiedAccount();
+        phone.login(a, "Pixel 8");
+
+        GoalToday start = phone.client.api.goalToday().execute().body();
+        assertThat(start.state).isEqualTo("NOT_STARTED");
+        assertThat(start.goalMinutes).isEqualTo(10);
+        assertThat(start.doneSeconds).isZero();
+        assertThat(start.streak.current).isZero();
+        assertThat(start.sessions).isEmpty();
+
+        phone.client.api.devPractice(new DevPracticeRequest("AI", "Gọi món ở nhà hàng", null, 240, null)).execute();
+        var second = phone.client.api.devPractice(new DevPracticeRequest("HUMAN", null, userId(linh.email()), 180, null)).execute().body();
+        assertThat(second.counted).isTrue();
+        GoalToday mid = phone.client.api.goalToday().execute().body();
+        assertThat(mid.state).isEqualTo("IN_PROGRESS");
+        assertThat(mid.doneSeconds).isEqualTo(420);
+        assertThat(mid.sessions).hasSize(2);
+        assertThat(mid.sessions.get(0).kind).isEqualTo("HUMAN");
+        assertThat(mid.sessions.get(0).peer.id).isEqualTo(userId(linh.email()));
+        assertThat(mid.sessions.get(0).topic).isNull();
+        assertThat(mid.sessions.get(1).kind).isEqualTo("AI");
+        assertThat(mid.sessions.get(1).topic).isEqualTo("Gọi món ở nhà hàng");
+        assertThat(mid.sessions.get(1).peer).isNull();
+
+        assertThat(phone.client.api.devPractice(new DevPracticeRequest("AI", "Chu de", null, 29, null)).execute().body().counted).isFalse();
+        phone.client.api.devPractice(new DevPracticeRequest("AI", "Chu de", null, 180, null)).execute();
+        GoalToday done = phone.client.api.goalToday().execute().body();
+        assertThat(done.state).isEqualTo("ACHIEVED");
+        assertThat(done.streak.current).isEqualTo(1);
+        assertThat(done.streak.best).isEqualTo(1);
+
+        UpdateProfileRequest change = new UpdateProfileRequest();
+        change.dailyGoalMinutes = 30;
+        assertThat(phone.client.api.updateProfile(change).execute().body().dailyGoalMinutes).isEqualTo(30);
+        assertThat(phone.client.api.goalToday().execute().body().goalMinutes).as("hôm nay giữ mục tiêu cũ").isEqualTo(10);
+
+        assertThat(phone.client.api.devPracticeReset().execute().code()).isEqualTo(204);
+        assertThat(phone.client.api.goalToday().execute().body().state).isEqualTo("NOT_STARTED");
+        assertThat(PairUpAuth.parseError(phone.client.api.devPractice(new DevPracticeRequest("AI", null, null, 60, null)).execute()).code)
+                .isEqualTo("VALIDATION_ERROR");
     }
 
     // ------------------------------------------------------------------ tin nhắn

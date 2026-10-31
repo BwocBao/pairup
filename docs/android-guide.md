@@ -24,8 +24,9 @@ Tài liệu bao **toàn bộ đồ án**, không chỉ phần backend đã làm 
 | Module | Chức năng | Backend | Bạn làm được |
 |---|---|---|---|
 | 1 | Đăng ký, xác nhận email, đăng nhập, quên mật khẩu, hồ sơ, cài đặt, thiết bị, ảnh đại diện | ✅ | Toàn bộ, với server thật |
+| 1b | Mục tiêu hôm nay (ba trạng thái, chuỗi ngày, chi tiết buổi luyện, đổi mục tiêu) | ✅ | Giao diện + nối API (mục 5.4). **Chưa có dữ liệu thật** cho tới khi có gia sư AI / gọi video; dùng API thử |
 | 5a | Tin nhắn riêng (danh sách, lịch sử, gửi/nhận thời gian thực, đã đọc, chặn) | ✅ | Toàn bộ. Tạo cuộc trò chuyện bằng API tạm (mục 6.3) |
-| 5b | Kết bạn (gửi lời mời, chấp nhận, từ chối, xóa bạn) | 🚧 | Làm giao diện bằng dữ liệu giả |
+| 5b | Kết bạn trong màn chat (gửi lời mời, chấp nhận, từ chối, hủy bạn) | ✅ | Toàn bộ, xem mục 6.7. Không có tìm kiếm người dùng |
 | 2 | Ghép cặp luyện nói, phòng nói chuyện (gọi thoại/video) | 🚧 | Giao diện + thử riêng SDK gọi |
 | 3 | Chat trong phòng, tự nhận diện và dịch ngôn ngữ | 🚧 | Dịch trên máy (ML Kit) làm được độc lập, không cần backend |
 | 4 | Gia sư AI (nói với AI, sửa lỗi, gợi ý, lịch sử) | 🚧 | Nhận diện giọng nói + đọc to (TTS) làm độc lập; phần gọi AI chờ backend |
@@ -85,7 +86,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 ```
 - Lần đầu mất vài phút (dựng ảnh, tải thư viện); các lần sau chỉ vài giây. Sau mỗi lần `git pull` backend có thay đổi, chạy lại đúng lệnh này.
 - Mở **`http://localhost:8080/swagger-ui.html`** để thử từng API bằng tay trước khi viết code.
-- Chế độ này đã bật sẵn `MAIL_MODE=log` và `CHAT_DEV_CREATE=true`. Email **không gửi thật**; mã xác nhận 6 số in ra log, lấy bằng:
+- Chế độ này đã bật sẵn `MAIL_MODE=log`, `CHAT_DEV_CREATE=true` (tạo cuộc trò chuyện thử) và `PRACTICE_DEV=true` (API thử cho Mục tiêu hôm nay). Email **không gửi thật**; mã xác nhận 6 số in ra log, lấy bằng:
   ```bash
   docker compose -f deploy/docker-compose.yml logs backend | grep MAIL-LOG
   ```
@@ -121,7 +122,7 @@ Thư mục `backend/src/test/java/com/pairup/reference/` có sẵn các file **J
 | `PairUpAuth.java` | Kho token, tự gắn `Authorization`, **tự làm mới token đúng một lần**, đọc lỗi chuẩn |
 | `PairUpStompClient.java` | Máy khách WebSocket/STOMP: tự nối lại, nhịp tim, đăng ký lại kênh, xin lại token |
 
-Test của chúng (`ReferenceApiTest`: 16 ca, `PairUpStompClientTest`: 12 ca) chạy cùng bộ test backend, nên **nếu backend đổi API làm hỏng code mẫu thì test
+Test của chúng (`ReferenceApiTest`: 17 ca, `PairUpStompClientTest`: 12 ca) chạy cùng bộ test backend, nên **nếu backend đổi API làm hỏng code mẫu thì test
 đỏ và tài liệu này sẽ được sửa**. Khi nào bạn thấy API ✅ trả khác code mẫu, báo bạn backend.
 
 Dựng nhanh:
@@ -379,6 +380,66 @@ api.uploadAvatar(part).enqueue(...);                                            
 
 Cài đặt đổi ở máy này thì lưu lên server; các máy khác đọc lại khi mở màn Cài đặt (không cần đẩy thời gian thực).
 
+### 5.4 Mục tiêu hôm nay ✅
+
+Thẻ "Mục tiêu hôm nay" ở **Trang chủ** và màn **Mục tiêu hôm nay** (ba trạng thái: Đang đạt, Chưa đạt, Đã đạt, cùng cửa sổ "Đổi") dùng **một API đọc** và API sửa hồ sơ có sẵn.
+
+| Việc | API | Ghi chú |
+|---|---|---|
+| Thẻ ở Trang chủ, màn Mục tiêu hôm nay | `GET /api/goals/today` | Gọi khi mở màn và **mỗi lần quay lại màn** (`onResume`), vì buổi luyện chỉ được tính khi đã **kết thúc** |
+| Nút "Đổi" → chọn 5 / 10 / 15 / 30 phút → Lưu | `PUT /api/users/me` `{"dailyGoalMinutes": 15}` | Chỉ nhận 5, 10, 15, 30. Mục tiêu mới **áp dụng từ ngày mai** (xem dưới) |
+| Dòng "Giao tiếp, Công việc" dưới thanh tiến độ ở Trang chủ | `GET /api/users/me` → `goals` | Đổi mã (`DAILY`, `TRAVEL`, `WORK`, `EXAM`, `FUN`) sang tên tiếng Việt ở app |
+
+`GET /api/goals/today` trả:
+
+```json
+{
+  "date": "2026-10-29",
+  "state": "IN_PROGRESS",
+  "goalMinutes": 10,
+  "doneSeconds": 420,
+  "streak": { "current": 12, "best": 15, "atRisk": true },
+  "sessions": [
+    { "id": 32, "kind": "HUMAN", "topic": null,
+      "peer": { "id": 7, "displayName": "Linh", "avatarUrl": null }, "durationSeconds": 180, "startedAt": "2026-10-29T10:40:00Z" },
+    { "id": 31, "kind": "AI", "topic": "Gọi món ở nhà hàng", "peer": null, "durationSeconds": 240, "startedAt": "2026-10-29T10:35:00Z" }
+  ]
+}
+```
+
+**Chọn màn hình theo `state`:**
+
+| `state` | Màn hình | Hiển thị |
+|---|---|---|
+| `NOT_STARTED` | Mục tiêu hôm nay: **Chưa đạt** | `0/10 phút`. Nếu `streak.atRisk` thì hiện khung cảnh báo "Chuỗi **N** ngày sẽ mất nếu bạn không luyện trước 24:00 hôm nay" (N = `streak.current`). Mục "Bắt đầu nhanh": hai nút điều hướng sang màn luyện với AI / luyện với người (backend chưa có gợi ý kịch bản và số bạn đang online, nên dùng nút tĩnh) |
+| `IN_PROGRESS` | Mục tiêu hôm nay: **Đang đạt** | Vòng tròn `7/10 phút`. Dòng "Còn **3 phút** để giữ chuỗi **12 ngày**" (chỉ hiện khi `streak.current > 0`). Mục "Hôm nay bạn đã luyện" = `sessions` |
+| `ACHIEVED` | Mục tiêu hôm nay: **Đã đạt** | "Đạt mục tiêu hôm nay! Bạn đã luyện nói **10 phút**", thẻ "**12** ngày liên tiếp / Kỷ lục của bạn: **15** ngày" (`streak.current`, `streak.best`) |
+
+**Công thức hiển thị (làm ở app, đừng làm ở server):**
+- Số phút đã luyện = `doneSeconds / 60` (chia nguyên, làm tròn xuống). Thanh/vòng tiến độ = `doneSeconds / (goalMinutes * 60)`, tối đa 100%.
+- "Còn N phút" = `ceil((goalMinutes * 60 - doneSeconds) / 60.0)`. Chỉ hiện khi `IN_PROGRESS`.
+- Thời lượng một buổi: dưới 60 giây hiện `45"`, từ 60 giây hiện `4'` (chia nguyên).
+- Dòng trong "Hôm nay bạn đã luyện": `kind = AI` → biểu tượng robot, tiêu đề "Với gia sư AI", phụ đề `topic`; `kind = HUMAN` → biểu tượng người, "Với người", phụ đề `peer.displayName`, ảnh `peer.avatarUrl` (có thể `null`, và `peer` cũng `null` nếu người kia đã xóa tài khoản). Thứ tự đã là mới nhất trước.
+- Giờ hiển thị cạnh buổi luyện: đổi `startedAt` (UTC) sang giờ máy.
+
+**Quy tắc cần biết:**
+- Ngày tính theo **giờ Việt Nam**, hết ngày lúc **24:00 giờ Việt Nam**, không phụ thuộc giờ điện thoại.
+- Buổi luyện **dưới 30 giây không được tính**. Buổi đang diễn ra chưa được tính, chỉ tính khi **kết thúc**: sau khi kết thúc phải gọi lại API.
+- Mục tiêu của **hôm nay** không đổi trong ngày. Người dùng bấm "Đổi" thì hồ sơ đổi ngay (`GET /api/users/me` thấy số mới) nhưng `goalMinutes` của hôm nay **giữ nguyên số cũ**, từ ngày mai mới dùng số mới. Vì vậy sau khi `PUT` thành công chỉ hiện thông báo "Mục tiêu mới được áp dụng vào ngày mai" và **đừng tự đổi con số `goalMinutes` đang hiển thị**.
+- Chuỗi: tăng 1 mỗi ngày đạt mục tiêu; bỏ một ngày là về 0 (kỷ lục `best` giữ nguyên). `streak.current` đã **tính cả hôm nay** nếu hôm nay đã đạt.
+
+**Dữ liệu thật chưa có.** Phút luyện chỉ được ghi khi một buổi luyện kết thúc, mà gia sư AI và gọi video **chưa làm**, nên hiện chưa ai luyện thật. Để dựng giao diện, dùng **API thử** (bật sẵn nếu bạn chạy bằng Docker; chạy tay thì đặt `PRACTICE_DEV=true` trong `backend/.env`). Khi các chức năng thật hoàn thành, API thử sẽ bị bỏ.
+
+| Muốn thấy | Làm gì (Swagger, nhóm "9. Mục tiêu hôm nay", hai API đánh dấu tạm) |
+|---|---|
+| Chưa đạt (0/10) | `DELETE /api/dev/practice` (xóa sạch), hoặc tài khoản mới |
+| Đang đạt (7/10) | `POST /api/dev/practice` `{"kind":"AI","topic":"Gọi món ở nhà hàng","seconds":240}`, rồi `{"kind":"HUMAN","peerId":<id người khác>,"seconds":180}` |
+| Đã đạt | gọi thêm cho tổng từ 600 giây trở lên (mục tiêu mặc định 10 phút) |
+| Chuỗi 3 ngày | mỗi lần đủ 600 giây, với `"daysAgo": 2`, rồi `1`, rồi `0` (gọi từ ngày cũ đến ngày mới) |
+| Chuỗi sắp mất (`atRisk`) | đủ 600 giây với `"daysAgo": 1` và hôm nay chưa luyện |
+
+Mỗi lần gọi `POST` trả `counted` (false nếu dưới 30 giây) và `today` (đúng nội dung `GET /api/goals/today`), nên không cần gọi lại API đọc.
+
 ---
 
 ## 6. Tin nhắn riêng (Module 5a) ✅
@@ -441,7 +502,7 @@ Server tự đóng kết nối trong các trường hợp sau; `PairUpStompClien
 Nhịp tim 10 giây do thư viện mẫu gửi và canh; mạng chập chờn thì tự phát hiện và nối lại, không cần làm gì thêm.
 
 ### 6.3 Có cuộc trò chuyện để thử
-Cuộc trò chuyện thật chỉ xuất hiện khi hai người **ghép cặp luyện chung** (Module 2, chưa làm) hoặc là bạn bè (5b, chưa làm). Trong lúc chờ, server dev có API tạm:
+Cuộc trò chuyện thật chỉ xuất hiện khi hai người **ghép cặp luyện chung** (Module 2, chưa làm). Kết bạn không tạo cuộc trò chuyện, chỉ làm việc trên cuộc trò chuyện đã có. Trong lúc chờ, server dev có API tạm:
 
 ```
 POST /api/conversations   {"userId": <id người kia>}   → 201 (hoặc 200 nếu đã có)
@@ -470,6 +531,39 @@ Cuộn lên xem tin cũ: `...?before=<id tin cũ nhất đang có>&limit=30`.
 ### 6.6 Chặn
 `blockStatus`: `NONE`, `BLOCKED_BY_ME` (hiện nút Bỏ chặn), `BLOCKED_ME` (chỉ hiện dòng đã chặn). Nhắn khi có chặn → `BLOCKED`. Chặn **cả hai chiều**: người bị chặn cũng không nhắn được cho bạn.
 
+### 6.7 Kết bạn ✅
+
+Kết bạn làm **trong màn chat** với người đã có cuộc trò chuyện chung. **Không có tìm kiếm người dùng, không thêm bạn bằng email hay mã.** (Sau này người đã ghép ngẫu nhiên và luyện cùng nhau sẽ có cuộc trò chuyện và nút "Lưu bạn luyện" ở màn kết thúc buổi, dùng lại đúng các API này.) Chi tiết sự kiện và quy tắc ở `docs/websocket.md` mục 11.
+
+| Việc | API | Ghi chú |
+|---|---|---|
+| Bấm "Kết bạn" | `POST /api/conversations/{id}/friend-request` | Trả tóm tắt cuộc trò chuyện với `friendStatus` mới |
+| Bấm "Chấp nhận" | `POST /api/conversations/{id}/friend-request/accept` | Từ popup, màn Thông báo hoặc màn chat |
+| Bấm "Từ chối" | `POST /api/conversations/{id}/friend-request/decline` | |
+| Xác nhận "Hủy bạn" | `DELETE /api/conversations/{id}/friend` | Cuộc trò chuyện và tin nhắn vẫn còn |
+| Nhận lời mời, "đã là bạn", "bị từ chối" tức thời | WebSocket `SUBSCRIBE /user/queue/friend` | Đăng ký cùng lúc với `/user/queue/dm` |
+
+Nút ở màn chat theo `friendStatus` (lấy từ `GET /api/conversations` hoặc kết quả các API trên):
+
+| `friendStatus` | Hiển thị |
+|---|---|
+| `NONE` | Nút **Kết bạn**; nút gọi bị làm mờ |
+| `REQUEST_SENT` | "Đã gửi lời mời" (không bấm được) |
+| `REQUEST_RECEIVED` | Hai nút **Chấp nhận / Từ chối** |
+| `FRIENDS` | Như Messenger: bật nút gọi, có menu "Hủy bạn" |
+
+Sự kiện `/user/queue/friend` (đọc `type`; `user` là **người kia**):
+- `FRIEND_REQUEST`: popup "**user** muốn kết bạn" (Chấp nhận / Từ chối).
+- `FRIEND_ACCEPTED`: popup "Hai bạn đã là bạn". Nếu popup lời mời đang hiện thì **đè lên** nó và bỏ nút. Cả hai bên đều nhận (kể cả hai người cùng bấm "Kết bạn").
+- `FRIEND_DECLINED`: thông báo "**user** đã từ chối kết bạn"; nút trở về "Kết bạn".
+
+Cần nhớ:
+- **Bên nhận luôn được hỏi lại.** Người kia **đã mời mình** mà mình bấm "Kết bạn" thì thành bạn ngay (`FRIENDS`).
+- Bấm "Kết bạn" lặp lại vô hại. Bị từ chối thì gửi lại được **ngay**, không giới hạn số lần.
+- **Hủy bạn không có sự kiện:** người kia thấy trạng thái mới khi tải lại danh sách cuộc trò chuyện (nên tải lại khi mở màn Tin nhắn và khi nối lại WebSocket).
+- Lỗi: `403 BLOCKED` (đang chặn nhau: không gửi, không chấp nhận được), `409 NO_PENDING_REQUEST` (không còn lời mời để chấp nhận/từ chối: tải lại trạng thái), `404 NOT_FOUND`.
+- Người nhận đang offline không nhận được popup; lời mời vẫn hiện là `REQUEST_RECEIVED` trong danh sách. Thông báo đẩy (FCM) làm sau. Mục "lời mời kết bạn" trong màn Thông báo cần API danh sách thông báo, **chưa làm**: giai đoạn này dùng `friendStatus` và popup.
+
 ---
 
 ## 7. Các module chưa có backend 🚧
@@ -477,13 +571,9 @@ Cuộn lên xem tin cũ: `...?before=<id tin cũ nhất đang có>&limit=30`.
 > Mọi API bên dưới là **dự kiến theo đặc tả**. Hình dạng chi tiết (tên trường) sẽ chốt khi backend làm; khi đó mục này đổi sang ✅ và có trong Swagger.
 > Làm giao diện trước theo mục 9 (dữ liệu giả), đừng chờ.
 
-### 7.1 Kết bạn (Module 5b) 🚧
-| Màn hình | API / kênh dự kiến |
-|---|---|
-| Nút "Kết bạn" trong khung chat, lời mời đến | `POST` gửi lời mời, `POST` chấp nhận, `POST` từ chối, `DELETE` hủy kết bạn |
-| Cập nhật tức thời | WebSocket `/user/queue/friend` |
-| Trạng thái trong danh sách chat | Đã có sẵn trường `friendStatus` (`NONE`, `REQUEST_SENT`, `REQUEST_RECEIVED`, `FRIENDS`) ✅ nhưng hiện luôn là `NONE` đến khi làm kết bạn |
-Gợi ý: nút gọi phụ thuộc `friendStatus == FRIENDS`, nên có thể làm giao diện và để cờ giả `FRIENDS`.
+### 7.1 Kết bạn (Module 5b) ✅
+
+Đã làm: xem mục 6.7. Phần còn lại là nút "Lưu bạn luyện" sau buổi ghép ngẫu nhiên (cần ghép cặp, Module 2), sẽ dùng lại đúng các API đó.
 
 ### 7.2 Ghép cặp và phòng nói chuyện (Module 2) 🚧
 Màn hình: Trang chủ, Mục tiêu hôm nay, Luyện với người, Bộ lọc, Vào phòng nói chuyện, Mời luyện lại, K nhận cuộc gọi.

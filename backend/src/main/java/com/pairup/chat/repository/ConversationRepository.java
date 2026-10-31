@@ -5,7 +5,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -25,6 +27,18 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     int insertIfAbsent(@Param("a") Long a, @Param("b") Long b, @Param("key") String pairKey);
 
     Optional<Conversation> findByPairKey(String pairKey);
+
+    /** {@code me} có thuộc cuộc trò chuyện {@code id} không. Chỉ đếm, không nạp cuộc trò chuyện vào bộ nhớ (để lần nạp có khóa sau đó luôn đọc dữ liệu mới nhất). */
+    @Query("select count(c) > 0 from Conversation c where c.id = :id and (c.userAId = :me or c.userBId = :me)")
+    boolean isMember(@Param("id") Long id, @Param("me") Long me);
+
+    /**
+     * Nạp cuộc trò chuyện KÈM KHÓA GHI (SELECT ... FOR UPDATE): giao dịch khác muốn sửa cùng dòng phải chờ giao dịch này xong. Dùng cho kết bạn,
+     * nơi hai người có thể bấm gần như cùng lúc và quyết định phụ thuộc trạng thái hiện tại (xem FriendService). Phải gọi trong giao dịch.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Conversation c where c.id = :id")
+    Optional<Conversation> findByIdForUpdate(@Param("id") Long id);
 
     /**
      * Các cuộc trò chuyện của một người, cái có hoạt động mới nhất lên đầu (chưa có tin nào thì tính theo lúc tạo).

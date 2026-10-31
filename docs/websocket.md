@@ -84,6 +84,7 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | Server trả | `/user/queue/errors` | `{"code":"BAD_MESSAGE","message":"...","details":null}` | Lỗi khi xử lý một tin của bạn. **Kết nối vẫn giữ** |
 | App gửi | `/app/dm/send` | `{"conversationId":12,"clientMsgId":"<uuid>","content":"Hi"}` | Gửi tin nhắn riêng (mục 9) |
 | Server trả | `/user/queue/dm` | `{"type":"MESSAGE" / "ACK" / "READ", ...}` | Tin nhắn đến, xác nhận tin mình gửi, báo đã đọc (mục 9) |
+| Server trả | `/user/queue/friend` | `{"type":"FRIEND_REQUEST" / "FRIEND_ACCEPTED" / "FRIEND_DECLINED", "conversationId":12, "user":{...}}` | Lời mời kết bạn, hai bạn đã là bạn, bị từ chối (mục 11) |
 
 Các chức năng sau (ghép cặp, cuộc gọi đến) sẽ thêm kênh vào bảng này.
 
@@ -217,3 +218,66 @@ Khi `blockStatus` khác `NONE`, thay ô nhập bằng dòng **Đã chặn** (kè
 ### Tạo cuộc trò chuyện trong giai đoạn phát triển
 Cuộc trò chuyện thật sự chỉ xuất hiện sau khi hai người được ghép cặp luyện chung (chức năng chưa làm). Trong lúc chờ, máy chủ dev bật API tạm
 `POST /api/conversations {"userId": <mã người kia>}` (cần `CHAT_DEV_CREATE=true` trong `.env` của backend). API này sẽ bị bỏ.
+
+## 10. Luồng (thread) xử lý tin STOMP
+
+Phần này dành cho người làm backend: ai làm việc gì khi một tin đi qua, để biết vì sao một tin chậm không kéo cả hệ thống chậm theo.
+
+| Nhóm | Số luồng | Làm việc gì | Cấu hình |
+|---|---|---|---|
+| Tomcat (`http-nio-...-exec`) | tối đa 200 (mặc định) | Nhận byte từ socket WebSocket, và xử lý mọi API REST | mặc định của Spring Boot |
+| **`ws-msg-`** (bean `applicationTaskExecutor`) | 8 | **Xử lý tin STOMP vào** (kiểm tra token, chạy hàm `@MessageMapping`, ghi database) và **ghi tin ra** socket | `pairup.websocket.executor.size`, `.queue` |
+| `ws-heartbeat-` (bean `wsHeartbeatScheduler`) | 1 | Chỉ bấm giờ: cứ 10 giây đánh thức broker gửi nhịp tim | cố định trong code |
+| `scheduling-` (bean `taskScheduler`) | 2 | Việc định kỳ `@Scheduled`: dọn tài khoản chưa xác nhận, quét kết nối quá hạn | cố định trong code |
+| `mail-` (bean `mailExecutor`) | 2 đến 4 | Gửi email | `AsyncConfig` |
+| HikariCP | 10 kết nối (không phải luồng) | Nhóm kết nối PostgreSQL dùng chung cho REST và `ws-msg-` | `spring.datasource.hikari.maximum-pool-size` |
+| Lettuce (Redis) | 1 kết nối dùng chung | Không bật pool; thư viện tự có luồng riêng | mặc định |
+
+Đường đi của tin gửi `/app/dm/send`: socket → luồng Tomcat nhận → kênh vào → **một luồng `ws-msg-`** chạy `DmWebSocketController` và `MessageService` → sau khi commit, `DmEventPublisher` đưa tin vào kênh ra → **một luồng `ws-msg-`** ghi xuống socket người nhận.
+
+### Cái bẫy đã gặp (đừng để quay lại)
+Spring Boot có một quy tắc ngầm: *nếu ứng dụng chỉ có đúng MỘT bean thuộc loại `AsyncTaskExecutor`, nó dùng bean đó làm executor của cả kênh vào lẫn kênh ra.* `ThreadPoolTaskScheduler` cũng thuộc loại này. Trước đây bộ bấm giờ nhịp tim (một luồng) là bean duy nhất, nên **mọi tin STOMP của mọi người dùng bị xếp hàng trên một luồng**, kể cả việc ghi database; một lần database chậm làm trễ nhịp tim và tin của người khác. Việc `@Scheduled` cũng chạy chung luồng đó vì Spring Boot không tự tạo bộ lập lịch khi đã có sẵn một `TaskScheduler`.
+
+Cách tránh: luôn giữ bean tên **`applicationTaskExecutor`** (Boot chọn theo tên khi có nhiều `AsyncTaskExecutor`) và bean **`taskScheduler`**. Test `WebSocketThreadingTest` canh các điều này (kể cả việc một tin chậm 3 giây không làm chậm tin của người khác).
+
+### Thứ tự xử lý không được đảm bảo
+Vì nhiều luồng xử lý song song, **hai khung gửi liền nhau từ cùng một kết nối có thể xử lý xong theo thứ tự đảo**. Với chat, hai tin gửi cách nhau vài mili giây có thể nhận mã tin theo thứ tự ngược lại. Quy ước của hệ thống: **thứ tự thật là thứ tự mã tin** (database cấp, tăng dần); server, người nhận và app đều sắp theo mã tin, không theo thứ tự nhận hay thứ tự gửi. Đừng viết tính năng mới giả định "gửi trước thì xử lý trước". Đây cũng là cách hoạt động mặc định của Spring STOMP; người gõ tay không bao giờ nhanh đến mức gặp chuyện này.
+
+### Khi nào chỉnh cỡ nhóm luồng
+Giữ mặc định cho tới khi đo được vấn đề. Xử lý một tin cần một kết nối database mà nhóm kết nối chỉ có 10 (dùng chung với REST), nên tăng `ws-msg-` quá 10 chỉ khiến các luồng chờ nhau. Dấu hiệu cần xem xét: hàng chờ của `applicationTaskExecutor` luôn đầy, độ trễ tin tăng, hoặc luồng chờ kết nối Hikari lâu. Khi đó chỉnh `pairup.websocket.executor.*` và `maximum-pool-size` **cùng nhau**.
+
+## 11. Kết bạn
+
+Kết bạn xảy ra **trong một cuộc trò chuyện** đã có giữa hai người (không có tìm kiếm người dùng, không thêm bạn bằng email hay mã). Các thao tác là API REST (nhóm **8. Tin nhắn** trong Swagger); **WebSocket chỉ để báo cho người kia**. Mỗi API REST trả lại tóm tắt cuộc trò chuyện với `friendStatus` mới, nên người bấm cập nhật nút ngay từ kết quả đó.
+
+### Việc cần làm sau khi kết nối
+Đăng ký thêm kênh riêng **`/user/queue/friend`** (cùng lúc với `/user/queue/dm` và `/user/queue/errors`, mục 9) và đăng ký lại sau mỗi lần nối lại.
+
+### Trạng thái (`friendStatus` trong `GET /api/conversations`)
+| Giá trị | Ý nghĩa | Nút ở màn chat |
+|---|---|---|
+| `NONE` | Chưa là bạn | **Kết bạn** (`POST .../friend-request`) |
+| `REQUEST_SENT` | Mình đã mời, người kia chưa trả lời | "Đã gửi lời mời" |
+| `REQUEST_RECEIVED` | Người kia đã mời mình | **Chấp nhận** (`.../accept`), **Từ chối** (`.../decline`) |
+| `FRIENDS` | Đã là bạn | Như Messenger: gọi, mời luyện lại... Có menu **Hủy bạn** (`DELETE .../friend`) |
+
+### Sự kiện nhận ở `/user/queue/friend`
+Nội dung: `{"type": "...", "conversationId": 12, "user": {"id": 7, "displayName": "Linh", "avatarUrl": null}}`. `user` luôn là **người kia** từ góc nhìn của người nhận.
+
+| `type` | Ai nhận | Khi nào | App làm gì |
+|---|---|---|---|
+| `FRIEND_REQUEST` | Người được mời | Người kia vừa gửi lời mời | Hiện popup "**user** muốn kết bạn" với nút Chấp nhận / Từ chối; cập nhật nút trong màn chat nếu đang mở |
+| `FRIEND_ACCEPTED` | **Cả hai** | Hai người vừa thành bạn (một bên chấp nhận, hoặc cả hai cùng bấm Kết bạn) | Popup "Hai bạn đã là bạn". **Đè lên** popup lời mời nếu đang hiện (trường hợp hai người cùng bấm), bỏ nút Chấp nhận / Từ chối. Máy khác của người vừa bấm cũng nhận để cập nhật |
+| `FRIEND_DECLINED` | Người đã mời | Người kia từ chối | Thông báo "**user** đã từ chối kết bạn"; nút trở về "Kết bạn" |
+
+Hủy bạn **không** có sự kiện: người kia thấy trạng thái mới ở lần tải danh sách cuộc trò chuyện kế tiếp (app nên tải lại danh sách khi mở màn Tin nhắn, và khi nối lại WebSocket).
+
+### Quy tắc
+- Bên nhận lời mời **luôn được hỏi lại**, không tự thành bạn. Chỉ có **một** lời mời đang chờ cho mỗi cặp; bấm "Kết bạn" lặp lại không tạo thêm.
+- Người kia **đã mời mình rồi** mà mình bấm "Kết bạn" thì thành bạn **ngay** (hai bên cùng muốn).
+- Bị từ chối thì gửi lại được **ngay**, không giới hạn số lần, không có thời gian chờ.
+- **Đang chặn nhau** (một chiều nào cũng tính): không gửi lời mời được, không chấp nhận được (`403 BLOCKED`); vẫn từ chối được. Chặn **không** đổi trạng thái bạn bè: bỏ chặn thì trở về như trước.
+- **Hủy bạn** chỉ đưa về `NONE`; cuộc trò chuyện và tin nhắn vẫn còn, vẫn nhắn được, chỉ không gọi được.
+- Lỗi thường gặp: `404 NOT_FOUND` (không thuộc cuộc trò chuyện), `403 BLOCKED`, `409 NO_PENDING_REQUEST` (chấp nhận/từ chối khi không có lời mời của người kia đang chờ: tải lại trạng thái). Hai thiết bị cùng bấm "Chấp nhận" thì thiết bị sau vẫn nhận `200 FRIENDS`.
+- Lời mời, "đã là bạn" và "bị từ chối" cũng được ghi vào bảng `notification` (lời mời có trạng thái đã xử lý để ẩn nút); **API danh sách thông báo làm ở chức năng Thông báo sau**, hiện chưa có.
+- Người nhận đang offline không nhận được sự kiện WebSocket: lời mời vẫn hiện ở `friendStatus = REQUEST_RECEIVED` trong danh sách cuộc trò chuyện. Thông báo đẩy FCM sẽ bổ sung sau.

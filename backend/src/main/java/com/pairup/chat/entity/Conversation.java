@@ -10,6 +10,7 @@ import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 /**
  * Một dòng của bảng "conversation" (V6__chat.sql): cuộc trò chuyện giữa ĐÚNG HAI người. Mỗi cặp chỉ có một cuộc trò chuyện.
@@ -18,9 +19,11 @@ import lombok.Setter;
  * pairKey = "3:7" là khóa duy nhất của cặp, để chống tạo trùng khi hai người cùng bấm một lúc (xem ConversationRepository.insertIfAbsent).
  *
  * Dòng này được TẠO bằng câu lệnh native "chèn nếu chưa có" chứ không qua save(), nên lớp này chủ yếu dùng để ĐỌC.
- * Các cột friendStatus, requestedBy, friendsSince dành cho chức năng kết bạn (làm sau); hiện luôn là NONE.
+ * Các cột friendStatus, requestedBy, friendsSince là trạng thái kết bạn của cặp (NONE, REQUESTED, FRIENDS); chỉ FriendService được sửa chúng,
+ * luôn sau khi đã nạp dòng này kèm khóa ghi (ConversationRepository.findByIdForUpdate).
  */
 @Entity
+@DynamicUpdate     // chỉ ghi các cột thật sự đổi, để việc sửa trạng thái bạn bè không ghi đè các cột khác (ví dụ mốc tin mới nhất)
 @Table(name = "conversation")
 @Getter
 @Setter
@@ -40,7 +43,7 @@ public class Conversation {
     @Column(name = "pair_key", nullable = false)
     private String pairKey;
 
-    /** NONE | REQUESTED | FRIENDS. */
+    /** NONE (chưa là bạn) | REQUESTED (có lời mời đang chờ, người gửi ở requestedBy) | FRIENDS (đã là bạn). */
     @Column(name = "friend_status", nullable = false)
     private String friendStatus = "NONE";
 

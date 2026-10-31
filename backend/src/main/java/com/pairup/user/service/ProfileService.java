@@ -1,6 +1,7 @@
 package com.pairup.user.service;
 
 import com.pairup.common.error.ApiException;
+import com.pairup.progress.service.GoalService;
 import com.pairup.user.dto.UpdateProfileRequest;
 import com.pairup.user.entity.User;
 import com.pairup.user.repository.UserRepository;
@@ -13,9 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProfileService {
 
     private final UserRepository users;
+    private final GoalService goalService;
 
-    public ProfileService(UserRepository users) {
+    public ProfileService(UserRepository users, GoalService goalService) {
         this.users = users;
+        this.goalService = goalService;
     }
 
     /**
@@ -44,6 +47,7 @@ public class ProfileService {
      * 2. Tên: nếu gửi thì bỏ khoảng trắng hai đầu và không được rỗng.
      * 3. Mục tiêu và số phút: kiểm tra bằng ProfileRules (cùng quy tắc với đăng ký).
      * 4. Trình độ KHÔNG ở đây: không có cách nào sửa trình độ bằng API này.
+     *    Đổi số phút mỗi ngày: khóa mục tiêu CŨ của hôm nay trước (GoalService.lockTodayGoal), nên mục tiêu mới chỉ áp dụng từ ngày mai.
      * 5. Không cần gọi save: User đang được Hibernate theo dõi trong giao dịch (@Transactional), sửa xong
      *    tự ghi xuống CSDL khi giao dịch kết thúc.
      * Kiểm tra hết mọi trường TRƯỚC khi sửa, để lỗi ở trường sau không làm trường trước bị sửa dở: ném lỗi thì
@@ -68,7 +72,12 @@ public class ProfileService {
             user.getGoals().clear();
             user.getGoals().addAll(goals);
         }
-        if (minutes != null) user.setDailyGoalMinutes(minutes);
+        if (minutes != null) {
+            if (minutes != user.getDailyGoalMinutes()) {
+                goalService.lockTodayGoal(userId, user.getDailyGoalMinutes());   // mục tiêu mới chỉ áp dụng từ ngày mai
+            }
+            user.setDailyGoalMinutes(minutes);
+        }
         return user;
     }
 }
