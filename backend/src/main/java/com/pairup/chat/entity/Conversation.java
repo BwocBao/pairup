@@ -61,6 +61,10 @@ public class Conversation {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /** true nếu do ghép cặp tạo (V11): ẩn khỏi danh sách cho tới khi có tin / kết bạn / đang trong buổi ghép. Chỉ đọc, đặt khi chèn bằng SQL. */
+    @Column(name = "from_match", nullable = false, insertable = false, updatable = false)
+    private boolean fromMatch;
+
     /** Người này có thuộc cuộc trò chuyện không. Kiểm tra QUYỀN TRUY CẬP: mọi API đều gọi trước khi đọc/ghi gì. */
     public boolean hasMember(Long userId) {
         return userId != null && (userId.equals(userAId) || userId.equals(userBId));

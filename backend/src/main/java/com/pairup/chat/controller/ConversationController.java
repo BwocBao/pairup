@@ -99,6 +99,9 @@ public class ConversationController {
               (`/friend-request`, `/accept`, `/decline`, `DELETE /friend`); sự kiện báo cho người kia đi qua WebSocket `/user/queue/friend`.
             - `blockStatus`: `NONE`, `BLOCKED_BY_ME` (hiện nút Bỏ chặn), `BLOCKED_ME` (hiện không thể trả lời cuộc trò chuyện này).
 
+            **Cuộc trò chuyện với người lạ vừa ghép cặp bị ẨN** cho tới khi có tin đầu tiên, hoặc hai người thành bạn (đã mời hoặc đã là bạn), hoặc đang trong một buổi ghép:
+            bấm Next liên tục không để lại danh sách đầy cuộc trò chuyện rỗng. Cuộc trò chuyện đó vẫn tồn tại và nhắn được (mã lấy từ `conversationId` của buổi).
+
             **Mẹo:** nếu nhận tin mới qua WebSocket ở một cuộc trò chuyện chưa có trong danh sách (người lạ nhắn đến), gọi lại API này.
             """)
     @ApiResponse(responseCode = "200", description = "Danh sách cuộc trò chuyện, mới hoạt động nhất ở đầu.")

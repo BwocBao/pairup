@@ -119,6 +119,19 @@ pairup:
       # (chỉ vào được phòng nếu dự án Agora đặt chế độ "Testing mode: App ID"; không an toàn, chỉ dùng khi thử).
       app-id: ${AGORA_APP_ID:}
       app-certificate: ${AGORA_APP_CERTIFICATE:}
+  # Luyện với người: ghép cặp ngẫu nhiên (xem MatchMaker, MatchPairer, MatchPresence)
+  match:
+    sweep-interval: PT2S          # chu kỳ quét: ghép người đang chờ, dọn người chờ mất kết nối, theo dõi rớt mạng trong buổi
+    sweep-initial-delay: PT10S
+    topic-relax-seconds: 12       # chờ quá bấy nhiêu giây thì bỏ điều kiện "trùng chủ đề" để khỏi chờ mãi khi còn ít người
+    queue-offline-grace: PT10S    # người đang chờ mà mất kết nối WebSocket quá lâu thì bị rút khỏi hàng đợi
+    session-offline-grace: PT30S  # người trong buổi mất kết nối quá lâu thì buổi kết thúc (lý do DISCONNECT)
+    allow-rematch: ${MATCH_ALLOW_REMATCH:false}   # true = cho ghép lại người đã từng luyện chung (chỉ để thử/demo khi còn ít người dùng)
+  # Màn Thông báo
+  notification:
+    retention: P90D               # thông báo cũ hơn bấy nhiêu ngày bị xóa (xem NotificationCleanupJob)
+    cleanup-interval: PT6H        # chu kỳ chạy việc dọn
+    cleanup-initial-delay: PT2M
   # Thông báo đẩy (FCM): cuộc gọi đến khi app tắt hoặc ở nền
   push:
     mode: ${PUSH_MODE:none}       # none = không gửi (chỉ ghi log); fcm = gửi thật bằng Firebase. Đặt fcm khi chạy thật

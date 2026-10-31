@@ -10,7 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * Phòng gọi trên SDK của một cuộc gọi đã được nhận (bảng call_session, V9__call.sql). Có đúng một phòng cho mỗi cuộc gọi đã nhận.
+ * Phòng gọi trên SDK (bảng call_session, V9__call.sql và V10__match.sql). Có đúng một phòng cho mỗi cuộc gọi bạn bè đã được nhận và cho mỗi buổi ghép ngẫu nhiên.
  * {@code sdkChannel} là tên phòng Agora; hai máy cùng vào phòng này bằng token do server ký (xem RtcTokenProvider).
  * Chỉ ĐỌC từ Java, tạo và đóng bằng SQL trong CallSessionRepository.
  */
@@ -27,8 +27,13 @@ public class CallSession {
     @Column(nullable = false)
     private String kind;
 
-    @Column(name = "direct_call_id", nullable = false)
+    /** Cuộc gọi bạn bè tạo ra phòng này; null nếu phòng thuộc buổi ghép ngẫu nhiên (khi đó {@code matchSessionId} có giá trị). */
+    @Column(name = "direct_call_id")
     private UUID directCallId;
+
+    /** Buổi ghép ngẫu nhiên tạo ra phòng này; null nếu là cuộc gọi bạn bè. */
+    @Column(name = "match_session_id")
+    private UUID matchSessionId;
 
     /** Tên phòng trên SDK (duy nhất, không đoán được). */
     @Column(name = "sdk_channel", nullable = false)

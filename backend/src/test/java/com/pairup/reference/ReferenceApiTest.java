@@ -556,6 +556,68 @@ class ReferenceApiTest extends ChatTestBase {
     }
 
     @Test
+    @DisplayName("Luyện với người qua Retrofit: bộ lọc và chủ đề, tìm bạn luyện, nhận MATCH_FOUND kèm token riêng, kết thúc nhận conversationId, lỗi đọc đúng mã")
+    void randomMatch() throws Exception {
+        Phone pa = new Phone();
+        Phone pb = new Phone();
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        pa.login(a, "Pixel 8");
+        pb.login(b, "Tablet");
+
+        assertThat(pa.client.api.topics().execute().body()).hasSize(10);
+        ApiModels.UpdateMatchPreferencesRequest up = new ApiModels.UpdateMatchPreferencesRequest();
+        up.topics = java.util.List.of("TRAVEL");
+        ApiModels.MatchPreferences prefs = pa.client.api.updateMatchPreferences(up).execute().body();
+        assertThat(prefs.matchSame).isTrue();
+        assertThat(prefs.topics).containsExactly("TRAVEL");
+        up.topics = null;
+        up.matchSame = false;
+        assertThat(PairUpAuth.parseError(pa.client.api.updateMatchPreferences(up).execute()).code).isEqualTo("VALIDATION_ERROR");
+        assertThat(pa.client.api.matchPreferences().execute().body().matchSame).isTrue();
+
+        long uidA = userId(a.email());
+        long uidB = userId(b.email());
+        long beforeA = subscriptionCount(uidA, "/user/queue/match");
+        long beforeB = subscriptionCount(uidB, "/user/queue/session");
+        try (RawStomp wsA = wsConnect(a.accessToken()); RawStomp wsB = wsConnect(b.accessToken())) {
+            wsA.subscribe("ma", "/user/queue/match");
+            wsB.subscribe("sb", "/user/queue/session");
+            awaitSubscribed(uidA, "/user/queue/match", (int) beforeA + 1);
+            awaitSubscribed(uidB, "/user/queue/session", (int) beforeB + 1);
+
+            ApiModels.MatchState waiting = pa.client.api.matchJoin().execute().body();
+            assertThat(waiting.status).isEqualTo("WAITING");
+            assertThat(waiting.waitingSince).isNotNull();
+            ApiModels.MatchState matched = pb.client.api.matchJoin().execute().body();
+            assertThat(matched.status).isEqualTo("MATCHED");
+            assertThat(matched.session.peer.id).isEqualTo(uidA);
+            assertThat(matched.session.agora.uid).isEqualTo((int) uidB);
+            assertThat(matched.session.agora.token).isNotBlank();
+
+            ApiModels.MatchEvent found = new com.google.gson.Gson().fromJson(wsA.awaitFrame("MESSAGE", WAIT).body(), ApiModels.MatchEvent.class);
+            assertThat(found.type).isEqualTo("MATCH_FOUND");
+            assertThat(found.session.sessionId).isEqualTo(matched.session.sessionId);
+            assertThat(found.session.agora.channel).isEqualTo(matched.session.agora.channel);
+            assertThat(found.session.agora.uid).isEqualTo((int) uidA);
+
+            assertThat(PairUpAuth.parseError(pa.client.api.matchEnd(java.util.UUID.randomUUID().toString()).execute()).code).isEqualTo("SESSION_NOT_FOUND");
+            ApiModels.SessionSummary summary = pa.client.api.matchEnd(matched.session.sessionId).execute().body();
+            assertThat(summary.reason).isEqualTo("END");
+            assertThat(summary.conversationId).isPositive();
+
+            ApiModels.SessionEvent ended = new com.google.gson.Gson().fromJson(wsB.awaitFrame("MESSAGE", WAIT).body(), ApiModels.SessionEvent.class);
+            assertThat(ended.type).isEqualTo("SESSION_ENDED");
+            assertThat(ended.byPeer).isTrue();
+            assertThat(ended.conversationId).isEqualTo(summary.conversationId);
+            // "Lưu bạn luyện": dùng lại API kết bạn với conversationId của buổi
+            assertThat(pa.client.api.friendRequest(summary.conversationId).execute().code()).isEqualTo(200);
+        }
+        assertThat(pa.client.api.matchCurrent().execute().body().status).isEqualTo("IDLE");
+        assertThat(pa.client.api.matchLeave().execute().body().status).isEqualTo("IDLE");
+    }
+
+    @Test
     @DisplayName("Thông báo qua Retrofit: cuộc gọi lỡ và lời mời kết bạn hiện trong danh sách, bộ lọc chưa đọc, đánh dấu đã đọc, phân trang, đánh dấu tất cả")
     void notificationsList() throws Exception {
         Phone pa = new Phone();

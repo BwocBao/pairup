@@ -1,5 +1,6 @@
 package com.pairup.call.service;
 
+import com.pairup.activity.UserActivity;
 import com.pairup.call.dto.CallResponse;
 import com.pairup.call.dto.RtcCredentialsResponse;
 import com.pairup.call.entity.CallSession;
@@ -45,9 +46,9 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * QUY TẮC
  *  - Chỉ gọi được khi đã là bạn (403 NOT_FRIENDS) và không chặn nhau (403 BLOCKED).
- *  - "BẬN" = đang có cuộc ACCEPTED, hoặc cuộc RINGING chưa hết hạn, ở bất kỳ cuộc trò chuyện nào, ở vai người gọi hay người nhận. Người gọi
- *    đang bận thì không gọi thêm được (409 ALREADY_IN_CALL). Người nhận đang bận thì cuộc gọi được ghi là BUSY, người gọi biết ngay.
- *    Khi có ghép cặp và gia sư AI thì thêm điều kiện "đang ghép / đang luyện AI" vào đúng chỗ này.
+ *  - "BẬN" (xem UserActivity.isBusy) = đang có cuộc ACCEPTED, hoặc cuộc RINGING chưa hết hạn, ở bất kỳ cuộc trò chuyện nào, ở vai người gọi hay
+ *    người nhận; hoặc đang chờ ghép; hoặc đang trong một buổi ghép ngẫu nhiên. Người gọi đang bận thì không gọi thêm được (409 ALREADY_IN_CALL).
+ *    Người nhận đang bận thì cuộc gọi được ghi là BUSY, người gọi biết ngay. Khi có gia sư AI thì thêm điều kiện "đang luyện AI" vào UserActivity.
  *  - Hai người bấm gọi nhau cùng lúc: cuộc thứ hai tự thành "nhận cuộc gọi kia".
  *  - Bấm gọi lặp lại khi cuộc của mình đang đổ chuông: trả lại cuộc đó, không tạo thêm.
  *  - Phút luyện tính từ lúc nhận (accepted_at) tới lúc kết thúc, ghi cho cả hai qua PracticeService (dưới 30 giây thì không tính).
@@ -82,13 +83,14 @@ public class CallService {
     private final UserRepository users;
     private final RtcTokenProvider tokens;
     private final ApplicationEventPublisher events;
+    private final UserActivity activity;
 
     @Value("${pairup.call.ring-seconds:60}") private int ringSeconds;
     @Value("${pairup.call.max-duration:PT2H}") private Duration maxDuration;
 
     public CallService(DirectCallRepository calls, CallSessionRepository sessions, ConversationService conversationService,
                        NotificationRepository notifications, PracticeService practice, UserRepository users,
-                       RtcTokenProvider tokens, ApplicationEventPublisher events) {
+                       RtcTokenProvider tokens, ApplicationEventPublisher events, UserActivity activity) {
         this.calls = calls;
         this.sessions = sessions;
         this.conversationService = conversationService;
@@ -97,6 +99,7 @@ public class CallService {
         this.users = users;
         this.tokens = tokens;
         this.events = events;
+        this.activity = activity;
     }
 
     // ------------------------------------------------------------------ bắt đầu
@@ -141,12 +144,12 @@ public class CallService {
             }
             throw alreadyInCall();
         }
-        if (calls.existsActiveFor(me, now)) {
+        if (activity.isBusy(me, now)) {
             throw alreadyInCall();
         }
 
         UUID id = UUID.randomUUID();
-        if (calls.existsActiveFor(peer, now)) {
+        if (activity.isBusy(peer, now)) {
             calls.insertBusy(id, conv.getId(), me, peer, now);
             notifications.add(peer, MISSED_CALL, me, conv.getId());
             return new Started(view(me, load(id), now), true);
@@ -310,10 +313,9 @@ public class CallService {
         }
     }
 
-    /** Giữ khóa người dùng của cả hai bên theo thứ tự id tăng dần (xem DirectCallRepository.lockUser). */
+    /** Giữ khóa người dùng của cả hai bên theo thứ tự id tăng dần (xem UserActivity.lockBoth). */
     private void lockBoth(Long a, Long b) {
-        calls.lockUser(Math.min(a, b));
-        calls.lockUser(Math.max(a, b));
+        activity.lockBoth(a, b);
     }
 
     private DirectCall load(UUID id) {
@@ -333,7 +335,7 @@ public class CallService {
     }
 
     private static ApiException alreadyInCall() {
-        return new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_CALL", "Bạn đang ở trong một cuộc gọi khác");
+        return new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_CALL", "Bạn đang bận (đang tìm bạn luyện, đang nói với người khác hoặc đang trong một cuộc gọi khác)");
     }
 
     private static ApiException notRinging(DirectCall c, Instant now) {

@@ -21,6 +21,20 @@ public interface CallSessionRepository extends JpaRepository<CallSession, UUID> 
             + "VALUES (:id, 'DIRECT', :directCallId, :channel, :now)", nativeQuery = true)
     int open(@Param("id") UUID id, @Param("directCallId") UUID directCallId, @Param("channel") String channel, @Param("now") Instant now);
 
+    /** Phòng của một buổi ghép ngẫu nhiên. */
+    Optional<CallSession> findByMatchSessionId(UUID matchSessionId);
+
+    /** Tạo phòng (kind RANDOM) cho buổi ghép ngẫu nhiên vừa được tạo. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "INSERT INTO call_session (id, kind, match_session_id, sdk_channel, started_at) "
+            + "VALUES (:id, 'RANDOM', :matchSessionId, :channel, :now)", nativeQuery = true)
+    int openForMatch(@Param("id") UUID id, @Param("matchSessionId") UUID matchSessionId, @Param("channel") String channel, @Param("now") Instant now);
+
+    /** Đóng phòng của buổi ghép ngẫu nhiên khi buổi kết thúc, ghi thời lượng. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE call_session SET ended_at = :now, duration_seconds = :seconds WHERE match_session_id = :matchSessionId", nativeQuery = true)
+    int closeForMatch(@Param("matchSessionId") UUID matchSessionId, @Param("now") Instant now, @Param("seconds") int seconds);
+
     /** Đóng phòng khi cuộc gọi kết thúc, ghi thời lượng. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "UPDATE call_session SET ended_at = :now, duration_seconds = :seconds WHERE direct_call_id = :directCallId", nativeQuery = true)

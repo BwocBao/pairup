@@ -256,6 +256,78 @@ public final class ApiModels {
         }
     }
 
+    // ------------------------------------------------------------------ luyện với người (ghép cặp)
+
+    /**
+     * Một buổi luyện với người lạ. status: ACTIVE hoặc ENDED. peer là NGƯỜI KIA. topic là chủ đề chung (null nếu không có).
+     * agora chỉ có khi ACTIVE (token mới ký cho bạn): dùng để vào phòng, tương tự cuộc gọi bạn bè.
+     */
+    public static class MatchSession {
+        public String sessionId;
+        public String status;
+        public String topic;
+        public PracticePeer peer;
+        public Long conversationId;          // cuộc trò chuyện của hai người, có ngay khi ghép xong: chat trong lúc gọi chính là chat riêng này (/app/dm/send)
+        public String startedAt;
+        public RtcCredentials agora;
+    }
+
+    /** Trạng thái ghép cặp. status: IDLE (rảnh), WAITING (đang chờ, có waitingSince), MATCHED (đang trong buổi, có session). */
+    public static class MatchState {
+        public String status;
+        public String waitingSince;
+        public MatchSession session;
+    }
+
+    /** Sự kiện ở kênh /user/queue/match. type: MATCH_FOUND (vào phòng ngay bằng session.agora; chống trùng theo session.sessionId). */
+    public static class MatchEvent {
+        public String type;
+        public MatchSession session;
+    }
+
+    /**
+     * Sự kiện ở kênh /user/queue/session. type: PEER_DISCONNECTED, PEER_RECONNECTED, SESSION_ENDED. Với SESSION_ENDED: reason (END, NEXT, DISCONNECT),
+     * byPeer (true nếu NGƯỜI KIA kết thúc), durationSeconds, conversationId (dùng cho Lưu bạn luyện, nhắn tin, chặn).
+     */
+    public static class SessionEvent {
+        public String type;
+        public String sessionId;
+        public String reason;
+        public Boolean byPeer;
+        public Integer durationSeconds;
+        public Long conversationId;
+    }
+
+    /** Kết quả khi kết thúc một buổi (màn kết thúc buổi). */
+    public static class SessionSummary {
+        public String sessionId;
+        public String reason;
+        public int durationSeconds;
+        public long conversationId;
+    }
+
+    /** Bộ lọc ghép cặp. topics rỗng = chủ đề nào cũng được. */
+    public static class MatchPreferences {
+        public boolean matchSame;
+        public boolean matchLower;
+        public boolean matchHigher;
+        public List<String> topics;
+    }
+
+    /** Sửa bộ lọc, từng phần: trường nào để null thì giữ nguyên. Ít nhất một cờ trình độ phải bật; tối đa 5 chủ đề (mã trong topics()). */
+    public static class UpdateMatchPreferencesRequest {
+        public Boolean matchSame;
+        public Boolean matchLower;
+        public Boolean matchHigher;
+        public List<String> topics;
+    }
+
+    /** Một chủ đề: code để lưu bộ lọc, name để hiển thị. */
+    public static class Topic {
+        public String code;
+        public String name;
+    }
+
     // ------------------------------------------------------------------ thông báo
 
     /**
@@ -396,6 +468,7 @@ public final class ApiModels {
         public Long conversationId;
         public Long readerId;
         public Long upToMessageId;
+        public Long typingUserId;             // chỉ có ở TYPING: người kia đang nhập tin trong conversationId (hiện "đang nhập..." rồi tự tắt sau khoảng 5 giây)
     }
 
     /** Nội dung gửi tới /app/dm/send. */

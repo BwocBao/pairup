@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -102,6 +103,24 @@ public class ConversationService {
         int inserted = conversations.insertIfAbsent(Math.min(me, otherId), Math.max(me, otherId), key);
         Conversation c = conversations.findByPairKey(key).orElseThrow();
         return new Opened(c, inserted == 1);
+    }
+
+    /**
+     * Mở (hoặc lấy lại) cuộc trò chuyện giữa hai người vừa được GHÉP CẶP, DÀNH CHO HỆ THỐNG, không qua công tắc dev và không cần người dùng gọi.
+     * Gọi NGAY LÚC GHÉP để hai người nhắn được trong lúc gọi, cùng một khung chat với chat riêng. Đây là đường thật để cuộc trò chuyện với người lạ
+     * sinh ra. Mới tạo thì đánh dấu from_match (ẩn khỏi danh sách cho tới khi có tin, xem ConversationRepository.findOfUser); đã có thì giữ nguyên.
+     * Trả mã cuộc trò chuyện.
+     */
+    @Transactional
+    public Long openBetween(Long a, Long b) {
+        String key = Conversation.pairKey(a, b);
+        conversations.insertForMatchIfAbsent(Math.min(a, b), Math.max(a, b), key);
+        return conversations.findByPairKey(key).orElseThrow().getId();
+    }
+
+    /** Mã cuộc trò chuyện của hai người nếu đã có, không tạo mới (dùng khi chỉ đọc). */
+    public Optional<Long> findIdBetween(Long a, Long b) {
+        return conversations.findByPairKey(Conversation.pairKey(a, b)).map(Conversation::getId);
     }
 
     // ------------------------------------------------------------------ quyền truy cập

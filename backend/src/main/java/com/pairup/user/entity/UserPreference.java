@@ -60,6 +60,25 @@ public class UserPreference {
     @Column(name = "push_enabled", nullable = false)
     private boolean pushEnabled = true;
 
+    // ---- Bộ lọc ghép cặp (V10__match.sql). Mặc định: chỉ ghép cùng bậc, chủ đề nào cũng được.
+
+    /** Chấp nhận người CÙNG bậc (bậc = nhóm A, B, C). Ít nhất một trong ba cờ ghép phải bật (CSDL có ràng buộc CHECK). */
+    @Column(name = "match_same", nullable = false)
+    private boolean matchSame = true;
+
+    /** Chấp nhận người ở bậc THẤP hơn. */
+    @Column(name = "match_lower", nullable = false)
+    private boolean matchLower = false;
+
+    /** Chấp nhận người ở bậc CAO hơn. */
+    @Column(name = "match_higher", nullable = false)
+    private boolean matchHigher = false;
+
+    /** Chủ đề muốn nói (mã trong MatchTopics, tối đa 5). Rỗng = chủ đề nào cũng được. */
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.ARRAY)
+    @Column(nullable = false, columnDefinition = "text[]")
+    private java.util.List<String> topics = new java.util.ArrayList<>();
+
     /** Tạo cài đặt mặc định cho một người dùng. */
     public UserPreference(Long userId) {
         this.userId = userId;

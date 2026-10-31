@@ -2,6 +2,9 @@ package com.pairup.reference;
 
 import com.pairup.reference.ApiModels.AuthResponse;
 import com.pairup.reference.ApiModels.CallInfo;
+import com.pairup.reference.ApiModels.SessionSummary;
+import com.pairup.reference.ApiModels.Topic;
+import com.pairup.reference.ApiModels.UpdateMatchPreferencesRequest;
 import com.pairup.reference.ApiModels.ChangePasswordRequest;
 import com.pairup.reference.ApiModels.Conversation;
 import com.pairup.reference.ApiModels.DevPracticeRequest;
@@ -10,6 +13,8 @@ import com.pairup.reference.ApiModels.GoalToday;
 import com.pairup.reference.ApiModels.EmailRequest;
 import com.pairup.reference.ApiModels.LoginRequest;
 import com.pairup.reference.ApiModels.MarkReadRequest;
+import com.pairup.reference.ApiModels.MatchPreferences;
+import com.pairup.reference.ApiModels.MatchState;
 import com.pairup.reference.ApiModels.MarkReadResponse;
 import com.pairup.reference.ApiModels.MessagePage;
 import com.pairup.reference.ApiModels.NotificationPage;
@@ -165,6 +170,41 @@ public interface PairUpApi {
     /** Gọi TRƯỚC khi đăng xuất để tài khoản cũ không còn nhận cuộc gọi trên máy này. */
     @POST("api/notifications/unregister-token")
     Call<Void> unregisterPushToken(@Body RegisterTokenRequest request);
+
+    // ------------------------------------------------------------------ luyện với người (ghép cặp; sự kiện qua WebSocket /user/queue/match và /user/queue/session)
+
+    /**
+     * Bấm tìm bạn luyện (phải đang nối WebSocket). Kết quả MATCHED (vào phòng ngay bằng session.agora) hoặc WAITING (chờ sự kiện MATCH_FOUND).
+     * Bấm lặp lại vô hại. Lỗi: 409 ALREADY_IN_CALL (đang trong cuộc gọi bạn bè), 503 CALL_NOT_CONFIGURED.
+     */
+    @POST("api/match/join")
+    Call<MatchState> matchJoin();
+
+    /** Hủy tìm. Thường trả IDLE; trả MATCHED nếu đúng lúc đó đã được ghép (phải vào phòng, đừng bỏ qua). */
+    @POST("api/match/leave")
+    Call<MatchState> matchLeave();
+
+    /** Hỏi lại trạng thái khi mở app / nối lại mạng, và xin token MỚI khi sắp hết hạn (session.agora.expiresAt). */
+    @GET("api/match/current")
+    Call<MatchState> matchCurrent();
+
+    /** Next: kết thúc buổi (lý do NEXT) rồi vào hàng đợi lại. Kết quả WAITING hoặc MATCHED. 404 SESSION_NOT_FOUND nếu không thuộc buổi. */
+    @POST("api/match/sessions/{id}/next")
+    Call<MatchState> matchNext(@Path("id") String sessionId);
+
+    /** Kết thúc buổi (lý do END). Gọi lặp lại vô hại, trả kết quả cuối. conversationId dùng cho Lưu bạn luyện (friendRequest), nhắn tin, chặn. */
+    @POST("api/match/sessions/{id}/end")
+    Call<SessionSummary> matchEnd(@Path("id") String sessionId);
+
+    @GET("api/match/preferences")
+    Call<MatchPreferences> matchPreferences();
+
+    /** Sửa từng phần. 400 VALIDATION_ERROR: tắt hết cờ trình độ, chủ đề lạ, quá 5 chủ đề. */
+    @PUT("api/match/preferences")
+    Call<MatchPreferences> updateMatchPreferences(@Body UpdateMatchPreferencesRequest body);
+
+    @GET("api/topics")
+    Call<List<Topic>> topics();
 
     // ------------------------------------------------------------------ thông báo
 
