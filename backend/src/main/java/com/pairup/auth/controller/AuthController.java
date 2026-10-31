@@ -8,6 +8,7 @@ import com.pairup.auth.dto.RegisterResponse;
 import com.pairup.auth.service.AuthService;
 import com.pairup.common.security.AuthPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,6 +19,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
  * POST /api/auth/login      không            đổi email + mật khẩu lấy access token và refresh token
  * POST /api/auth/refresh    không            đổi refresh token cũ lấy cặp token mới (xoay vòng)
  * POST /api/auth/logout      có              đăng xuất thiết bị đang dùng
- * POST /api/auth/logout-all  có              đăng xuất mọi thiết bị
+ * POST /api/auth/logout-all  có              đăng xuất mọi thiết bị (keepCurrent=true: mọi thiết bị KHÁC, giữ máy đang cầm)
  *
  * Đường nào "không cần đăng nhập" đã được mở trong SecurityConfig (permitAll).
  */
@@ -175,21 +177,37 @@ public class AuthController {
     }
 
     /**
-     * ĐĂNG XUẤT MỌI THIẾT BỊ. Luồng: lấy userId từ access token (KHÔNG lấy từ dữ liệu client gửi lên,
-     * để không ai đăng xuất hộ người khác), thu hồi mọi refresh token của người đó (CSDL) và ghi mốc thời gian
-     * vào Redis để mọi access token cấp trước giờ này (ở mọi thiết bị) bị từ chối ngay.
+     * ĐĂNG XUẤT MỌI THIẾT BỊ (hoặc mọi thiết bị KHÁC). Luồng: lấy userId (và thiết bị đang gọi) từ access token (KHÔNG lấy từ dữ liệu
+     * client gửi lên, để không ai đăng xuất hộ người khác).
+     *  - keepCurrent = false (mặc định): thu hồi mọi refresh token của người đó (CSDL) và ghi mốc thời gian vào Redis để mọi access token
+     *    cấp trước giờ này (ở mọi thiết bị, kể cả thiết bị đang gọi) bị từ chối ngay.
+     *  - keepCurrent = true: thu hồi từng thiết bị khác như "đăng xuất một thiết bị", giữ nguyên thiết bị đang gọi.
      */
-    @Operation(summary = "Đăng xuất mọi thiết bị", description = """
-            **Khi nào gọi:** nút Đăng xuất khỏi mọi thiết bị. Cần `Authorization: Bearer <accessToken>`.
+    @Operation(summary = "Đăng xuất mọi thiết bị (hoặc mọi thiết bị khác)", description = """
+            **Khi nào gọi:**
+            - Không truyền `keepCurrent` (hoặc `false`): nút "Đăng xuất khỏi mọi thiết bị" **kể cả máy đang cầm**.
+            - `keepCurrent=true`: nút "Đăng xuất khỏi tất cả các thiết bị" trong màn **Thiết bị đăng nhập**, chỉ đá các máy **khác**, máy đang cầm ở lại.
 
-            **Kết quả:** `204`. Mọi token của người này, ở mọi thiết bị kể cả thiết bị đang gọi, vô hiệu ngay lập tức.
-            App xóa token và về màn Đăng nhập. Đăng nhập lại sau đó dùng bình thường.
+            Cần `Authorization: Bearer <accessToken>`.
+
+            **Kết quả:** `204`.
+            - Mặc định: mọi token của người này, ở mọi thiết bị kể cả thiết bị đang gọi, vô hiệu ngay lập tức. App xóa token và về màn Đăng nhập. Đăng nhập lại sau đó dùng bình thường.
+            - `keepCurrent=true`: mọi thiết bị khác bị đăng xuất ngay (token vô hiệu, WebSocket bị đóng); thiết bị đang gọi **giữ nguyên** token, không phải làm gì thêm.
+              Không có thiết bị khác thì không làm gì và vẫn trả `204`; gọi lặp lại vô hại.
             """)
-    @ApiResponse(responseCode = "204", description = "Đã đăng xuất mọi thiết bị.")
+    @ApiResponse(responseCode = "204", description = "Đã đăng xuất (mọi thiết bị, hoặc mọi thiết bị khác khi `keepCurrent=true`).")
+    @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: `keepCurrent` không phải `true` hoặc `false`.")
     @ApiResponse(responseCode = "401", description = "Token sai hoặc đã bị thu hồi.")
     @PostMapping("/logout-all")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logoutAll(@AuthenticationPrincipal AuthPrincipal principal) {
-        authService.logoutAll(principal.userId());
+    public void logoutAll(@AuthenticationPrincipal AuthPrincipal principal,
+                          @Parameter(description = "true: chỉ đăng xuất các thiết bị KHÁC, giữ máy đang gọi. Mặc định false (đăng xuất tất cả, kể cả máy đang gọi).",
+                                  example = "true")
+                          @RequestParam(defaultValue = "false") boolean keepCurrent) {
+        if (keepCurrent) {
+            authService.logoutOthers(principal);
+        } else {
+            authService.logoutAll(principal.userId());
+        }
     }
 }
