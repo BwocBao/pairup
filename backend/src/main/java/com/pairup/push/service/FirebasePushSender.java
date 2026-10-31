@@ -54,11 +54,14 @@ public class FirebasePushSender implements PushSender {
     }
 
     @Override
-    public List<String> send(List<String> tokens, Map<String, String> data, boolean urgent, Duration ttl) {
-        AndroidConfig android = AndroidConfig.builder()
+    public List<String> send(List<String> tokens, Map<String, String> data, boolean urgent, Duration ttl, String collapseKey) {
+        AndroidConfig.Builder androidBuilder = AndroidConfig.builder()
                 .setPriority(urgent ? AndroidConfig.Priority.HIGH : AndroidConfig.Priority.NORMAL)
-                .setTtl(ttl.toMillis())
-                .build();
+                .setTtl(ttl.toMillis());
+        if (collapseKey != null) {
+            androidBuilder.setCollapseKey(collapseKey);
+        }
+        AndroidConfig android = androidBuilder.build();
         List<Message> messages = tokens.stream()
                 .map(t -> Message.builder().setToken(t).putAllData(data).setAndroidConfig(android).build())
                 .toList();

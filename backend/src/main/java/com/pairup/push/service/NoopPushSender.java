@@ -19,7 +19,7 @@ public class NoopPushSender implements PushSender {
     private static final Logger log = LoggerFactory.getLogger(NoopPushSender.class);
 
     @Override
-    public List<String> send(List<String> tokens, Map<String, String> data, boolean urgent, Duration ttl) {
+    public List<String> send(List<String> tokens, Map<String, String> data, boolean urgent, Duration ttl, String collapseKey) {
         log.debug("Bỏ qua thông báo đẩy {} tới {} máy (pairup.push.mode=none)", data.get("type"), tokens.size());
         return List.of();
     }

@@ -55,20 +55,25 @@ public class PushService {
      * Nên gọi SAU KHI giao dịch đã commit (từ @TransactionalEventListener AFTER_COMMIT), để không báo một việc mà database không có.
      */
     public void sendToUser(Long userId, Map<String, String> data, boolean urgent, Duration ttl) {
+        sendToUser(userId, data, urgent, ttl, null);
+    }
+
+    /** Như trên, kèm khóa gộp: các tin cùng khóa chưa kịp giao thì chỉ giữ tin mới nhất (xem PushSender). */
+    public void sendToUser(Long userId, Map<String, String> data, boolean urgent, Duration ttl, String collapseKey) {
         try {
-            executor.execute(() -> deliver(userId, data, urgent, ttl));
+            executor.execute(() -> deliver(userId, data, urgent, ttl, collapseKey));
         } catch (RejectedExecutionException e) {
             log.warn("Hàng chờ thông báo đẩy đầy, bỏ thông báo {} cho người dùng {}", data.get("type"), userId);
         }
     }
 
-    private void deliver(Long userId, Map<String, String> data, boolean urgent, Duration ttl) {
+    private void deliver(Long userId, Map<String, String> data, boolean urgent, Duration ttl, String collapseKey) {
         try {
             List<String> mine = tokens.tokensOf(userId);
             if (mine.isEmpty()) {
                 return;
             }
-            List<String> dead = sender.send(mine, data, urgent, ttl);
+            List<String> dead = sender.send(mine, data, urgent, ttl, collapseKey);
             if (!dead.isEmpty()) {
                 tokens.removeAll(dead);
             }
