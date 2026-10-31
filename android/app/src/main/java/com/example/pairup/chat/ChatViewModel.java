@@ -1,0 +1,534 @@
+package com.example.pairup.chat;
+
+import android.app.Application;
+import android.os.Handler;
+import android.os.Looper;
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
+import com.example.pairup.R;
+import com.example.pairup.core.Event;
+import com.example.pairup.data.AuthRepository;
+import com.example.pairup.data.ChatRealtime;
+import com.example.pairup.data.ChatRepository;
+import com.example.pairup.network.ApiModels.DmEvent;
+import com.example.pairup.network.ApiModels.MarkReadResponse;
+import com.example.pairup.network.ApiModels.Message;
+import com.example.pairup.network.ApiModels.MessagePage;
+import com.example.pairup.network.ApiModels.WsError;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Một đoạn chat: tải lịch sử, gửi và nhận tin thời gian thực, đã đọc, đang nhập, chặn.
+ *
+ * <p><b>Nguyên tắc (xem docs/android-guide.md mục 6.4, 6.5):</b></p>
+ * <ul>
+ *   <li>Gửi: tạo {@code clientMsgId} (UUID), hiện tin ngay với trạng thái "đang gửi", gửi qua WebSocket; nhận ACK có cùng {@code clientMsgId}
+ *       thì đổi sang tin thật. Chưa nối được thì giữ "đang gửi" và gửi lại lúc nối xong. Quá 15 giây không có ACK thì đánh dấu lỗi, chạm để gửi lại
+ *       (gửi lại đúng {@code clientMsgId} cũ nên server không tạo tin thứ hai).</li>
+ *   <li>Mọi tin sắp theo mã tin của server, loại trùng theo mã và theo {@code clientMsgId}: tin có thể đến sai thứ tự hoặc hai lần (ACK + lấy bù).</li>
+ *   <li>Mỗi lần nối lại WebSocket: gửi lại tin đang chờ và LẤY BÙ tin đã lỡ ({@code after = mã tin lớn nhất đã có}).</li>
+ *   <li>Tin của ai: so {@code senderId} với mã người kia ({@code peerId}); cuộc trò chuyện luôn chỉ có hai người.</li>
+ * </ul>
+ */
+public class ChatViewModel extends AndroidViewModel {
+
+    private static final int PAGE = 30;
+    private static final long SEND_TIMEOUT_MS = 15_000;
+    private static final long TYPING_EXPIRE_MS = 5_000;
+    private static final long TYPING_SEND_INTERVAL_MS = 3_000;
+
+    /** Một tin trong bộ nhớ. {@code id} = 0 khi tin chưa được server xác nhận. */
+    private static final class Msg {
+        long id;
+        String clientMsgId;
+        boolean mine;
+        String content;
+        Instant createdAt;
+        boolean peerSeen;
+        ChatMessage.Status status = ChatMessage.Status.NONE;
+        long localSeq;
+    }
+
+    private final long conversationId;
+    private final long peerId;
+    private final ChatRepository repository = new ChatRepository();
+    private final ChatRealtime realtime = ChatRealtime.get();
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    private final List<Msg> msgs = new ArrayList<>();
+    private long localSeq;
+    private boolean hasMore;
+    private boolean loadingMore;
+    private boolean peerTyping;
+    private boolean visible;
+    private long lastMarkedRead;
+    private long lastTypingSentAt;
+
+    private final MutableLiveData<List<ChatMessage>> rows = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<Boolean> loading = new MutableLiveData<>(true);
+    private final MutableLiveData<String> blockStatus;
+    private final MutableLiveData<Event<String>> toast = new MutableLiveData<>();
+
+    private final Runnable clearTyping = () -> {
+        peerTyping = false;
+        rebuild();
+    };
+
+    private final ChatRealtime.Listener listener = new ChatRealtime.Listener() {
+        @Override
+        public void onConnected() {
+            resendPending();
+            catchUp(0);
+        }
+
+        @Override
+        public void onDmEvent(@NonNull DmEvent event) {
+            if (event.conversationId == null || event.conversationId != conversationId) {
+                return;
+            }
+            switch (event.type) {
+                case "MESSAGE":
+                    if (event.message != null) {
+                        setPeerTyping(false);
+                        merge(event.message);
+                        rebuild();
+                        markReadIfNeeded();
+                    }
+                    break;
+                case "ACK":
+                    if (event.message != null) {
+                        merge(event.message);
+                        rebuild();
+                    }
+                    break;
+                case "READ":
+                    if (event.readerId != null && event.readerId == peerId && event.upToMessageId != null) {
+                        for (Msg m : msgs) {
+                            if (m.mine && m.id > 0 && m.id <= event.upToMessageId) {
+                                m.peerSeen = true;
+                            }
+                        }
+                        rebuild();
+                    }
+                    break;
+                case "TYPING":
+                    if (event.typingUserId != null && event.typingUserId == peerId) {
+                        setPeerTyping(true);
+                        main.removeCallbacks(clearTyping);
+                        main.postDelayed(clearTyping, TYPING_EXPIRE_MS);
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        @Override
+        public void onSendError(@NonNull WsError error) {
+            String cid = error.details == null ? null : error.details.get("clientMsgId");
+            String conv = error.details == null ? null : error.details.get("conversationId");
+            if (conv != null && !conv.equals(String.valueOf(conversationId))) {
+                return;     // lỗi của cuộc trò chuyện khác
+            }
+            if (cid != null) {
+                for (Msg m : msgs) {
+                    if (cid.equals(m.clientMsgId) && m.id == 0) {
+                        failPending(m);
+                    }
+                }
+            }
+            if ("BLOCKED".equals(error.code)) {
+                blockStatus.setValue("BLOCKED_ME");
+            } else if (error.message != null) {
+                toast.setValue(new Event<>(error.message));
+            }
+        }
+    };
+
+    public ChatViewModel(@NonNull Application application, long conversationId, long peerId, @NonNull String initialBlockStatus) {
+        super(application);
+        this.conversationId = conversationId;
+        this.peerId = peerId;
+        this.blockStatus = new MutableLiveData<>(initialBlockStatus);
+        realtime.addListener(listener);
+        loadLatest();
+    }
+
+    // ------------------------------------------------------------------ cho giao diện
+
+    /** Các dòng để hiện (đã chen nhãn ngày và dòng "đang nhập"), cũ nhất trước. */
+    public LiveData<List<ChatMessage>> getRows() {
+        return rows;
+    }
+
+    public LiveData<Boolean> getLoading() {
+        return loading;
+    }
+
+    /** NONE, BLOCKED_BY_ME (mình đã chặn) hoặc BLOCKED_ME (người kia đã chặn mình). */
+    public LiveData<String> getBlockStatus() {
+        return blockStatus;
+    }
+
+    public LiveData<Event<String>> getToast() {
+        return toast;
+    }
+
+    /** Màn chat đang hiện: tin của người kia đến lúc này được coi là đã đọc. */
+    public void setVisible(boolean visible) {
+        this.visible = visible;
+        if (visible) {
+            markReadIfNeeded();
+        }
+    }
+
+    public boolean hasMoreOlder() {
+        return hasMore && !loadingMore;
+    }
+
+    // ------------------------------------------------------------------ gửi
+
+    public void send(@NonNull String rawText) {
+        String text = rawText.trim();
+        if (text.isEmpty() || !"NONE".equals(blockStatus.getValue())) {
+            return;
+        }
+        Msg m = new Msg();
+        m.clientMsgId = UUID.randomUUID().toString();
+        m.mine = true;
+        m.content = text;
+        m.createdAt = Instant.now();
+        m.status = ChatMessage.Status.SENDING;
+        m.localSeq = ++localSeq;
+        msgs.add(m);
+        rebuild();
+        transmit(m);
+    }
+
+    /** Gửi lại một tin bị lỗi (đúng {@code clientMsgId} cũ). */
+    public void retry(@NonNull String clientMsgId) {
+        for (Msg m : msgs) {
+            if (clientMsgId.equals(m.clientMsgId) && m.id == 0 && m.status == ChatMessage.Status.FAILED) {
+                m.status = ChatMessage.Status.SENDING;
+                rebuild();
+                transmit(m);
+            }
+        }
+    }
+
+    /** Người dùng đang gõ: báo cho người kia (tối đa mỗi 3 giây một lần). */
+    public void onUserTyping() {
+        long now = System.currentTimeMillis();
+        if (now - lastTypingSentAt >= TYPING_SEND_INTERVAL_MS && "NONE".equals(blockStatus.getValue())) {
+            lastTypingSentAt = now;
+            realtime.sendTyping(conversationId);
+        }
+    }
+
+    private void transmit(Msg m) {
+        realtime.sendMessage(conversationId, m.clientMsgId, m.content);   // chưa nối thì trả false: giữ "đang gửi", gửi lại lúc nối
+        main.postDelayed(() -> {
+            if (m.id == 0 && m.status == ChatMessage.Status.SENDING) {
+                failPending(m);
+            }
+        }, SEND_TIMEOUT_MS);
+    }
+
+    private void resendPending() {
+        for (Msg m : new ArrayList<>(msgs)) {
+            if (m.id == 0 && m.status == ChatMessage.Status.SENDING) {
+                realtime.sendMessage(conversationId, m.clientMsgId, m.content);
+            }
+        }
+    }
+
+    private void failPending(Msg m) {
+        if (m.id == 0 && m.status == ChatMessage.Status.SENDING) {
+            m.status = ChatMessage.Status.FAILED;
+            rebuild();
+        }
+    }
+
+    // ------------------------------------------------------------------ tải
+
+    private void loadLatest() {
+        repository.latestMessages(conversationId, PAGE, new AuthRepository.Callback<MessagePage>() {
+            @Override
+            public void onSuccess(MessagePage page) {
+                loading.setValue(false);
+                hasMore = page.hasMore;
+                mergeAll(page.messages);
+                rebuild();
+                markReadIfNeeded();
+            }
+
+            @Override
+            public void onError(String message) {
+                loading.setValue(false);
+                toast.setValue(new Event<>(message));
+            }
+        });
+    }
+
+    /** Cuộn lên đầu: tải trang cũ hơn. */
+    public void loadOlder() {
+        long oldest = oldestServerId();
+        if (!hasMore || loadingMore || oldest == 0) {
+            return;
+        }
+        loadingMore = true;
+        repository.messagesBefore(conversationId, oldest, PAGE, new AuthRepository.Callback<MessagePage>() {
+            @Override
+            public void onSuccess(MessagePage page) {
+                loadingMore = false;
+                hasMore = page.hasMore;
+                mergeAll(page.messages);
+                rebuild();
+            }
+
+            @Override
+            public void onError(String message) {
+                loadingMore = false;
+                toast.setValue(new Event<>(message));
+            }
+        });
+    }
+
+    /** Lấy bù tin đã lỡ sau mốc tin lớn nhất đang có; còn nữa thì lấy tiếp (tối đa vài lượt). */
+    private void catchUp(int round) {
+        long last = newestServerId();
+        if (last == 0 || round >= 5) {
+            if (last == 0) {
+                loadLatest();
+            }
+            return;
+        }
+        repository.messagesAfter(conversationId, last, 100, new AuthRepository.Callback<MessagePage>() {
+            @Override
+            public void onSuccess(MessagePage page) {
+                mergeAll(page.messages);
+                rebuild();
+                markReadIfNeeded();
+                if (page.hasMore) {
+                    catchUp(round + 1);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // mạng chập chờn: lần nối lại kế tiếp sẽ lấy bù tiếp
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ đã đọc
+
+    private void markReadIfNeeded() {
+        if (!visible) {
+            return;
+        }
+        long lastIncoming = 0;
+        for (Msg m : msgs) {
+            if (!m.mine && m.id > lastIncoming) {
+                lastIncoming = m.id;
+            }
+        }
+        if (lastIncoming <= lastMarkedRead) {
+            return;
+        }
+        long upTo = lastIncoming;
+        long previous = lastMarkedRead;
+        lastMarkedRead = upTo;
+        repository.markRead(conversationId, upTo, new AuthRepository.Callback<MarkReadResponse>() {
+            @Override
+            public void onSuccess(MarkReadResponse data) {
+            }
+
+            @Override
+            public void onError(String message) {
+                lastMarkedRead = previous;      // thử lại ở lần sau
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ chặn
+
+    public void block() {
+        repository.block(conversationId, new AuthRepository.Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                blockStatus.setValue("BLOCKED_BY_ME");
+            }
+
+            @Override
+            public void onError(String message) {
+                toast.setValue(new Event<>(message));
+            }
+        });
+    }
+
+    public void unblock() {
+        repository.unblock(conversationId, new AuthRepository.Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                blockStatus.setValue("NONE");
+            }
+
+            @Override
+            public void onError(String message) {
+                toast.setValue(new Event<>(message));
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ gộp dữ liệu
+
+    private void mergeAll(List<Message> list) {
+        if (list != null) {
+            for (Message m : list) {
+                merge(m);
+            }
+        }
+    }
+
+    /** Gộp một tin của server vào bộ nhớ: loại trùng theo mã tin, và tin mình gửi thì thay bản "đang chờ" có cùng clientMsgId. */
+    private void merge(Message server) {
+        Msg existing = null;
+        for (Msg m : msgs) {
+            if (m.id == server.id) {
+                existing = m;
+                break;
+            }
+        }
+        if (existing == null && server.clientMsgId != null) {
+            for (Msg m : msgs) {
+                if (m.id == 0 && server.clientMsgId.equals(m.clientMsgId)) {
+                    existing = m;
+                    break;
+                }
+            }
+        }
+        if (existing == null) {
+            existing = new Msg();
+            msgs.add(existing);
+        }
+        existing.id = server.id;
+        existing.clientMsgId = server.clientMsgId;
+        existing.mine = server.senderId != peerId;
+        existing.content = server.content;
+        existing.createdAt = ChatTimes.parse(server.createdAt) != null ? ChatTimes.parse(server.createdAt) : Instant.now();
+        existing.peerSeen = existing.mine && server.readAt != null;
+        existing.status = ChatMessage.Status.NONE;
+    }
+
+    private long oldestServerId() {
+        long oldest = 0;
+        for (Msg m : msgs) {
+            if (m.id > 0 && (oldest == 0 || m.id < oldest)) {
+                oldest = m.id;
+            }
+        }
+        return oldest;
+    }
+
+    private long newestServerId() {
+        long newest = 0;
+        for (Msg m : msgs) {
+            newest = Math.max(newest, m.id);
+        }
+        return newest;
+    }
+
+    private void setPeerTyping(boolean typing) {
+        if (peerTyping != typing) {
+            peerTyping = typing;
+            rebuild();
+        }
+    }
+
+    // ------------------------------------------------------------------ dựng các dòng hiển thị
+
+    private void rebuild() {
+        // tin đã có mã sắp theo mã; tin đang chờ xếp sau cùng theo thứ tự gửi
+        msgs.sort(Comparator.<Msg>comparingInt(m -> m.id > 0 ? 0 : 1).thenComparingLong(m -> m.id > 0 ? m.id : m.localSeq));
+        // loại trùng mã (an toàn nếu ACK và lấy bù cùng thêm một tin)
+        Iterator<Msg> it = msgs.iterator();
+        long prev = -1;
+        while (it.hasNext()) {
+            Msg m = it.next();
+            if (m.id > 0 && m.id == prev) {
+                it.remove();
+            }
+            prev = m.id > 0 ? m.id : -1;
+        }
+
+        Msg lastSeenMine = null;
+        for (Msg m : msgs) {
+            if (m.mine && m.id > 0 && m.peerSeen) {
+                lastSeenMine = m;
+            }
+        }
+
+        Application app = getApplication();
+        List<ChatMessage> out = new ArrayList<>();
+        LocalDate day = null;
+        for (Msg m : msgs) {
+            LocalDate d = ChatTimes.dayOf(m.createdAt);
+            if (!d.equals(day)) {
+                day = d;
+                out.add(ChatMessage.date(ChatTimes.dayLabel(app, d)));
+            }
+            if (m.mine) {
+                ChatMessage.Status status = m.status;
+                if (status == ChatMessage.Status.NONE && m == lastSeenMine) {
+                    status = ChatMessage.Status.SEEN;
+                }
+                out.add(ChatMessage.outgoingReal("c" + m.clientMsgId, m.content, m.clientMsgId, status));
+            } else {
+                out.add(ChatMessage.incomingReal("m" + m.id, m.content));
+            }
+        }
+        if (peerTyping) {
+            out.add(ChatMessage.typing(app.getString(R.string.chat_thread_typing) + "..."));
+        }
+        rows.setValue(out);
+    }
+
+    @Override
+    protected void onCleared() {
+        realtime.removeListener(listener);
+        main.removeCallbacksAndMessages(null);
+    }
+
+    /** Tạo ViewModel kèm tham số của cuộc trò chuyện. */
+    public static final class Factory implements ViewModelProvider.Factory {
+        private final Application app;
+        private final long conversationId;
+        private final long peerId;
+        private final String blockStatus;
+
+        public Factory(@NonNull Application app, long conversationId, long peerId, @NonNull String blockStatus) {
+            this.app = app;
+            this.conversationId = conversationId;
+            this.peerId = peerId;
+            this.blockStatus = blockStatus;
+        }
+
+        @NonNull
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
+            return (T) new ChatViewModel(app, conversationId, peerId, blockStatus);
+        }
+    }
+}

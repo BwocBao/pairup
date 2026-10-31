@@ -13,6 +13,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.example.pairup.R;
+import com.example.pairup.core.SettingsPrefs;
+import com.example.pairup.data.ProfileRepository;
+import com.example.pairup.data.SettingsSync;
+import com.example.pairup.profile.settings.SyncedSwitch;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -46,8 +50,10 @@ public class NotificationOptionsBottomSheetFragment extends BottomSheetDialogFra
             dismiss();
         });
 
-        // TODO: "Bật thông báo khi không mở app" - chờ nhóm thống nhất nghĩa và cách xử lý
-        // (bật thông báo đẩy của hệ điều hành, nhắc luyện tập hay tuỳ chọn khác).
+        // "Bật thông báo khi không mở app" = cài đặt pushEnabled trên server (tin nhắn mới, kết bạn khi app đóng; cuộc gọi đến luôn đổ chuông).
+        SyncedSwitch.bind(view.findViewById(R.id.switch_push),
+                SettingsPrefs.get(requireContext()).getBoolean(SettingsPrefs.KEY_PUSH_ENABLED, true),
+                new SettingsSync(requireContext(), new ProfileRepository()), (r, v) -> r.pushEnabled = v);
     }
 
     @Override

@@ -5,6 +5,7 @@
     Dùng lại nền, tay nắm và nền hàng của sheet tùy chọn đoạn chat.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_chat_sheet"
@@ -72,14 +73,24 @@
             android:src="@drawable/ic_notification_push" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="9dp"
+            android:layout_weight="1"
             android:fontFamily="@font/inter_bold"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/notification_options_push"
             android:textColor="@color/white"
             android:textSize="17sp" />
+
+        <!-- Đồng bộ với cài đặt pushEnabled trên server: tắt thì server không đẩy tin nhắn và kết bạn khi app đóng (cuộc gọi đến vẫn đổ chuông) -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switch_push"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            app:thumbTint="@color/switch_thumb_tint"
+            app:trackTint="@color/switch_track_tint" />
     </LinearLayout>
 </LinearLayout>

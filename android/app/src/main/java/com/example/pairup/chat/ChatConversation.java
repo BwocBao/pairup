@@ -3,41 +3,61 @@ package com.example.pairup.chat;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import java.util.Objects;
 
 /**
- * Một cuộc trò chuyện gần đây trong tab Tin nhắn.
+ * Một cuộc trò chuyện trong tab Tin nhắn, dựng từ {@code GET /api/conversations} (xem {@link MessagesViewModel}).
  *
- * <p>{@link #unread} = true hiển thị chấm xanh dương và nội dung cuối in đậm
- * (giống Hana trong Figma 363:1886); {@link #online} hiển thị chấm xanh lá trên avatar.</p>
+ * <p>{@link #unread} = true hiển thị chấm xanh dương và nội dung cuối in đậm (giống Hana trong Figma 363:1886). {@link #online} luôn false
+ * cho tới khi server có trạng thái online của người khác (hiện chưa có API).</p>
  */
 public class ChatConversation {
 
+    /** Mã cuộc trò chuyện trên server (dùng để lấy tin, gửi tin, đã đọc, chặn). */
+    public final long id;
+    /** Mã người kia (so với {@code senderId} của tin để biết tin của ai). */
+    public final long peerId;
     public final String name;
     public final String preview;
     public final String time;
-
+    /** Ảnh đại diện của người kia (địa chỉ HTTPS); null nếu chưa có ảnh (hiện chữ cái đầu của tên). */
+    @Nullable
+    public final String avatarUrl;
+    /** Ảnh tài nguyên cục bộ; 0 với dữ liệu thật. Giữ để các hộp thoại dùng chung (chặn, hủy bạn, gọi) vẫn nhận cùng kiểu tham số. */
     @DrawableRes
     public final int avatarRes;
-
     @Nullable
     public final String avatarLetter;
-
     public final boolean unread;
     public final boolean online;
+    /** NONE, BLOCKED_BY_ME hoặc BLOCKED_ME. */
+    @NonNull
+    public final String blockStatus;
+    /** NONE, REQUEST_SENT, REQUEST_RECEIVED hoặc FRIENDS. */
+    @NonNull
+    public final String friendStatus;
 
-    public ChatConversation(@NonNull String name,
-                            @NonNull String preview,
-                            @NonNull String time,
-                            @DrawableRes int avatarRes,
-                            @Nullable String avatarLetter,
-                            boolean unread,
-                            boolean online) {
+    public ChatConversation(long id, long peerId, @NonNull String name, @NonNull String preview, @NonNull String time,
+                            @Nullable String avatarUrl, @Nullable String avatarLetter, boolean unread, boolean online,
+                            @NonNull String blockStatus, @NonNull String friendStatus) {
+        this.id = id;
+        this.peerId = peerId;
         this.name = name;
         this.preview = preview;
         this.time = time;
-        this.avatarRes = avatarRes;
+        this.avatarUrl = avatarUrl;
+        this.avatarRes = 0;
         this.avatarLetter = avatarLetter;
         this.unread = unread;
         this.online = online;
+        this.blockStatus = blockStatus;
+        this.friendStatus = friendStatus;
+    }
+
+    /** Hai dòng giống hệt nhau về nội dung hiển thị (cho DiffUtil). */
+    public boolean sameContentAs(@NonNull ChatConversation other) {
+        return name.equals(other.name) && preview.equals(other.preview) && time.equals(other.time)
+                && Objects.equals(avatarUrl, other.avatarUrl) && unread == other.unread && online == other.online
+                && blockStatus.equals(other.blockStatus) && friendStatus.equals(other.friendStatus);
     }
 }

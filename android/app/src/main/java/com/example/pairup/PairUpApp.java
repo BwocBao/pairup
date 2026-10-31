@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.example.pairup.auth.login.LoginActivity;
+import com.example.pairup.data.ChatRealtime;
 import com.example.pairup.data.EncryptedTokenStore;
 import com.example.pairup.network.ApiClient;
 
@@ -16,6 +17,7 @@ public class PairUpApp extends Application {
     public void onCreate() {
         super.onCreate();
         ApiClient.init(new EncryptedTokenStore(this), this::openLoginScreen);
+        ChatRealtime.init(this);
     }
 
     /**
@@ -24,6 +26,7 @@ public class PairUpApp extends Application {
      */
     private void openLoginScreen() {
         new Handler(Looper.getMainLooper()).post(() -> {
+            ChatRealtime.stopIfInitialized();
             Intent intent = new Intent(this, LoginActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);

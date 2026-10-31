@@ -180,6 +180,7 @@ public final class AuthRepository {
 
             private void finish() {
                 session.onLoggedOut();
+                ChatRealtime.stopIfInitialized();
                 postSuccess(callback, null);
             }
         });
@@ -188,6 +189,7 @@ public final class AuthRepository {
     /** Xóa token trên máy mà không gọi server (phiên đã bị thu hồi phía server, ví dụ sau khi đặt lại mật khẩu). */
     public void clearLocalSession() {
         session.onLoggedOut();
+        ChatRealtime.stopIfInitialized();
     }
 
     // ------------------------------------------------------------------ nội bộ

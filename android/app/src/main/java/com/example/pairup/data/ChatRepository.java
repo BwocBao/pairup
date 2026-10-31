@@ -1,0 +1,83 @@
+package com.example.pairup.data;
+
+import com.example.pairup.network.ApiClient;
+import com.example.pairup.network.ApiModels.Conversation;
+import com.example.pairup.network.ApiModels.MarkReadRequest;
+import com.example.pairup.network.ApiModels.MarkReadResponse;
+import com.example.pairup.network.ApiModels.MessagePage;
+import com.example.pairup.network.PairUpApi;
+import java.util.List;
+
+/**
+ * Tầng dữ liệu cho TIN NHẮN RIÊNG: danh sách cuộc trò chuyện, lịch sử tin, đã đọc, chặn. Phần REST; gửi và nhận tin theo thời gian thực
+ * đi qua {@link ChatRealtime} (WebSocket).
+ *
+ * <p>Cùng quy ước với {@link AuthRepository}: gọi bất đồng bộ, kết quả về main thread, lỗi server đã đổi thành câu tiếng Việt.</p>
+ */
+public final class ChatRepository {
+
+    private final PairUpApi api;
+
+    public ChatRepository() {
+        this.api = ApiClient.get().api();
+    }
+
+    /** Các cuộc trò chuyện của mình, hoạt động mới nhất lên đầu. Cuộc trò chuyện với người lạ chưa có tin nào bị server ẩn. */
+    public void conversations(AuthRepository.Callback<List<Conversation>> callback) {
+        api.conversations().enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /**
+     * Một cuộc trò chuyện theo mã (để mở đoạn chat từ màn Thông báo với đủ tên, ảnh, trạng thái chặn). Server không có API lấy một cuộc, nên lọc từ danh sách;
+     * không thấy (bị ẩn hoặc không thuộc về mình) thì báo lỗi.
+     */
+    public void conversation(long conversationId, AuthRepository.Callback<Conversation> callback) {
+        api.conversations().enqueue(new ResultCallback<List<Conversation>>(new AuthRepository.Callback<List<Conversation>>() {
+            @Override
+            public void onSuccess(List<Conversation> data) {
+                for (Conversation c : data) {
+                    if (c.id == conversationId) {
+                        callback.onSuccess(c);
+                        return;
+                    }
+                }
+                callback.onError("Không tìm thấy cuộc trò chuyện.");
+            }
+
+            @Override
+            public void onError(String message) {
+                callback.onError(message);
+            }
+        }, false));
+    }
+
+    /** Trang tin MỚI NHẤT của một cuộc trò chuyện (mới nhất trước). */
+    public void latestMessages(long conversationId, int limit, AuthRepository.Callback<MessagePage> callback) {
+        api.messages(conversationId, null, null, limit).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /** Trang tin CŨ HƠN tin {@code beforeId} (cuộn lên xem thêm), mới nhất trước. */
+    public void messagesBefore(long conversationId, long beforeId, int limit, AuthRepository.Callback<MessagePage> callback) {
+        api.messages(conversationId, beforeId, null, limit).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /** Các tin MỚI HƠN tin {@code afterId}, cũ nhất trước: dùng để LẤY BÙ tin đã lỡ khi mất kết nối. */
+    public void messagesAfter(long conversationId, long afterId, int limit, AuthRepository.Callback<MessagePage> callback) {
+        api.messages(conversationId, null, afterId, limit).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /** Báo đã đọc mọi tin của người kia có mã tới {@code upToMessageId}. Người kia nhận sự kiện READ. */
+    public void markRead(long conversationId, long upToMessageId, AuthRepository.Callback<MarkReadResponse> callback) {
+        api.markRead(conversationId, new MarkReadRequest(upToMessageId)).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /** Chặn người kia trong cuộc trò chuyện này (chặn lặp lại vô hại). */
+    public void block(long conversationId, AuthRepository.Callback<Void> callback) {
+        api.block(conversationId).enqueue(new ResultCallback<>(callback, true));
+    }
+
+    /** Bỏ chặn (chưa chặn cũng không lỗi). */
+    public void unblock(long conversationId, AuthRepository.Callback<Void> callback) {
+        api.unblock(conversationId).enqueue(new ResultCallback<>(callback, true));
+    }
+}

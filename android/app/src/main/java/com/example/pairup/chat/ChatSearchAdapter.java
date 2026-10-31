@@ -27,19 +27,13 @@ public class ChatSearchAdapter extends ListAdapter<ChatConversation, ChatSearchA
                 @Override
                 public boolean areItemsTheSame(@NonNull ChatConversation oldItem,
                                                @NonNull ChatConversation newItem) {
-                    // Cùng một đối tượng trong danh sách đã tải.
-                    return oldItem == newItem;
+                    return oldItem.id == newItem.id;
                 }
 
                 @Override
                 public boolean areContentsTheSame(@NonNull ChatConversation oldItem,
                                                   @NonNull ChatConversation newItem) {
-                    return oldItem.name.equals(newItem.name)
-                            && oldItem.preview.equals(newItem.preview)
-                            && oldItem.time.equals(newItem.time)
-                            && oldItem.avatarRes == newItem.avatarRes
-                            && oldItem.unread == newItem.unread
-                            && oldItem.online == newItem.online;
+                    return oldItem.sameContentAs(newItem);
                 }
             };
 
@@ -82,7 +76,7 @@ public class ChatSearchAdapter extends ListAdapter<ChatConversation, ChatSearchA
             preview.setText(conversation.preview);
             time.setText(conversation.time);
 
-            ChatAvatar.bind(itemView, conversation.avatarRes, conversation.avatarLetter);
+            ChatAvatar.bind(itemView, conversation.avatarUrl, conversation.name);
             itemView.setOnClickListener(v -> listener.onResultClick(conversation));
         }
     }

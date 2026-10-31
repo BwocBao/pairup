@@ -211,6 +211,14 @@
     <string name="chat_thread_today">Hôm nay</string>
     <string name="chat_thread_translate">Dịch</string>
     <string name="chat_thread_typing">Đang nhập</string>
+    <string name="chat_status_sending">Đang gửi...</string>
+    <string name="chat_status_failed">Gửi lỗi, chạm để gửi lại</string>
+    <string name="chat_status_seen">Đã xem</string>
+    <string name="chat_preview_none">Chưa có tin nhắn</string>
+    <string name="chat_preview_you">Bạn: %1$s</string>
+    <string name="chat_empty">Chưa có cuộc trò chuyện nào. Cuộc trò chuyện xuất hiện sau khi bạn luyện cùng một người hoặc nhận được tin nhắn.</string>
+    <string name="chat_blocked_me_title">Bạn không thể trả lời cuộc trò chuyện này</string>
+    <string name="chat_thread_loading">Đang tải tin nhắn...</string>
     <string name="chat_thread_input_hint">Type a message....</string>
     <string name="chat_thread_send">Gửi</string>
     <!-- Thẻ lịch hẹn trong đoạn chat (Figma 365:1624) -->
@@ -515,6 +523,12 @@
     <string name="notification_options_push">Bật thông báo khi không mở app</string>
 
     <!-- Dữ liệu mẫu của tab Thông báo (sẽ thay bằng API khi có backend) -->
+    <string name="notification_unknown_actor">Người dùng</string>
+    <string name="notification_friend_request">đã gửi lời mời kết bạn</string>
+    <string name="notification_friend_accepted">và bạn đã là bạn bè</string>
+    <string name="notification_friend_declined">đã từ chối lời mời kết bạn của bạn</string>
+    <string name="notification_missed_call">đã mời bạn luyện nói\nBạn đã lỡ cuộc gọi này</string>
+    <string name="notification_unknown">có thông báo mới</string>
     <string name="notification_sample_message_received">đã gửi tin nhắn cho bạn</string>
     <string name="notification_sample_invite_expired">đã mời bạn luyện nói\nLời mời đã hết hạn</string>
     <string name="notification_sample_friend_request">muốn kết bạn luyện</string>

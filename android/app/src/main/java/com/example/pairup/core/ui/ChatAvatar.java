@@ -37,4 +37,16 @@ public final class ChatAvatar {
             letterView.setVisibility(View.VISIBLE);
         }
     }
+
+    /**
+     * Avatar của người dùng THẬT: ảnh từ địa chỉ {@code avatarUrl} nếu có, không thì chữ cái đầu của {@code name} trên nền màu
+     * (xem {@link AvatarImages}). Cùng cặp id với {@link #bind(View, int, String)}.
+     */
+    public static void bind(@NonNull View itemView, @Nullable String avatarUrl, @Nullable String name) {
+        ShapeableImageView photo = itemView.findViewById(R.id.iv_chat_avatar);
+        TextView letterView = itemView.findViewById(R.id.tv_chat_avatar_letter);
+        letterView.setVisibility(View.GONE);
+        photo.setVisibility(View.VISIBLE);
+        AvatarImages.bind(photo, avatarUrl, name);
+    }
 }

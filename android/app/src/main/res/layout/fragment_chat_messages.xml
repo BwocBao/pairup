@@ -88,6 +88,7 @@
             android:id="@+id/rv_online_users"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:visibility="gone"
             android:layout_marginTop="32dp"
             android:clipToPadding="false"
             android:nestedScrollingEnabled="false"
@@ -116,6 +117,25 @@
             app:layout_constraintTop_toBottomOf="@id/rv_online_users"
             tools:itemCount="4"
             tools:listitem="@layout/item_chat_conversation" />
+
+        <!-- Chưa có cuộc trò chuyện nào (chỉ hiện sau khi đã tải xong) -->
+        <TextView
+            android:id="@+id/tv_conversations_empty"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="40dp"
+            android:layout_marginStart="33dp"
+            android:layout_marginEnd="33dp"
+            android:fontFamily="@font/inter_regular"
+            android:gravity="center"
+            android:text="@string/chat_empty"
+            android:textColor="@color/chat_search_hint"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/layout_chat_search"
+            tools:visibility="visible" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>

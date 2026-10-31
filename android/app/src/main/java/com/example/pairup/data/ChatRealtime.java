@@ -1,0 +1,236 @@
+package com.example.pairup.data;
+
+import android.app.Activity;
+import android.app.Application;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import com.example.pairup.BuildConfig;
+import com.example.pairup.network.ApiClient;
+import com.example.pairup.network.ApiModels.DmEvent;
+import com.example.pairup.network.ApiModels.DmSendRequest;
+import com.example.pairup.network.ApiModels.DmTypingRequest;
+import com.example.pairup.network.ApiModels.WsError;
+import com.example.pairup.network.PairUpStompClient;
+import com.google.gson.Gson;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Kết nối THỜI GIAN THỰC (WebSocket/STOMP) của cả app, dùng chung cho mọi màn: một kết nối duy nhất (server giới hạn 5 kết nối mỗi người).
+ *
+ * <p><b>Khi nào nối:</b> có ít nhất một màn đang hiện VÀ đã đăng nhập. Khi app ra nền (không còn màn nào hiện) thì ngắt: hệ điều hành sẽ
+ * làm chết socket nền, và server chỉ gửi thông báo đẩy FCM cho người KHÔNG có kết nối WebSocket. Đăng xuất thì ngắt ngay ({@link #stop()}).
+ * Mất mạng thì {@link PairUpStompClient} tự nối lại; mỗi lần nối lại {@link Listener#onConnected()} được gọi để màn hình lấy bù tin đã lỡ.</p>
+ *
+ * <p><b>Kênh đang nghe:</b> {@code /user/queue/dm} (tin nhắn, xác nhận, đã đọc, đang nhập), {@code /user/queue/errors} (lỗi khi gửi tin), và
+ * {@code /user/queue/friend}, {@code /user/queue/call} (chỉ để biết "có thông báo mới": nội dung do màn Thông báo tải lại từ server).
+ * Mọi sự kiện được chuyển sang MAIN THREAD trước khi tới {@link Listener}.</p>
+ */
+public final class ChatRealtime {
+
+    /** Người nghe sự kiện thời gian thực. Mọi hàm chạy trên main thread. */
+    public interface Listener {
+        /** Đã nối (hoặc nối lại) xong: nên lấy bù những gì đã lỡ và gửi lại các tin đang chờ. */
+        default void onConnected() {
+        }
+
+        /** Sự kiện ở /user/queue/dm: MESSAGE, ACK, READ, TYPING. */
+        default void onDmEvent(@NonNull DmEvent event) {
+        }
+
+        /** Có sự kiện kết bạn hoặc cuộc gọi (kênh /user/queue/friend, /user/queue/call): màn Thông báo nên tải lại danh sách. */
+        default void onNotificationHint() {
+        }
+
+        /** Lỗi khi gửi ({@code details.clientMsgId} cho biết lỗi của tin nào), ví dụ BLOCKED, TOO_MANY_REQUESTS. */
+        default void onSendError(@NonNull WsError error) {
+        }
+    }
+
+    private static volatile ChatRealtime instance;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Gson gson = new Gson();
+    private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
+    /** Client hiện tại. {@link PairUpStompClient#stop()} tắt hẳn đối tượng (không dùng lại được), nên mỗi lần nối mới tạo một client mới. */
+    private volatile PairUpStompClient client;
+    private int startedActivities;
+    private boolean running;
+
+    private ChatRealtime(Application app) {
+        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityStarted(@NonNull Activity activity) {
+                startedActivities++;
+                ensureStarted();
+            }
+
+            @Override
+            public void onActivityStopped(@NonNull Activity activity) {
+                startedActivities = Math.max(0, startedActivities - 1);
+                if (startedActivities == 0) {
+                    stop();
+                }
+            }
+
+            @Override
+            public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
+            }
+
+            @Override
+            public void onActivityResumed(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {
+            }
+
+            @Override
+            public void onActivityDestroyed(@NonNull Activity activity) {
+            }
+        });
+    }
+
+    /** Gọi một lần ở {@code Application.onCreate}, SAU {@code ApiClient.init}. */
+    public static void init(Application app) {
+        if (instance == null) {
+            synchronized (ChatRealtime.class) {
+                if (instance == null) {
+                    instance = new ChatRealtime(app);
+                }
+            }
+        }
+    }
+
+    public static ChatRealtime get() {
+        ChatRealtime current = instance;
+        if (current == null) {
+            throw new IllegalStateException("ChatRealtime chưa được init trong PairUpApp");
+        }
+        return current;
+    }
+
+    /** Ngắt nếu đã khởi tạo (dùng khi đăng xuất, kể cả lúc chưa init). */
+    public static void stopIfInitialized() {
+        ChatRealtime current = instance;
+        if (current != null) {
+            current.stop();
+        }
+    }
+
+    // ------------------------------------------------------------------ nối / ngắt
+
+    private PairUpStompClient newClient() {
+        PairUpStompClient created = new PairUpStompClient(webSocketUrl(BuildConfig.API_BASE_URL), ApiClient.get().http(), ApiClient.get().session(),
+                new PairUpStompClient.Listener() {
+                    @Override
+                    public void onConnected() {
+                        main.post(() -> {
+                            for (Listener l : listeners) {
+                                l.onConnected();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onMessage(String destination, String body) {
+                        main.post(() -> dispatch(destination, body));
+                    }
+                });
+        created.subscribe("dm", "/user/queue/dm");
+        created.subscribe("err", "/user/queue/errors");
+        created.subscribe("friend", "/user/queue/friend");
+        created.subscribe("call", "/user/queue/call");
+        return created;
+    }
+
+    /** Nối nếu đã đăng nhập và chưa nối. Gọi lặp lại vô hại. */
+    public synchronized void ensureStarted() {
+        if (!running && ApiClient.get().hasSession()) {
+            running = true;
+            client = newClient();
+            client.start();
+        }
+    }
+
+    /** Ngắt kết nối (ra nền, đăng xuất). Nối lại bằng {@link #ensureStarted()}. */
+    public synchronized void stop() {
+        if (running) {
+            running = false;
+            client.stop();      // đối tượng này hết dùng được; lần nối sau tạo client mới
+        }
+    }
+
+    public boolean isConnected() {
+        PairUpStompClient current = client;
+        return current != null && current.isConnected();
+    }
+
+    public void addListener(@NonNull Listener listener) {
+        listeners.addIfAbsent(listener);
+    }
+
+    public void removeListener(@NonNull Listener listener) {
+        listeners.remove(listener);
+    }
+
+    // ------------------------------------------------------------------ gửi
+
+    /**
+     * Gửi một tin qua {@code /app/dm/send}. Trả {@code false} nếu chưa nối (tin KHÔNG được gửi: giữ trạng thái "đang gửi" và gửi lại khi
+     * {@link Listener#onConnected()}). Gửi lại với đúng {@code clientMsgId} cũ thì server không tạo tin thứ hai.
+     */
+    public boolean sendMessage(long conversationId, @NonNull String clientMsgId, @NonNull String content) {
+        PairUpStompClient current = client;
+        return current != null && current.send("/app/dm/send", gson.toJson(new DmSendRequest(conversationId, clientMsgId, content)));
+    }
+
+    /** Báo "đang nhập" qua {@code /app/dm/typing}. Chỉ báo tức thời; không nối thì bỏ qua. */
+    public void sendTyping(long conversationId) {
+        PairUpStompClient current = client;
+        if (current != null) {
+            current.send("/app/dm/typing", gson.toJson(new DmTypingRequest(conversationId)));
+        }
+    }
+
+    // ------------------------------------------------------------------ nội bộ
+
+    private void dispatch(String destination, String body) {
+        try {
+            if (destination != null && destination.endsWith("/queue/dm")) {
+                DmEvent event = gson.fromJson(body, DmEvent.class);
+                if (event != null && event.type != null) {
+                    for (Listener l : listeners) {
+                        l.onDmEvent(event);
+                    }
+                }
+            } else if (destination != null && (destination.endsWith("/queue/friend") || destination.endsWith("/queue/call"))) {
+                for (Listener l : listeners) {
+                    l.onNotificationHint();
+                }
+            } else if (destination != null && destination.endsWith("/queue/errors")) {
+                WsError error = gson.fromJson(body, WsError.class);
+                if (error != null) {
+                    for (Listener l : listeners) {
+                        l.onSendError(error);
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // JSON lạ: bỏ qua, không làm sập app vì một sự kiện hỏng
+        }
+    }
+
+    /** "http://10.0.2.2:8080/" thành "ws://10.0.2.2:8080/ws"; "https://..." thành "wss://...". */
+    static String webSocketUrl(String apiBaseUrl) {
+        String base = apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/";
+        String scheme = base.startsWith("https://") ? "wss://" + base.substring("https://".length()) : "ws://" + base.substring("http://".length());
+        return scheme + "ws";
+    }
+}

@@ -163,6 +163,7 @@
     <color name="chat_bubble_outgoing">#FFF97316</color>
     <color name="chat_date">#FFE0C7EB</color>
     <color name="chat_translate_label">#FFBDBDBD</color>
+    <color name="chat_status_failed">#FFDC2626</color>
     <color name="chat_translate_text">#FF50E2FF</color>
     <color name="chat_typing">#FFBDBDBD</color>
     <color name="chat_input_fill">#FF433C8A</color>

@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -30,12 +31,13 @@ import java.util.Locale;
  * theo tên người trò chuyện (bỏ dấu tiếng Việt khi so khớp). "Hủy" quay lại
  * danh sách trò chuyện ban đầu.</p>
  *
- * <p>Dữ liệu bên dưới là dữ liệu mẫu; khi có {@code GET /api/conversations}
- * chỉ cần thay nguồn của {@link ChatSampleData}.</p>
+ * <p>Danh sách lấy từ {@code GET /api/conversations} qua {@link MessagesViewModel}; cuộc trò chuyện với người lạ chưa có tin nào bị server ẩn
+ * nên cũng không tìm thấy ở đây.</p>
  */
 public class ChatSearchFragment extends Fragment {
 
     private final List<ChatConversation> allConversations = new ArrayList<>();
+    private String currentQuery = "";
 
     private ChatSearchAdapter adapter;
     private TextView resultCount;
@@ -49,9 +51,6 @@ public class ChatSearchFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
-        allConversations.clear();
-        allConversations.addAll(ChatSampleData.conversations(requireContext()));
 
         resultsView = view.findViewById(R.id.rv_search_results);
         resultsView.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -85,7 +84,13 @@ public class ChatSearchFragment extends Fragment {
         });
 
         // Mở màn là gõ được ngay.
-        applyFilter("");
+        // danh sách thật từ server; đổi (tin mới...) thì lọc lại theo từ khóa đang gõ
+        MessagesViewModel viewModel = new ViewModelProvider(this).get(MessagesViewModel.class);
+        viewModel.getConversations().observe(getViewLifecycleOwner(), list -> {
+            allConversations.clear();
+            allConversations.addAll(list);
+            applyFilter(currentQuery);
+        });
         search.requestFocus();
         search.post(() -> {
             if (!isAdded()) {
@@ -101,6 +106,7 @@ public class ChatSearchFragment extends Fragment {
 
     /** Lọc danh sách theo tên, không phân biệt hoa thường và dấu tiếng Việt. */
     private void applyFilter(@NonNull String rawQuery) {
+        currentQuery = rawQuery;
         String query = normalize(rawQuery.trim());
         List<ChatConversation> filtered = new ArrayList<>();
         for (ChatConversation conversation : allConversations) {

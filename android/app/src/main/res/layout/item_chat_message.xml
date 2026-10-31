@@ -25,6 +25,20 @@
         android:textSize="14sp"
         tools:text="Hi! Are you free tomorrow?" />
 
+    <!-- Trạng thái tin MÌNH gửi: Đang gửi... / Gửi lỗi, chạm để gửi lại / Đã xem -->
+    <TextView
+        android:id="@+id/tv_message_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="@font/inter_regular"
+        android:includeFontPadding="false"
+        android:textColor="@color/chat_translate_label"
+        android:textSize="11sp"
+        android:visibility="gone"
+        tools:text="Đã xem"
+        tools:visibility="visible" />
+
     <LinearLayout
         android:id="@+id/layout_chat_translate"
         android:layout_width="wrap_content"
