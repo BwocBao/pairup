@@ -74,7 +74,6 @@ pairup:
     code-verify-per-ip-15m: 30        # nhập mã / đổi mật khẩu bằng resetToken: tối đa mỗi IP / 15 phút
     avatar-per-hour: 10               # tải ảnh đại diện: tối đa mỗi người / 1 giờ (bảo vệ hạn mức Cloudinary)
     dm-send-per-10s: 20               # gửi tin nhắn riêng: tối đa mỗi người / 10 giây (chống tràn tin)
-    conversation-create-per-hour: 30  # mở cuộc trò chuyện mới (đường tạm): tối đa mỗi người / 1 giờ
   # Mã 6 số gửi qua email (xác nhận email, quên mật khẩu)
   email-code:
     # Khóa bí mật để băm mã (HMAC). Dài ít nhất 32 ký tự. Giá trị mặc định chỉ để dev: khi chạy thật phải đặt
@@ -93,11 +92,6 @@ pairup:
     executor:
       size: 8                       # số luồng xử lý tin vào/ra; mỗi tin cần 1 kết nối database (nhóm kết nối có 10, dùng chung với REST)
       queue: 1000                   # hàng chờ tối đa; đầy thì từ chối bớt thay vì dồn vô hạn
-  # Tin nhắn riêng
-  chat:
-    # ĐƯỜNG TẠM: cho phép mở cuộc trò chuyện với bất kỳ ai biết mã người dùng, để thử nhắn tin khi chưa có ghép cặp.
-    # PHẢI để false khi chạy thật (ai cũng nhắn tin rác được). Bỏ hẳn khi làm xong ghép cặp.
-    dev-create-enabled: ${CHAT_DEV_CREATE:false}
   # Mục tiêu hôm nay (xem GoalCalendar, PracticeService)
   goal:
     zone: Asia/Ho_Chi_Minh        # ngày luyện và chuỗi tính theo múi giờ này (hết ngày lúc 24:00 theo giờ này)

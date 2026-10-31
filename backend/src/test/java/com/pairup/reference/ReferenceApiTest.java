@@ -13,7 +13,6 @@ import com.pairup.reference.ApiModels.GoalToday;
 import com.pairup.reference.ApiModels.LoginRequest;
 import com.pairup.reference.ApiModels.MarkReadRequest;
 import com.pairup.reference.ApiModels.MessagePage;
-import com.pairup.reference.ApiModels.OpenConversationRequest;
 import com.pairup.reference.ApiModels.RegisterRequest;
 import com.pairup.reference.ApiModels.ResetPasswordRequest;
 import com.pairup.reference.ApiModels.Session;
@@ -464,7 +463,7 @@ class ReferenceApiTest extends ChatTestBase {
         var b = newVerifiedAccount();
         pa.login(a, "Pixel 8");
         pb.login(b, "Tablet");
-        long conv = pa.client.api.openConversation(new OpenConversationRequest(userId(b.email()))).execute().body().id;
+        long conv = openConv(a, b);
         long uidB = userId(b.email());
         long countBefore = subscriptionCount(uidB, "/user/queue/friend");
         try (RawStomp wsB = wsConnect(b.accessToken())) {
@@ -505,7 +504,7 @@ class ReferenceApiTest extends ChatTestBase {
         var b = newVerifiedAccount();
         pa.login(a, "Pixel 8");
         pb.login(b, "Tablet");
-        long conv = pa.client.api.openConversation(new OpenConversationRequest(userId(b.email()))).execute().body().id;
+        long conv = openConv(a, b);
         assertThat(PairUpAuth.parseError(pa.client.api.startCall(conv).execute()).code).isEqualTo("NOT_FRIENDS");
         pa.client.api.friendRequest(conv).execute();
         pb.client.api.acceptFriend(conv).execute();
@@ -601,6 +600,15 @@ class ReferenceApiTest extends ChatTestBase {
             assertThat(found.session.agora.channel).isEqualTo(matched.session.agora.channel);
             assertThat(found.session.agora.uid).isEqualTo((int) uidA);
 
+            // mic/camera: người kia nhận PEER_MEDIA, mở lại app đọc được ở /current
+            assertThat(pa.client.api.matchMediaStatus(matched.session.sessionId, new ApiModels.MediaStatusRequest(false, null)).execute().code()).isEqualTo(204);
+            ApiModels.SessionEvent media = new com.google.gson.Gson().fromJson(wsB.awaitFrame("MESSAGE", WAIT).body(), ApiModels.SessionEvent.class);
+            assertThat(media.type).isEqualTo("PEER_MEDIA");
+            assertThat(media.mic).isFalse();
+            assertThat(media.camera).isNull();
+            assertThat(pb.client.api.matchCurrent().execute().body().session.peerMic).isFalse();
+            assertThat(PairUpAuth.parseError(pa.client.api.matchRate(matched.session.sessionId, new ApiModels.RatingRequest(1)).execute()).code).isEqualTo("SESSION_NOT_ENDED");
+
             assertThat(PairUpAuth.parseError(pa.client.api.matchEnd(java.util.UUID.randomUUID().toString()).execute()).code).isEqualTo("SESSION_NOT_FOUND");
             ApiModels.SessionSummary summary = pa.client.api.matchEnd(matched.session.sessionId).execute().body();
             assertThat(summary.reason).isEqualTo("END");
@@ -610,6 +618,16 @@ class ReferenceApiTest extends ChatTestBase {
             assertThat(ended.type).isEqualTo("SESSION_ENDED");
             assertThat(ended.byPeer).isTrue();
             assertThat(ended.conversationId).isEqualTo(summary.conversationId);
+            // sau buổi: đánh giá và báo cáo
+            assertThat(pa.client.api.matchRate(matched.session.sessionId, new ApiModels.RatingRequest(-1)).execute().code()).isEqualTo(204);
+            ApiModels.ReportRequest rr = new ApiModels.ReportRequest();
+            rr.sessionId = matched.session.sessionId;
+            rr.reason = "HARASSMENT";
+            rr.description = "nói chuyện không lịch sự";
+            var reported = pa.client.api.report(rr).execute();
+            assertThat(reported.code()).isEqualTo(201);
+            assertThat(reported.body().status).isEqualTo("PENDING");
+            assertThat(PairUpAuth.parseError(pa.client.api.report(rr).execute()).code).isEqualTo("ALREADY_REPORTED");
             // "Lưu bạn luyện": dùng lại API kết bạn với conversationId của buổi
             assertThat(pa.client.api.friendRequest(summary.conversationId).execute().code()).isEqualTo(200);
         }
@@ -626,7 +644,7 @@ class ReferenceApiTest extends ChatTestBase {
         var b = newVerifiedAccount();
         pa.login(a, "Pixel 8");
         pb.login(b, "Tablet");
-        long conv = pa.client.api.openConversation(new OpenConversationRequest(userId(b.email()))).execute().body().id;
+        long conv = openConv(a, b);
         pa.client.api.friendRequest(conv).execute();
         pb.client.api.acceptFriend(conv).execute();
         ApiModels.CallInfo call = pa.client.api.startCall(conv).execute().body();
@@ -716,13 +734,15 @@ class ReferenceApiTest extends ChatTestBase {
         phone.login(a, "Pixel 8");
         DmSocket sockB = dmSocket(b);
 
-        var opened = phone.client.api.openConversation(new OpenConversationRequest(userId(b.email()))).execute();
-        assertThat(opened.code()).isEqualTo(201);
-        long conv = opened.body().id;
-        assertThat(opened.body().peer.id).isEqualTo(userId(b.email()));
-        assertThat(opened.body().friendStatus).isEqualTo("NONE");
-        assertThat(opened.body().blockStatus).isEqualTo("NONE");
-        assertThat(opened.body().lastMessage).isNull();
+        long conv = openConv(a, b);                      // cuộc trò chuyện thật sinh ra khi ghép cặp; test dựng thẳng bằng SQL
+        var listed = phone.client.api.conversations().execute();
+        assertThat(listed.code()).isEqualTo(200);
+        var opened = listed.body().get(0);
+        assertThat(opened.id).isEqualTo(conv);
+        assertThat(opened.peer.id).isEqualTo(userId(b.email()));
+        assertThat(opened.friendStatus).isEqualTo("NONE");
+        assertThat(opened.blockStatus).isEqualTo("NONE");
+        assertThat(opened.lastMessage).isNull();
 
         for (int i = 1; i <= 3; i++) {
             sockB.send(conv, "b-" + i, "tin " + i);

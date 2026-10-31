@@ -2,6 +2,8 @@ package com.pairup.match.controller;
 
 import com.pairup.common.security.AuthPrincipal;
 import com.pairup.match.dto.MatchPreferencesRequest;
+import com.pairup.match.dto.MediaStatusRequest;
+import com.pairup.match.dto.RatingRequest;
 import com.pairup.match.dto.MatchPreferencesResponse;
 import com.pairup.match.dto.MatchStateResponse;
 import com.pairup.match.dto.SessionSummaryResponse;
@@ -15,6 +17,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -34,6 +38,8 @@ import org.springframework.web.bind.annotation.RestController;
  * GET  /api/match/current                          hỏi lại trạng thái (đang chờ / đang trong buổi), xin token mới
  * POST /api/match/sessions/{sessionId}/next        kết thúc buổi và tìm người khác
  * POST /api/match/sessions/{sessionId}/end         kết thúc buổi
+ * PUT  /api/match/sessions/{sessionId}/status      báo bật/tắt mic, camera của mình
+ * POST /api/match/sessions/{sessionId}/rating      đánh giá 👍/👎 sau buổi
  * GET/PUT /api/match/preferences                   bộ lọc trình độ và chủ đề
  * GET  /api/topics                                 danh sách chủ đề
  */
@@ -130,6 +136,43 @@ public class MatchController {
     public SessionSummaryResponse end(@AuthenticationPrincipal AuthPrincipal principal,
                                       @Parameter(description = "Mã buổi luyện.", example = "3f2a9c1e-4b7d-4e0f-8a1b-2c3d4e5f6a7b") @PathVariable UUID sessionId) {
         return matchService.end(principal.userId(), sessionId);
+    }
+
+    @Operation(summary = "Báo bật/tắt mic, camera", description = """
+            **Khi nào gọi:** người dùng bật/tắt mic hoặc camera trong phòng gọi. Cần `Authorization: Bearer`. Gửi trường nào đổi trường đó (`mic`, `camera`), phải gửi ít nhất một.
+
+            **Kết quả:** `204`. Người kia nhận sự kiện `PEER_MEDIA` ở `/user/queue/session` (`mic`, `camera` là trạng thái đầy đủ hiện tại của bạn) để hiện biểu tượng \"đối phương tắt mic\".
+            Ai mở lại app giữa buổi thì đọc `peerMic`, `peerCamera` trong `GET /api/match/current` (`null` = người kia chưa báo lần nào). Hình và tiếng vẫn đi qua SDK Agora, API này chỉ lưu và báo trạng thái.
+            """)
+    @ApiResponse(responseCode = "204", description = "Đã ghi và đã báo cho người kia.")
+    @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: không gửi `mic` lẫn `camera`.")
+    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
+    @ApiResponse(responseCode = "404", description = "`SESSION_NOT_FOUND`: không có buổi này, hoặc bạn không thuộc về nó.")
+    @ApiResponse(responseCode = "409", description = "`SESSION_ENDED`: buổi đã kết thúc.")
+    @PutMapping("/match/sessions/{sessionId}/status")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void mediaStatus(@AuthenticationPrincipal AuthPrincipal principal,
+                            @Parameter(description = "Mã buổi luyện.", example = "3f2a9c1e-4b7d-4e0f-8a1b-2c3d4e5f6a7b") @PathVariable UUID sessionId,
+                            @RequestBody MediaStatusRequest request) {
+        matchService.updateMedia(principal.userId(), sessionId, request.mic(), request.camera());
+    }
+
+    @Operation(summary = "Đánh giá buổi luyện (👍/👎)", description = """
+            **Khi nào gọi:** người dùng bấm 👍 hoặc 👎 ở màn kết thúc buổi. Cần `Authorization: Bearer`. `rating` là `1` (👍) hoặc `-1` (👎).
+
+            Chỉ đánh giá được **sau khi buổi kết thúc**. Đánh giá lại thì ghi đè đánh giá cũ của chính bạn; người kia không biết bạn đánh giá gì. Đánh giá chỉ dùng để thống kê chất lượng ghép cặp, không ảnh hưởng điểm hay trình độ của ai.
+            """)
+    @ApiResponse(responseCode = "204", description = "Đã ghi đánh giá.")
+    @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: `rating` không phải `1` hoặc `-1`.")
+    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
+    @ApiResponse(responseCode = "404", description = "`SESSION_NOT_FOUND`: không có buổi này, hoặc bạn không thuộc về nó.")
+    @ApiResponse(responseCode = "409", description = "`SESSION_NOT_ENDED`: buổi còn đang diễn ra.")
+    @PostMapping("/match/sessions/{sessionId}/rating")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void rate(@AuthenticationPrincipal AuthPrincipal principal,
+                     @Parameter(description = "Mã buổi luyện.", example = "3f2a9c1e-4b7d-4e0f-8a1b-2c3d4e5f6a7b") @PathVariable UUID sessionId,
+                     @RequestBody RatingRequest request) {
+        matchService.rate(principal.userId(), sessionId, request.rating());
     }
 
     @Operation(summary = "Xem bộ lọc ghép cặp", description = """

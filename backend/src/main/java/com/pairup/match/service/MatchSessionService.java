@@ -91,15 +91,55 @@ public class MatchSessionService {
         User peer = users.findById(peerId).orElse(null);
         PeerResponse peerDto = peer == null ? new PeerResponse(peerId, "Người dùng", null)
                 : new PeerResponse(peer.getId(), peer.getDisplayName(), peer.getAvatarUrl());
-        RtcCredentialsResponse agora = null;
-        if (s.isActive()) {
-            agora = callSessions.findByMatchSessionId(s.getId())
-                    .map(CallSession::getSdkChannel)
-                    .map(channel -> RtcCredentialsResponse.of(tokens.issue(channel, me)))
-                    .orElse(null);
-        }
+        CallSession room = callSessions.findByMatchSessionId(s.getId()).orElse(null);
+        RtcCredentialsResponse agora = s.isActive() && room != null ? RtcCredentialsResponse.of(tokens.issue(room.getSdkChannel(), me)) : null;
+        boolean iAmA = me.equals(s.getUserAId());
+        Boolean peerMic = room == null ? null : iAmA ? room.getBMic() : room.getAMic();
+        Boolean peerCamera = room == null ? null : iAmA ? room.getBCam() : room.getACam();
         Long conversationId = conversationService.findIdBetween(s.getUserAId(), s.getUserBId()).orElse(null);
-        return new MatchSessionResponse(s.getId(), s.getStatus(), s.getTopic(), peerDto, conversationId, s.getStartedAt(), agora);
+        return new MatchSessionResponse(s.getId(), s.getStatus(), s.getTopic(), peerDto, conversationId, s.getStartedAt(), agora, peerMic, peerCamera);
+    }
+
+    // ------------------------------------------------------------------ mic / camera, đánh giá
+
+    /**
+     * BÁO MIC / CAMERA của mình trong phòng gọi (từng phần: trường nào null thì giữ nguyên; phải có ít nhất một). Chỉ khi buổi còn ACTIVE (409 SESSION_ENDED nếu đã kết thúc).
+     * Người kia nhận PEER_MEDIA kèm trạng thái đầy đủ hiện tại của mình; ai mở lại app thì đọc peerMic / peerCamera ở GET /api/match/current.
+     * Không phải người trong buổi thì 404 SESSION_NOT_FOUND. Hình và tiếng vẫn đi qua SDK; đây chỉ là biểu tượng "đối phương tắt mic" cho khớp sau khi rớt mạng.
+     */
+    @Transactional
+    public void updateMedia(Long me, UUID sessionId, Boolean mic, Boolean camera) {
+        if (mic == null && camera == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Gửi ít nhất một trong hai: mic hoặc camera");
+        }
+        MatchSession s = requireParticipant(me, sessionId);
+        if (!s.isActive()) {
+            throw new ApiException(HttpStatus.CONFLICT, "SESSION_ENDED", "Buổi luyện đã kết thúc");
+        }
+        boolean iAmA = me.equals(s.getUserAId());
+        if (iAmA) {
+            callSessions.updateMediaOfA(sessionId, mic, camera);
+        } else {
+            callSessions.updateMediaOfB(sessionId, mic, camera);
+        }
+        CallSession room = callSessions.findByMatchSessionId(sessionId).orElseThrow();
+        events.publishEvent(new MatchEvents.PeerMedia(sessionId, me, s.peerOf(me), iAmA ? room.getAMic() : room.getBMic(), iAmA ? room.getACam() : room.getBCam()));
+    }
+
+    /**
+     * ĐÁNH GIÁ 👍 (1) / 👎 (-1) về người kia SAU KHI buổi kết thúc. Buổi còn đang diễn ra thì 409 SESSION_NOT_ENDED. Đánh giá lại thì ghi đè đánh giá cũ của chính mình.
+     * Không phải người trong buổi thì 404 SESSION_NOT_FOUND; rating khác 1 và -1 thì 400. Đánh giá chỉ để thống kê, không ảnh hưởng điểm hay trình độ của ai.
+     */
+    @Transactional
+    public void rate(Long me, UUID sessionId, Integer rating) {
+        if (rating == null || (rating != 1 && rating != -1)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "rating phải là 1 (👍) hoặc -1 (👎)");
+        }
+        MatchSession s = requireParticipant(me, sessionId);
+        if (s.isActive()) {
+            throw new ApiException(HttpStatus.CONFLICT, "SESSION_NOT_ENDED", "Chỉ đánh giá được sau khi buổi luyện kết thúc");
+        }
+        matches.rate(sessionId, me, rating);
     }
 
     // ------------------------------------------------------------------ kết thúc

@@ -268,6 +268,8 @@ public final class ApiModels {
         public String topic;
         public PracticePeer peer;
         public Long conversationId;          // cuộc trò chuyện của hai người, có ngay khi ghép xong: chat trong lúc gọi chính là chat riêng này (/app/dm/send)
+        public Boolean peerMic;              // mic của NGƯỜI KIA: true bật, false tắt, null chưa báo (khôi phục khi mở lại app; đang trong buổi theo dõi bằng PEER_MEDIA)
+        public Boolean peerCamera;
         public String startedAt;
         public RtcCredentials agora;
     }
@@ -296,6 +298,8 @@ public final class ApiModels {
         public Boolean byPeer;
         public Integer durationSeconds;
         public Long conversationId;
+        public Boolean mic;                  // chỉ có ở PEER_MEDIA: mic của NGƯỜI KIA (true bật, false tắt, null chưa báo)
+        public Boolean camera;
     }
 
     /** Kết quả khi kết thúc một buổi (màn kết thúc buổi). */
@@ -320,6 +324,43 @@ public final class ApiModels {
         public Boolean matchLower;
         public Boolean matchHigher;
         public List<String> topics;
+    }
+
+    /** Báo mic/camera của mình, từng phần: trường nào để null thì giữ nguyên; phải có ít nhất một. */
+    public static class MediaStatusRequest {
+        public Boolean mic;
+        public Boolean camera;
+
+        public MediaStatusRequest(Boolean mic, Boolean camera) {
+            this.mic = mic;
+            this.camera = camera;
+        }
+    }
+
+    /** Đánh giá buổi: 1 (👍) hoặc -1 (👎). */
+    public static class RatingRequest {
+        public int rating;
+
+        public RatingRequest(int rating) {
+            this.rating = rating;
+        }
+    }
+
+    /**
+     * Báo cáo người kia. Gửi ĐÚNG MỘT trong sessionId (buổi ghép cặp) và conversationId (khung chat). reason: INSULT, HARASSMENT, SPAM, OTHER.
+     * description không bắt buộc, tối đa 500 ký tự.
+     */
+    public static class ReportRequest {
+        public String sessionId;
+        public Long conversationId;
+        public String reason;
+        public String description;
+    }
+
+    /** Báo cáo vừa gửi; status luôn là PENDING (chờ quản trị viên). */
+    public static class ReportResponse {
+        public long id;
+        public String status;
     }
 
     /** Một chủ đề: code để lưu bộ lọc, name để hiển thị. */
@@ -439,14 +480,6 @@ public final class ApiModels {
     public static class MessagePage {
         public List<Message> messages;
         public boolean hasMore;
-    }
-
-    public static class OpenConversationRequest {
-        public long userId;
-
-        public OpenConversationRequest(long userId) {
-            this.userId = userId;
-        }
     }
 
     public static class MarkReadRequest {

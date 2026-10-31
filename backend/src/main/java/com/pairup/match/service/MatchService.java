@@ -51,6 +51,16 @@ public class MatchService {
         return sessionService.end(me, sessionId, MatchSessionService.END);
     }
 
+    /** Báo mic / camera của mình trong buổi (xem MatchSessionService.updateMedia). */
+    public void updateMedia(Long me, UUID sessionId, Boolean mic, Boolean camera) {
+        sessionService.updateMedia(me, sessionId, mic, camera);
+    }
+
+    /** Đánh giá 👍 / 👎 sau buổi (xem MatchSessionService.rate). */
+    public void rate(Long me, UUID sessionId, Integer rating) {
+        sessionService.rate(me, sessionId, rating);
+    }
+
     public MatchStateResponse current(Long me) {
         return sessionService.state(me);
     }

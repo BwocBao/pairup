@@ -22,5 +22,10 @@ public record MatchSessionResponse(
         @Schema(description = "Lúc buổi bắt đầu.", example = "2026-11-01T09:30:00Z")
         Instant startedAt,
         @Schema(description = "Thông tin vào phòng gọi Agora của BẠN (App ID, phòng, uid, token mới ký). Chỉ có khi buổi còn ACTIVE.", nullable = true)
-        RtcCredentialsResponse agora) {
+        RtcCredentialsResponse agora,
+        @Schema(description = "Mic của NGƯỜI KIA đang bật (true), tắt (false), hoặc null nếu họ chưa báo lần nào. Dùng để khôi phục biểu tượng mic khi mở lại app; "
+                + "đang trong buổi thì theo dõi bằng sự kiện PEER_MEDIA.", nullable = true, example = "true")
+        Boolean peerMic,
+        @Schema(description = "Camera của NGƯỜI KIA: true bật, false tắt, null chưa báo.", nullable = true, example = "false")
+        Boolean peerCamera) {
 }

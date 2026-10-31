@@ -35,7 +35,6 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
         properties = {
                 "pairup.mail.mode=test",
                 "pairup.storage.mode=test",
-                "pairup.chat.dev-create-enabled=true",
                 "pairup.goal.dev-practice-enabled=true",
                 "pairup.push.mode=test",
                 "pairup.call.agora.app-id=0123456789abcdef0123456789abcdef",

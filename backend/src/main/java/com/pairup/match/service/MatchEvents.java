@@ -25,6 +25,10 @@ public final class MatchEvents {
     public record Ended(UUID sessionId, String reason, Long endedBy, Long userAId, Long userBId, int durationSeconds, Long conversationId) {
     }
 
+    /** Người {@code userId} vừa báo mic / camera; {@code notifyUserId} là người kia. {@code mic}, {@code camera} là trạng thái ĐẦY ĐỦ hiện tại của {@code userId} (null = chưa báo). */
+    public record PeerMedia(UUID sessionId, Long userId, Long notifyUserId, Boolean mic, Boolean camera) {
+    }
+
     /** Người {@code userId} mất kết nối (PEER_DISCONNECTED) hoặc đã quay lại (PEER_RECONNECTED); {@code notifyUserId} là người kia, người cần biết. */
     public record PeerPresence(String type, UUID sessionId, Long userId, Long notifyUserId) {
     }

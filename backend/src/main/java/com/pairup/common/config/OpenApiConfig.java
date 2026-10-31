@@ -98,7 +98,8 @@ public class OpenApiConfig {
             "/api/calls/{callId}/reject", "/api/calls/{callId}/end",
             "/api/notifications", "/api/notifications/read-all", "/api/notifications/{id}/read",
             "/api/match/join", "/api/match/leave", "/api/match/current", "/api/match/sessions/{sessionId}/next",
-            "/api/match/sessions/{sessionId}/end", "/api/match/preferences", "/api/topics",
+            "/api/match/sessions/{sessionId}/end", "/api/match/sessions/{sessionId}/status", "/api/match/sessions/{sessionId}/rating",
+            "/api/match/preferences", "/api/topics", "/api/reports",
             "/api/goals/today", "/api/dev/practice");
 
     private static int orderOf(String path) {

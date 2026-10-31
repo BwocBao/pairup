@@ -4,7 +4,6 @@ import com.pairup.chat.dto.ConversationResponse;
 import com.pairup.chat.dto.MarkReadRequest;
 import com.pairup.chat.dto.MarkReadResponse;
 import com.pairup.chat.dto.MessagePage;
-import com.pairup.chat.dto.OpenConversationRequest;
 import com.pairup.chat.service.ConversationService;
 import com.pairup.chat.service.MessageService;
 import com.pairup.common.security.AuthPrincipal;
@@ -15,7 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
  * docs/websocket.md); các API ở đây dùng để mở màn Tin nhắn, tải lịch sử, LẤY BÙ tin đã lỡ khi mất kết nối, báo đã đọc, chặn.
  *
  * Đường dẫn                                         Mô tả
- * POST /api/conversations                            mở cuộc trò chuyện với một người (ĐƯỜNG TẠM, mặc định tắt)
  * GET  /api/conversations                            danh sách cuộc trò chuyện (màn Tin nhắn)
  * GET  /api/conversations/{id}/messages              lịch sử, hoặc lấy bù tin sau một mốc
  * POST /api/conversations/{id}/read                  báo đã đọc
@@ -52,37 +49,6 @@ public class ConversationController {
     public ConversationController(ConversationService conversationService, MessageService messageService) {
         this.conversationService = conversationService;
         this.messageService = messageService;
-    }
-
-    /**
-     * MỞ CUỘC TRÒ CHUYỆN. Luồng: kiểm tra chức năng đang bật, kiểm tra người kia hợp lệ, tạo kiểu "thêm nếu chưa có"
-     * (hai người cùng mở một lúc vẫn ra một cuộc trò chuyện), trả tóm tắt. 201 nếu vừa tạo, 200 nếu đã có.
-     */
-    @Operation(summary = "Mở cuộc trò chuyện với một người (đường tạm cho giai đoạn phát triển)", description = """
-            **Đây là API TẠM.** Theo thiết kế thật, cuộc trò chuyện chỉ xuất hiện sau khi hai người được ghép cặp luyện chung (chức năng ghép cặp chưa làm).
-            Trong lúc chờ, API này cho phép tạo cuộc trò chuyện để thử nhắn tin. Máy chủ **tắt mặc định**; muốn dùng, đặt `CHAT_DEV_CREATE=true`
-            trong `.env` rồi chạy lại. Khi tắt, API trả `403 FEATURE_DISABLED`. Sẽ bị bỏ khi có ghép cặp.
-
-            **Gửi:** `userId` của người muốn nhắn. Cần `Authorization: Bearer`.
-
-            **Nhận:** tóm tắt cuộc trò chuyện (cùng dạng một dòng của danh sách). Mỗi cặp hai người chỉ có **một** cuộc trò chuyện:
-            mở lại hoặc người kia mở sẽ trả đúng cuộc trò chuyện cũ (`200`), tạo mới trả `201`.
-
-            **Lưu ý:** người chưa là bạn vẫn nhắn được, chỉ không gọi được.
-            """)
-    @ApiResponse(responseCode = "201", description = "Vừa tạo cuộc trò chuyện mới.")
-    @ApiResponse(responseCode = "200", description = "Cuộc trò chuyện đã có từ trước, trả lại cái cũ.")
-    @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: thiếu hoặc sai `userId`, hoặc tự nhắn cho chính mình.")
-    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
-    @ApiResponse(responseCode = "403", description = "`FEATURE_DISABLED`: máy chủ chưa bật API tạm này.")
-    @ApiResponse(responseCode = "404", description = "`NOT_FOUND`: không có người dùng này (hoặc chưa xác nhận email, hoặc bị khóa).")
-    @ApiResponse(responseCode = "429", description = "`TOO_MANY_REQUESTS`: mở quá 30 cuộc trò chuyện mỗi giờ.")
-    @PostMapping
-    public ResponseEntity<ConversationResponse> open(@AuthenticationPrincipal AuthPrincipal principal,
-                                                     @Valid @RequestBody OpenConversationRequest request) {
-        ConversationService.Opened opened = conversationService.open(principal.userId(), request.userId());
-        ConversationResponse body = conversationService.summary(principal.userId(), opened.conversation());
-        return ResponseEntity.status(opened.created() ? HttpStatus.CREATED : HttpStatus.OK).body(body);
     }
 
     /** DANH SÁCH CUỘC TRÒ CHUYỆN của người đang đăng nhập. Luồng: lấy tối đa 100 cuộc mới hoạt động nhất, dựng bằng 5 truy vấn cố định. */

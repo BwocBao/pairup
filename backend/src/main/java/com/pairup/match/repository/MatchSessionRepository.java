@@ -30,6 +30,16 @@ public interface MatchSessionRepository extends JpaRepository<MatchSession, UUID
             + "WHERE id = :id AND status = 'ACTIVE'", nativeQuery = true)
     int end(@Param("id") UUID id, @Param("reason") String reason, @Param("now") Instant now);
 
+    /**
+     * Ghi đánh giá (1 hoặc -1) của {@code userId} về người kia, chỉ khi buổi ĐÃ KẾT THÚC và {@code userId} thuộc buổi. Ghi đè đánh giá cũ của chính người đó
+     * (bấm nhầm thì đổi được), không đụng tới đánh giá của người kia. Trả 1 nếu ghi được, 0 nếu buổi chưa kết thúc hoặc người này không thuộc buổi.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE match_session SET rating_a = CASE WHEN user_a_id = :userId THEN :rating ELSE rating_a END, "
+            + "rating_b = CASE WHEN user_b_id = :userId THEN :rating ELSE rating_b END "
+            + "WHERE id = :id AND status = 'ENDED' AND (user_a_id = :userId OR user_b_id = :userId)", nativeQuery = true)
+    int rate(@Param("id") UUID id, @Param("userId") Long userId, @Param("rating") int rating);
+
     /** Buổi đang diễn ra của một người (tối đa một, nhờ khóa người dùng khi tạo). */
     @Query("select s from MatchSession s where s.status = 'ACTIVE' and (s.userAId = :userId or s.userBId = :userId)")
     Optional<MatchSession> findActiveOf(@Param("userId") Long userId);

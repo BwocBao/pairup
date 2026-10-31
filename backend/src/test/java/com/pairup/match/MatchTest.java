@@ -791,6 +791,141 @@ class MatchTest extends ChatTestBase {
         assertThat(jdbc.queryForObject("select from_match from conversation", Boolean.class)).isFalse();
     }
 
+    // ------------------------------------------------------------------ mic / camera
+
+    private Api.Resp media(Account who, String sessionId, String json) {
+        return api.put("/api/match/sessions/" + sessionId + "/status", json, who.accessToken());
+    }
+
+    @Test
+    @DisplayName("Báo mic/camera: 204, người kia nhận PEER_MEDIA kèm trạng thái đầy đủ (báo từng phần được), người báo không nhận lại, mở lại app đọc được ở /current")
+    void mediaStatusReachesPeer() throws Exception {
+        var a = account("B1");
+        var b = account("B1");
+        var sa = socket(a);
+        var sb = socket(b);
+        String s = pairUp(a, b);
+        assertThat(status(current(a))).isEqualTo("MATCHED");
+        assertThat(current(b).<Object>at("$.session.peerMic")).as("chưa ai báo").isNull();
+
+        assertThat(media(a, s, Json.of("mic", false)).status()).isEqualTo(204);
+        String first = sb.await("PEER_MEDIA");
+        assertThat(first).isNotNull();
+        assertThat(JsonPath.<String>read(first, "$.sessionId")).isEqualTo(s);
+        assertThat(JsonPath.<Boolean>read(first, "$.mic")).isFalse();
+        assertThat(JsonPath.<Object>read(first, "$.camera")).as("camera chưa báo").isNull();
+
+        assertThat(media(a, s, Json.of("camera", true)).status()).isEqualTo(204);
+        String second = sb.await("PEER_MEDIA");
+        assertThat(JsonPath.<Boolean>read(second, "$.mic")).as("mic giữ nguyên từ lần trước").isFalse();
+        assertThat(JsonPath.<Boolean>read(second, "$.camera")).isTrue();
+        assertThat(sa.none("PEER_MEDIA")).as("người báo không nhận lại").isTrue();
+
+        var seenByB = current(b);
+        assertThat(seenByB.<Boolean>at("$.session.peerMic")).isFalse();
+        assertThat(seenByB.<Boolean>at("$.session.peerCamera")).isTrue();
+        assertThat(current(a).<Object>at("$.session.peerMic")).as("b chưa báo").isNull();
+
+        // chiều ngược lại: b báo, a nhận, và không đè lên trạng thái của a
+        assertThat(media(b, s, Json.of("mic", true, "camera", false)).status()).isEqualTo(204);
+        String third = sa.await("PEER_MEDIA");
+        assertThat(JsonPath.<Boolean>read(third, "$.mic")).isTrue();
+        assertThat(JsonPath.<Boolean>read(third, "$.camera")).isFalse();
+        assertThat(current(b).<Boolean>at("$.session.peerMic")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Báo mic/camera sai: thiếu cả hai 400, người ngoài buổi 404, buổi đã kết thúc 409 SESSION_ENDED, chưa đăng nhập 401; không ai nhận sự kiện")
+    void mediaStatusValidation() throws Exception {
+        var a = account("B1");
+        var b = account("B1");
+        var x = account("B1");
+        var sb = socket(b);
+        online(a, x);
+        String s = pairUp(a, b);
+
+        var empty = media(a, s, "{}");
+        assertThat(empty.status()).isEqualTo(400);
+        assertThat(empty.code()).isEqualTo("VALIDATION_ERROR");
+        var stranger = media(x, s, Json.of("mic", false));
+        assertThat(stranger.status()).isEqualTo(404);
+        assertThat(stranger.code()).isEqualTo("SESSION_NOT_FOUND");
+        assertThat(media(a, UUID.randomUUID().toString(), Json.of("mic", false)).status()).isEqualTo(404);
+        assertThat(api.put("/api/match/sessions/" + s + "/status", Json.of("mic", false), null).status()).isEqualTo(401);
+        assertThat(sb.none("PEER_MEDIA")).isTrue();
+
+        assertThat(end(a, s).status()).isEqualTo(200);
+        var ended = media(a, s, Json.of("mic", false));
+        assertThat(ended.status()).isEqualTo(409);
+        assertThat(ended.code()).isEqualTo("SESSION_ENDED");
+    }
+
+    // ------------------------------------------------------------------ đánh giá 👍/👎
+
+    private Api.Resp rate(Account who, String sessionId, Object rating) {
+        return api.post("/api/match/sessions/" + sessionId + "/rating", Json.of("rating", rating), who.accessToken());
+    }
+
+    private Integer dbRating(String sessionId, String column) {
+        return jdbc.queryForObject("select " + column + " from match_session where id = ?", Integer.class, UUID.fromString(sessionId));
+    }
+
+    @Test
+    @DisplayName("Đánh giá: chỉ sau khi buổi kết thúc (409 SESSION_NOT_ENDED), ghi đúng cột của người đánh giá, đánh giá lại ghi đè, không đụng đánh giá của người kia")
+    void ratingAfterSession() throws Exception {
+        var a = account("B1");
+        var b = account("B1");
+        online(a, b);
+        String s = pairUp(a, b);
+        long ua = userId(a.email());
+        long ub = userId(b.email());
+        String colA = ua < ub ? "rating_a" : "rating_b";
+        String colB = ua < ub ? "rating_b" : "rating_a";
+
+        var early = rate(a, s, 1);
+        assertThat(early.status()).isEqualTo(409);
+        assertThat(early.code()).isEqualTo("SESSION_NOT_ENDED");
+        assertThat(dbRating(s, "rating_a")).isNull();
+
+        assertThat(end(a, s).status()).isEqualTo(200);
+        assertThat(rate(a, s, 1).status()).isEqualTo(204);
+        assertThat(dbRating(s, colA)).isEqualTo(1);
+        assertThat(dbRating(s, colB)).as("người kia chưa đánh giá").isNull();
+
+        assertThat(rate(b, s, -1).status()).isEqualTo(204);
+        assertThat(dbRating(s, colB)).isEqualTo(-1);
+        assertThat(dbRating(s, colA)).as("đánh giá của a không bị đè").isEqualTo(1);
+
+        assertThat(rate(a, s, -1).status()).as("đánh giá lại").isEqualTo(204);
+        assertThat(dbRating(s, colA)).isEqualTo(-1);
+        assertThat(dbRating(s, colB)).isEqualTo(-1);
+    }
+
+    @Test
+    @DisplayName("Đánh giá sai: rating khác 1 và -1 là 400 (0, 2, thiếu), người ngoài buổi 404, chưa đăng nhập 401; không ghi gì")
+    void ratingValidation() throws Exception {
+        var a = account("B1");
+        var b = account("B1");
+        var x = account("B1");
+        online(a, b);
+        String s = pairUp(a, b);
+        assertThat(end(a, s).status()).isEqualTo(200);
+
+        for (Object bad : new Object[] {0, 2, -2, 100}) {
+            var r = rate(a, s, bad);
+            assertThat(r.status()).as("rating %s", bad).isEqualTo(400);
+            assertThat(r.code()).isEqualTo("VALIDATION_ERROR");
+        }
+        assertThat(api.post("/api/match/sessions/" + s + "/rating", "{}", a.accessToken()).status()).isEqualTo(400);
+        var stranger = rate(x, s, 1);
+        assertThat(stranger.status()).isEqualTo(404);
+        assertThat(stranger.code()).isEqualTo("SESSION_NOT_FOUND");
+        assertThat(rate(a, UUID.randomUUID().toString(), 1).status()).isEqualTo(404);
+        assertThat(api.post("/api/match/sessions/" + s + "/rating", Json.of("rating", 1)).status()).isEqualTo(401);
+        assertThat(dbRating(s, "rating_a")).isNull();
+        assertThat(dbRating(s, "rating_b")).isNull();
+    }
+
     // ------------------------------------------------------------------ Next
 
     @Test

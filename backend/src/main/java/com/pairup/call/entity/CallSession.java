@@ -47,4 +47,17 @@ public class CallSession {
 
     @Column(name = "duration_seconds")
     private Integer durationSeconds;
+
+    /** Mic / camera của người A và người B của buổi ghép (a = user_a_id, b = user_b_id). null = người đó chưa báo lần nào. Chỉ dùng cho phòng ghép ngẫu nhiên. */
+    @Column(name = "a_mic")
+    private Boolean aMic;
+
+    @Column(name = "a_cam")
+    private Boolean aCam;
+
+    @Column(name = "b_mic")
+    private Boolean bMic;
+
+    @Column(name = "b_cam")
+    private Boolean bCam;
 }

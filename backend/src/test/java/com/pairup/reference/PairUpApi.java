@@ -14,11 +14,14 @@ import com.pairup.reference.ApiModels.EmailRequest;
 import com.pairup.reference.ApiModels.LoginRequest;
 import com.pairup.reference.ApiModels.MarkReadRequest;
 import com.pairup.reference.ApiModels.MatchPreferences;
+import com.pairup.reference.ApiModels.MediaStatusRequest;
+import com.pairup.reference.ApiModels.RatingRequest;
+import com.pairup.reference.ApiModels.ReportRequest;
+import com.pairup.reference.ApiModels.ReportResponse;
 import com.pairup.reference.ApiModels.MatchState;
 import com.pairup.reference.ApiModels.MarkReadResponse;
 import com.pairup.reference.ApiModels.MessagePage;
 import com.pairup.reference.ApiModels.NotificationPage;
-import com.pairup.reference.ApiModels.OpenConversationRequest;
 import com.pairup.reference.ApiModels.RefreshRequest;
 import com.pairup.reference.ApiModels.RegisterTokenRequest;
 import com.pairup.reference.ApiModels.RegisterRequest;
@@ -196,6 +199,18 @@ public interface PairUpApi {
     @POST("api/match/sessions/{id}/end")
     Call<SessionSummary> matchEnd(@Path("id") String sessionId);
 
+    /** Báo mic/camera của mình (204). Người kia nhận PEER_MEDIA. 409 SESSION_ENDED nếu buổi đã kết thúc. */
+    @PUT("api/match/sessions/{id}/status")
+    Call<Void> matchMediaStatus(@Path("id") String sessionId, @Body MediaStatusRequest body);
+
+    /** 👍 (1) / 👎 (-1) sau khi buổi kết thúc (204). 409 SESSION_NOT_ENDED nếu buổi còn đang diễn ra; đánh giá lại thì ghi đè. */
+    @POST("api/match/sessions/{id}/rating")
+    Call<Void> matchRate(@Path("id") String sessionId, @Body RatingRequest body);
+
+    /** Báo cáo người kia (201 PENDING). 409 ALREADY_REPORTED nếu đã báo cáo, 429 nếu quá 10 báo cáo mỗi giờ. Không tự chặn: muốn chặn thì gọi API chặn riêng. */
+    @POST("api/reports")
+    Call<ReportResponse> report(@Body ReportRequest body);
+
     @GET("api/match/preferences")
     Call<MatchPreferences> matchPreferences();
 
@@ -233,10 +248,6 @@ public interface PairUpApi {
     Call<Void> devPracticeReset();
 
     // ------------------------------------------------------------------ tin nhắn (gửi và nhận tin qua WebSocket, xem PairUpStompClient)
-
-    /** API TẠM cho giai đoạn phát triển (cần CHAT_DEV_CREATE=true ở backend). */
-    @POST("api/conversations")
-    Call<Conversation> openConversation(@Body OpenConversationRequest body);
 
     @GET("api/conversations")
     Call<List<Conversation>> conversations();

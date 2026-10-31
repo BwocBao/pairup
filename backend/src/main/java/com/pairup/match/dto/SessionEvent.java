@@ -9,8 +9,8 @@ import java.util.UUID;
  */
 public record SessionEvent(
         @Schema(description = "PEER_DISCONNECTED (người kia mất kết nối, đang chờ họ quay lại), PEER_RECONNECTED (họ đã quay lại), "
-                + "SESSION_ENDED (buổi đã kết thúc: rời phòng gọi và hiện màn kết thúc).",
-                allowableValues = {"PEER_DISCONNECTED", "PEER_RECONNECTED", "SESSION_ENDED"}, example = "SESSION_ENDED")
+                + "PEER_MEDIA (người kia bật/tắt mic hoặc camera, xem `mic` và `camera`), SESSION_ENDED (buổi đã kết thúc: rời phòng gọi và hiện màn kết thúc).",
+                allowableValues = {"PEER_DISCONNECTED", "PEER_RECONNECTED", "PEER_MEDIA", "SESSION_ENDED"}, example = "SESSION_ENDED")
         String type,
         @Schema(description = "Mã buổi luyện.", example = "3f2a9c1e-4b7d-4e0f-8a1b-2c3d4e5f6a7b")
         UUID sessionId,
@@ -23,5 +23,9 @@ public record SessionEvent(
         Integer durationSeconds,
         @Schema(description = "Chỉ có ở SESSION_ENDED. Mã cuộc trò chuyện của hai người (đã có từ lúc ghép, giống `session.conversationId`): dùng để \"Lưu bạn luyện\" (API kết bạn), nhắn tin, chặn.",
                 nullable = true, example = "12")
-        Long conversationId) {
+        Long conversationId,
+        @Schema(description = "Chỉ có ở PEER_MEDIA. Mic của NGƯỜI KIA: true bật, false tắt.", nullable = true, example = "false")
+        Boolean mic,
+        @Schema(description = "Chỉ có ở PEER_MEDIA. Camera của NGƯỜI KIA: true bật, false tắt.", nullable = true, example = "true")
+        Boolean camera) {
 }
