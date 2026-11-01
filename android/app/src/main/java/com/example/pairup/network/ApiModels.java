@@ -221,6 +221,50 @@ public final class ApiModels {
         public List<PracticeSession> sessions;
     }
 
+    /** Thân của register-token và unregister-token. */
+    public static class FcmTokenRequest {
+        public String fcmToken;
+
+        public FcmTokenRequest(String fcmToken) {
+            this.fcmToken = fcmToken;
+        }
+    }
+
+    /** Thông tin vào phòng gọi Agora (khớp {@code agora} của server): app khởi tạo SDK bằng appId rồi vào phòng bằng channel, uid, token. */
+    public static class RtcCredentials {
+        public String appId;
+        public String channel;
+        public int uid;
+        public String token;
+        public String expiresAt;
+    }
+
+    /** Kết quả của các API cuộc gọi. {@code status} là trạng thái HIỆU LỰC (RINGING, ACCEPTED, ENDED, REJECTED, CANCELLED, EXPIRED, BUSY); {@code agora} chỉ có khi đang ACCEPTED. */
+    public static class CallInfo {
+        public String callId;
+        public long conversationId;
+        public String status;
+        public String role;
+        public Peer peer;
+        public String createdAt;
+        public String expiresAt;
+        public String acceptedAt;
+        public String endedAt;
+        public Integer durationSeconds;
+        public RtcCredentials agora;
+    }
+
+    /** Sự kiện ở {@code /user/queue/call}: INVITE, ACCEPTED, REJECTED, CANCELLED, EXPIRED, ENDED. {@code peer} luôn là NGƯỜI KIA; {@code agora} chỉ có ở ACCEPTED của người GỌI. */
+    public static class CallEvent {
+        public String type;
+        public String callId;
+        public long conversationId;
+        public Peer peer;
+        public String expiresAt;
+        public Integer durationSeconds;
+        public RtcCredentials agora;
+    }
+
     public static class Peer {
         public long id;
         public String displayName;

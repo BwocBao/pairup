@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.example.pairup.BuildConfig;
 import com.example.pairup.network.ApiClient;
+import com.example.pairup.network.ApiModels.CallEvent;
 import com.example.pairup.network.ApiModels.DmEvent;
 import com.example.pairup.network.ApiModels.DmSendRequest;
 import com.example.pairup.network.ApiModels.DmTypingRequest;
@@ -44,6 +45,10 @@ public final class ChatRealtime {
         default void onNotificationHint() {
         }
 
+        /** Sự kiện cuộc gọi video ở /user/queue/call: INVITE, ACCEPTED, REJECTED, CANCELLED, EXPIRED, ENDED. */
+        default void onCallEvent(@NonNull CallEvent event) {
+        }
+
         /** Lỗi khi gửi ({@code details.clientMsgId} cho biết lỗi của tin nào), ví dụ BLOCKED, TOO_MANY_REQUESTS. */
         default void onSendError(@NonNull WsError error) {
         }
@@ -56,7 +61,7 @@ public final class ChatRealtime {
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     /** Client hiện tại. {@link PairUpStompClient#stop()} tắt hẳn đối tượng (không dùng lại được), nên mỗi lần nối mới tạo một client mới. */
     private volatile PairUpStompClient client;
-    private int startedActivities;
+    private volatile int startedActivities;   // đọc được từ luồng nhận FCM
     private boolean running;
 
     private ChatRealtime(Application app) {
@@ -167,6 +172,11 @@ public final class ChatRealtime {
         }
     }
 
+    /** Có màn hình nào của app đang hiện (không ở nền) hay không. */
+    public boolean isAppVisible() {
+        return startedActivities > 0;
+    }
+
     public boolean isConnected() {
         PairUpStompClient current = client;
         return current != null && current.isConnected();
@@ -211,6 +221,14 @@ public final class ChatRealtime {
                     }
                 }
             } else if (destination != null && (destination.endsWith("/queue/friend") || destination.endsWith("/queue/call"))) {
+                if (destination.endsWith("/queue/call")) {
+                    CallEvent event = gson.fromJson(body, CallEvent.class);
+                    if (event != null && event.type != null) {
+                        for (Listener l : listeners) {
+                            l.onCallEvent(event);
+                        }
+                    }
+                }
                 for (Listener l : listeners) {
                     l.onNotificationHint();
                 }

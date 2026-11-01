@@ -2,10 +2,12 @@ package com.example.pairup.network;
 
 import com.example.pairup.network.ApiModels.AuthResponse;
 import com.example.pairup.network.ApiModels.ChangePasswordRequest;
+import com.example.pairup.network.ApiModels.CallInfo;
 import com.example.pairup.network.ApiModels.Conversation;
 import com.example.pairup.network.ApiModels.NotificationPage;
 import com.example.pairup.network.ApiModels.GoalToday;
 import com.example.pairup.network.ApiModels.EmailRequest;
+import com.example.pairup.network.ApiModels.FcmTokenRequest;
 import com.example.pairup.network.ApiModels.LoginRequest;
 import com.example.pairup.network.ApiModels.MarkReadRequest;
 import com.example.pairup.network.ApiModels.MarkReadResponse;
@@ -158,4 +160,35 @@ public interface PairUpApi {
 
     @PUT("api/notifications/read-all")
     Call<Void> markAllNotificationsRead();
+
+    // ------------------------------------------------------------------ thông báo đẩy (FCM)
+
+    /** Gắn mã thiết bị FCM với tài khoản đang đăng nhập (gọi sau mỗi lần đăng nhập, mở app, và khi Firebase đổi mã). */
+    @POST("api/notifications/register-token")
+    Call<Void> registerFcmToken(@Body FcmTokenRequest body);
+
+    /** Gỡ mã thiết bị khỏi tài khoản: gọi TRƯỚC khi đăng xuất, để tài khoản cũ không còn nhận cuộc gọi trên máy này. */
+    @POST("api/notifications/unregister-token")
+    Call<Void> unregisterFcmToken(@Body FcmTokenRequest body);
+
+    // ------------------------------------------------------------------ gọi video
+
+    /** Bấm gọi: 201 RINGING (đổ chuông) hoặc BUSY (người kia bận); 200 RINGING (đã mời rồi) hoặc ACCEPTED (người kia vừa gọi mình, tự nhận). */
+    @POST("api/conversations/{id}/call")
+    Call<CallInfo> startCall(@Path("id") long conversationId);
+
+    /** Người được gọi nhận: kết quả có {@code agora} để vào phòng. 409 CALL_EXPIRED hoặc CALL_NOT_RINGING nếu đã muộn. */
+    @POST("api/calls/{callId}/accept")
+    Call<CallInfo> acceptCall(@Path("callId") String callId);
+
+    @POST("api/calls/{callId}/reject")
+    Call<CallInfo> rejectCall(@Path("callId") String callId);
+
+    /** Người gọi hủy lúc đang đổ chuông, hoặc một bên tắt máy lúc đang nói chuyện. */
+    @POST("api/calls/{callId}/end")
+    Call<CallInfo> endCall(@Path("callId") String callId);
+
+    /** Trạng thái hiện tại của một cuộc gọi (kèm {@code agora} mới nếu đang ACCEPTED: dùng để gia hạn token). */
+    @GET("api/calls/{callId}")
+    Call<CallInfo> call(@Path("callId") String callId);
 }
