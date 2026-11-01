@@ -2,6 +2,8 @@ package com.example.pairup.data;
 
 import com.example.pairup.core.DeviceNames;
 import com.example.pairup.network.ApiClient;
+import com.example.pairup.call.CallController;
+import com.example.pairup.push.PushTokens;
 import com.example.pairup.network.ApiModels.AuthResponse;
 import com.example.pairup.network.ApiModels.ChangePasswordRequest;
 import com.example.pairup.network.ApiModels.EmailRequest;
@@ -167,7 +169,8 @@ public final class AuthRepository {
      * người dùng đã chọn đăng xuất thì máy này không được giữ phiên. Luôn báo thành công.
      */
     public void logout(Callback<Void> callback) {
-        api.logout().enqueue(new retrofit2.Callback<Void>() {
+        // gỡ mã thông báo đẩy của máy này TRƯỚC (cần token còn hiệu lực), rồi mới thu hồi phiên
+        PushTokens.unregister(() -> api.logout().enqueue(new retrofit2.Callback<Void>() {
             @Override
             public void onResponse(@NonNull Call<Void> call, @NonNull Response<Void> response) {
                 finish();
@@ -181,15 +184,19 @@ public final class AuthRepository {
             private void finish() {
                 session.onLoggedOut();
                 ChatRealtime.stopIfInitialized();
+                PushTokens.onLoggedOut();
+                CallController.onLoggedOut();
                 postSuccess(callback, null);
             }
-        });
+        }));
     }
 
     /** Xóa token trên máy mà không gọi server (phiên đã bị thu hồi phía server, ví dụ sau khi đặt lại mật khẩu). */
     public void clearLocalSession() {
         session.onLoggedOut();
         ChatRealtime.stopIfInitialized();
+        PushTokens.onLoggedOut();
+        CallController.onLoggedOut();
     }
 
     // ------------------------------------------------------------------ nội bộ

@@ -261,6 +261,8 @@
     <color name="call_countdown">#FFFF6B00</color>
     <color name="call_subtitle">#FFFFDD7D</color>
     <color name="call_button">#FF9CA565</color>
+    <color name="call_accept">#FF34C759</color>
+    <color name="call_video_bg">#FF14102F</color>
     <color name="call_avatar_ring">#4DF2B200</color>
     <color name="call_chip">#FF787296</color>
     <color name="call_pill">#FF352F71</color>

@@ -465,6 +465,19 @@
         (Figma 349:1495, 349:1531, 403:3104)
     -->
     <string name="call_title">Mời luyện</string>
+    <string name="call_incoming_title">Cuộc gọi đến</string>
+    <string name="call_incoming_text">%1$s đang gọi bạn...</string>
+    <string name="call_accept">Trả lời</string>
+    <string name="call_decline">Từ chối</string>
+    <string name="call_missed">Cuộc gọi đã kết thúc</string>
+    <string name="call_waiting_peer">Đang chờ %1$s vào phòng...</string>
+    <string name="call_permission_needed">Cần cho phép camera và micro để gọi video</string>
+    <string name="call_already_over">Cuộc gọi đã kết thúc</string>
+    <string name="call_join_failed">Không vào được phòng gọi. Vui lòng thử lại sau.</string>
+    <string name="call_ongoing_channel">Cuộc gọi đang diễn ra</string>
+    <string name="call_ongoing_title">Đang trong cuộc gọi video</string>
+    <string name="call_ongoing_text">Với %1$s. Chạm để quay lại</string>
+    <string name="call_ongoing_text_unknown">Chạm để quay lại</string>
     <string name="call_inviting">Đang mời %1$s...</string>
     <string name="call_invite_expiry">Lời mời sẽ hết hạn sau 60 giây</string>
     <string name="call_cancel_invite">Hủy lời mời</string>
@@ -472,7 +485,7 @@
     <string name="call_close">Đóng</string>
     <string name="call_countdown">00 : %1$02d</string>
     <string name="call_room_timer">%1$02d : %2$02d</string>
-    <string name="call_self_label">Nhóm 5</string>
+    <string name="call_self_label">Bạn</string>
     <string name="call_close_desc">Hủy cuộc gọi</string>
     <string name="call_chat_desc">Mở đoạn chat</string>
     <string name="call_timer_desc">Thời lượng cuộc gọi</string>
@@ -569,6 +582,15 @@
     <string name="goal_people_session">%1$s - %2$s</string>
     <string name="goal_minutes_value">%1$d′</string>
     <string name="goal_topic_minutes">%1$d phút</string>
+    <string name="push_channel_messages">Tin nhắn</string>
+    <string name="push_channel_friends">Kết bạn</string>
+    <string name="push_channel_calls">Cuộc gọi đến</string>
+    <string name="push_unknown_name">Người dùng</string>
+    <string name="push_message_many">%1$d tin nhắn mới</string>
+    <string name="push_friend_request">%1$s muốn kết bạn với bạn</string>
+    <string name="push_friend_accepted">%1$s đã chấp nhận lời mời kết bạn</string>
+    <string name="push_call_title">%1$s đang gọi video cho bạn</string>
+    <string name="push_call_body">Chạm để mở cuộc trò chuyện</string>
     <string name="goal_topic_seconds">%1$d giây</string>
     <string name="goal_seconds_value">%1$d″</string>
     <string name="goal_no_session">Chưa có buổi nào</string>

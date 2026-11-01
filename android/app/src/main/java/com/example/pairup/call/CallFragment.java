@@ -9,18 +9,19 @@ import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.animation.LinearInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
@@ -31,73 +32,47 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
 import com.example.pairup.core.ui.ChatAvatar;
+import com.example.pairup.main.MainActivity;
 
 import java.io.IOException;
 import java.util.Locale;
 
 /**
- * Màn gọi video - Figma 349:1495 (Mời luyện lại), 349:1531 (Không nhận cuộc gọi)
- * và 403:3104 (Vào phòng nói chuyện).
+ * Màn gọi video - Figma 349:1495 (Mời luyện lại), 349:1531 (Không nhận cuộc gọi) và 403:3104 (Vào phòng nói chuyện).
  *
- * <p>Một fragment gồm ba trạng thái:</p>
+ * <p>Chỉ là giao diện: toàn bộ trạng thái và việc gọi API / vào phòng Agora nằm ở {@link CallController} (sống ngoài màn hình, nên cuộc gọi không mất khi
+ * người dùng rời màn này). Màn hiện theo {@link CallState#phase}:</p>
  * <ul>
- *   <li>{@code OUTGOING}: đang mời người kia, đếm ngược 60 giây.</li>
- *   <li>{@code CONNECTED}: đã vào phòng, hai khung video + đồng hồ đếm lên.</li>
- *   <li>{@code TIMEOUT}: người kia không nhận, hiện "chưa thể nhận lúc này".</li>
+ *   <li>{@code OUTGOING}: "Đang mời X..." và đếm ngược tới lúc hết đổ chuông; nút "Hủy lời mời".</li>
+ *   <li>{@code INCOMING}: "X đang gọi bạn..." với nút "Trả lời" và "Từ chối".</li>
+ *   <li>{@code CONNECTED}: hai khung video thật (người kia ở trên, mình ở dưới), đồng hồ tính từ lúc nhận, nút mic, camera, "...", gác máy.</li>
+ *   <li>{@code ENDED}: bình thường thì đóng màn; còn lại hiện lý do (người kia chưa thể nhận, cuộc gọi đã kết thúc, lỗi) kèm nút "Đóng".</li>
  * </ul>
  *
- * <p>Hiện chưa có backend nên cuộc gọi tự nhận sau 5 giây (TODO: thay bằng sự
- * kiện cuộc gọi thật). Trạng thái hết hạn đã dựng sẵn nhưng trên máy sẽ không
- * xảy ra vì luôn được nhận trước khi hết 60 giây. Nền là GIF mờ 50% phủ toàn
- * màn hình kèm hiệu ứng Ken Burns; micro/camera đổi icon gạch chéo khi tắt
- * (TODO: gắn API thiết bị).</p>
+ * <p>Nút Back lúc đang nói chuyện chỉ thu nhỏ (cuộc gọi vẫn tiếp tục, nút gọi trong đoạn chat đưa quay lại); lúc đang mời hoặc có người gọi thì Back là hủy hoặc từ chối.
+ * Nền là GIF mờ 50% phủ toàn màn hình kèm hiệu ứng Ken Burns.</p>
  */
 public class CallFragment extends Fragment {
 
-    public static final String ARG_NAME = "conversationName";
-    public static final String ARG_AVATAR_RES = "avatarRes";
-    public static final String ARG_AVATAR_LETTER = "avatarLetter";
-
-    private static final String DEFAULT_NAME = "Hana";
-    private static final long INVITE_DURATION_MS = 60_000L;
-    private static final long AUTO_ACCEPT_DELAY_MS = 5_000L;
-    private static final long ROOM_TICK_MS = 1_000L;
-
-    private static final String STATE_PHASE = "callPhase";
-    private static final String STATE_COUNTDOWN = "countdownSeconds";
-    private static final String STATE_ELAPSED = "elapsedSeconds";
-
-    private enum Phase {
-        OUTGOING,
-        CONNECTED,
-        TIMEOUT
-    }
+    private static final long TICK_MS = 1_000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-
-    private final Runnable autoAccept = this::connect;
-    private final Runnable roomTick = new Runnable() {
+    private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            elapsedSeconds++;
-            updateRoomTimer();
-            handler.postDelayed(this, ROOM_TICK_MS);
+            updateTimers();
+            handler.postDelayed(this, TICK_MS);
         }
     };
 
-    private Phase phase = Phase.OUTGOING;
-    private int countdownSeconds = (int) (INVITE_DURATION_MS / 1000);
-    private int elapsedSeconds;
-    private boolean micOn = true;
-    private boolean cameraOn = true;
+    private CallController controller;
+    private CallState state = new CallState();
 
-    private String conversationName = DEFAULT_NAME;
-    private int avatarRes;
-    private String avatarLetter;
-
-    private CountDownTimer countdownTimer;
     private AnimatedImageDrawable animatedBackdrop;
     private AnimatorSet kenBurns;
+    /** Đã gắn hình Agora vào hai khung của lần hiện màn này chưa. */
+    private boolean videoAttached;
+    private boolean closing;
 
     public CallFragment() {
         super(R.layout.fragment_call);
@@ -106,45 +81,40 @@ public class CallFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
-        Bundle args = getArguments();
-        conversationName = args != null ? args.getString(ARG_NAME, DEFAULT_NAME) : DEFAULT_NAME;
-        avatarRes = args != null ? args.getInt(ARG_AVATAR_RES, 0) : 0;
-        avatarLetter = args != null ? args.getString(ARG_AVATAR_LETTER) : null;
-
-        ((TextView) view.findViewById(R.id.tv_call_remote_name)).setText(conversationName);
-        ((TextView) view.findViewById(R.id.tv_call_inviting))
-                .setText(getString(R.string.call_inviting, conversationName));
-        ChatAvatar.bind(view, avatarRes, avatarLetter);
+        controller = CallController.get();
 
         bindActions(view);
         bindOptions();
         setupBackdrop(view);
         applyContentInsets(view);
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (state.phase == CallState.Phase.OUTGOING || state.phase == CallState.Phase.INCOMING) {
+                    controller.declineOrEnd();
+                } else if (state.phase == CallState.Phase.ENDED) {
+                    controller.dismiss();
+                    navigateUp();
+                } else {
+                    navigateUp();
+                }
+            }
+        });
 
-        if (savedInstanceState != null) {
-            phase = Phase.valueOf(savedInstanceState.getString(STATE_PHASE, Phase.OUTGOING.name()));
-            countdownSeconds = savedInstanceState.getInt(STATE_COUNTDOWN, countdownSeconds);
-            elapsedSeconds = savedInstanceState.getInt(STATE_ELAPSED, 0);
-        }
-
-        applyPhase();
+        controller.state().observe(getViewLifecycleOwner(), this::render);
 
         // Màn gọi cần sáng trong suốt cuộc gọi.
         requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-    }
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putString(STATE_PHASE, phase.name());
-        outState.putInt(STATE_COUNTDOWN, countdownSeconds);
-        outState.putInt(STATE_ELAPSED, elapsedSeconds);
+        handler.post(tick);
     }
 
     @Override
     public void onDestroyView() {
-        cancelCountdown();
         handler.removeCallbacksAndMessages(null);
+        if (videoAttached) {
+            controller.detachVideo();
+            videoAttached = false;
+        }
         stopBackdropAnimation();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && animatedBackdrop != null) {
             animatedBackdrop.stop();
@@ -152,35 +122,157 @@ public class CallFragment extends Fragment {
         }
         Activity activity = getActivity();
         if (activity != null) {
-            activity.getWindow()
-                    .clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
         super.onDestroyView();
     }
 
-    private void bindActions(@NonNull View view) {
-        view.findViewById(R.id.btn_call_close).setOnClickListener(v -> navigateUp());
-        view.findViewById(R.id.btn_call_cancel).setOnClickListener(v -> navigateUp());
-        view.findViewById(R.id.btn_call_end).setOnClickListener(v -> navigateUp());
+    // ------------------------------------------------------------------ hiển thị theo trạng thái
 
-        // TODO: mở đoạn chat nổi trong lúc gọi khi có backend.
+    private void render(@NonNull CallState newState) {
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        state = newState;
+        switch (newState.phase) {
+            case OUTGOING:
+                showWaiting(view, getString(R.string.call_title), getString(R.string.call_inviting, newState.peerName), true, false, R.string.call_cancel_invite);
+                break;
+            case INCOMING:
+                showWaiting(view, getString(R.string.call_incoming_title), getString(R.string.call_incoming_text, newState.peerName), true, true, R.string.call_decline);
+                break;
+            case CONNECTED:
+                showRoom(view, newState);
+                break;
+            case ENDED:
+                renderEnded(view, newState);
+                break;
+            case IDLE:
+            default:
+                // không còn cuộc gọi nào (ví dụ vừa đăng xuất): không có gì để hiện
+                navigateUp();
+                break;
+        }
+        updateTimers();
+    }
+
+    private void showWaiting(@NonNull View view, String title, String text, boolean showCountdown, boolean incoming, int cancelLabel) {
+        view.findViewById(R.id.layout_call_waiting).setVisibility(View.VISIBLE);
+        view.findViewById(R.id.layout_call_room).setVisibility(View.GONE);
+        view.findViewById(R.id.iv_call_backdrop).setVisibility(View.VISIBLE);
+        releaseVideo();
+
+        ((TextView) view.findViewById(R.id.tv_call_waiting_title)).setText(title);
+        ((TextView) view.findViewById(R.id.tv_call_inviting)).setText(text);
+        ChatAvatar.bind(view, state.peerAvatar, state.peerName);
+        view.findViewById(R.id.tv_call_countdown).setVisibility(showCountdown ? View.VISIBLE : View.INVISIBLE);
+        view.findViewById(R.id.tv_call_expiry).setVisibility(showCountdown && !incoming ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btn_call_accept).setVisibility(incoming ? View.VISIBLE : View.GONE);
+
+        TextView cancel = view.findViewById(R.id.btn_call_cancel);
+        cancel.setText(cancelLabel);
+        cancel.setBackgroundResource(incoming ? R.drawable.bg_call_decline : R.drawable.bg_call_button);
+    }
+
+    private void renderEnded(@NonNull View view, @NonNull CallState ended) {
+        if (ended.endReason == CallState.EndReason.ENDED || ended.endReason == CallState.EndReason.NONE) {
+            controller.dismiss();
+            navigateUp();
+            return;
+        }
+        String message;
+        switch (ended.endReason) {
+            case UNAVAILABLE:
+                message = getString(R.string.call_no_answer, ended.peerName);
+                break;
+            case MISSED:
+                message = getString(R.string.call_missed);
+                break;
+            default:
+                message = ended.errorMessage == null ? getString(R.string.call_join_failed) : ended.errorMessage;
+                break;
+        }
+        showWaiting(view, getString(R.string.call_title), message, false, false, R.string.call_close);
+        ((TextView) view.findViewById(R.id.tv_call_countdown)).setText(getString(R.string.call_countdown, 0));
+        view.findViewById(R.id.tv_call_countdown).setVisibility(View.VISIBLE);
+    }
+
+    private void showRoom(@NonNull View view, @NonNull CallState connected) {
+        view.findViewById(R.id.layout_call_waiting).setVisibility(View.GONE);
+        view.findViewById(R.id.layout_call_room).setVisibility(View.VISIBLE);
+        // Vào phòng thì nền GIF của màn chờ không còn dùng nữa (Figma 403:3104).
+        view.findViewById(R.id.iv_call_backdrop).setVisibility(View.GONE);
+        stopBackdropAnimation();
+
+        ((TextView) view.findViewById(R.id.tv_call_remote_name)).setText(connected.peerName);
+        TextView waiting = view.findViewById(R.id.tv_call_remote_waiting);
+        waiting.setText(getString(R.string.call_waiting_peer, connected.peerName));
+        waiting.setVisibility(connected.remoteJoined ? View.GONE : View.VISIBLE);
+        ((ImageButton) view.findViewById(R.id.btn_call_mic)).setImageResource(connected.micOn ? R.drawable.ic_call_mic : R.drawable.ic_call_mic_off);
+        ((ImageButton) view.findViewById(R.id.btn_call_camera)).setImageResource(connected.cameraOn ? R.drawable.ic_call_camera : R.drawable.ic_call_camera_off);
+
+        if (!videoAttached) {
+            videoAttached = true;
+            controller.attachVideo(view.findViewById(R.id.fl_call_self), view.findViewById(R.id.fl_call_remote));
+        }
+        // Tắt camera thì SDK ngừng gửi hình và khung giữ nguyên khung hình cuối: ẩn khung hình của mình cho khỏi tưởng vẫn đang quay
+        FrameLayout self = view.findViewById(R.id.fl_call_self);
+        for (int i = 0; i < self.getChildCount(); i++) {
+            self.getChildAt(i).setVisibility(connected.cameraOn ? View.VISIBLE : View.INVISIBLE);
+        }
+    }
+
+    /** Rời khỏi trạng thái có video: tháo hình khỏi hai khung (SurfaceView sẽ bị hủy cùng màn hình). */
+    private void releaseVideo() {
+        if (videoAttached) {
+            controller.detachVideo();
+            videoAttached = false;
+        }
+    }
+
+    /** Mỗi giây: đếm ngược lúc đổ chuông, hoặc đồng hồ trong phòng. */
+    private void updateTimers() {
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (state.phase == CallState.Phase.OUTGOING || state.phase == CallState.Phase.INCOMING) {
+            long remainingMs = state.expiresAtMillis > 0 ? state.expiresAtMillis - now : 0;
+            int seconds = (int) Math.max(0, Math.min(60, (remainingMs + 999) / 1000));
+            ((TextView) view.findViewById(R.id.tv_call_countdown)).setText(getString(R.string.call_countdown, seconds));
+        } else if (state.phase == CallState.Phase.CONNECTED) {
+            long elapsed = state.acceptedAtMillis > 0 ? Math.max(0, (now - state.acceptedAtMillis) / 1000) : 0;
+            ((TextView) view.findViewById(R.id.tv_call_timer)).setText(
+                    String.format(Locale.getDefault(), getString(R.string.call_room_timer), elapsed / 60, elapsed % 60));
+        }
+    }
+
+    // ------------------------------------------------------------------ thao tác
+
+    private void bindActions(@NonNull View view) {
+        // Nút X và nút dưới cùng: hủy lời mời / từ chối / đóng, tùy trạng thái
+        View.OnClickListener closeOrDecline = v -> {
+            if (state.phase == CallState.Phase.ENDED) {
+                controller.dismiss();
+                navigateUp();
+            } else {
+                controller.declineOrEnd();
+            }
+        };
+        view.findViewById(R.id.btn_call_close).setOnClickListener(closeOrDecline);
+        view.findViewById(R.id.btn_call_cancel).setOnClickListener(closeOrDecline);
+        view.findViewById(R.id.btn_call_end).setOnClickListener(v -> controller.declineOrEnd());
+
+        view.findViewById(R.id.btn_call_accept).setOnClickListener(v ->
+                ((MainActivity) requireActivity()).withCallPermissions(controller::accept));
+
+        // Mở đoạn chat trong lúc gọi: thu nhỏ màn gọi, cuộc gọi vẫn tiếp tục (nút gọi trong đoạn chat đưa quay lại)
         view.findViewById(R.id.btn_call_chat).setOnClickListener(v -> navigateUp());
 
-        // TODO: bật/tắt micro thật qua API thiết bị; hiện chỉ đổi icon.
-        ImageButton micButton = view.findViewById(R.id.btn_call_mic);
-        micButton.setOnClickListener(v -> {
-            micOn = !micOn;
-            micButton.setImageResource(
-                    micOn ? R.drawable.ic_call_mic : R.drawable.ic_call_mic_off);
-        });
-
-        // TODO: bật/tắt camera thật qua API thiết bị; hiện chỉ đổi icon.
-        ImageButton cameraButton = view.findViewById(R.id.btn_call_camera);
-        cameraButton.setOnClickListener(v -> {
-            cameraOn = !cameraOn;
-            cameraButton.setImageResource(
-                    cameraOn ? R.drawable.ic_call_camera : R.drawable.ic_call_camera_off);
-        });
+        view.findViewById(R.id.btn_call_mic).setOnClickListener(v -> controller.toggleMic());
+        view.findViewById(R.id.btn_call_camera).setOnClickListener(v -> controller.toggleCamera());
 
         view.findViewById(R.id.btn_call_more).setOnClickListener(v ->
                 new CallOptionsBottomSheetFragment()
@@ -199,7 +291,7 @@ public class CallFragment extends Fragment {
                 CallBlockDialogFragment.REQUEST_KEY,
                 getViewLifecycleOwner(),
                 (requestKey, bundle) -> Toast.makeText(requireContext(),
-                                getString(R.string.call_block_done, conversationName),
+                                getString(R.string.call_block_done, state.peerName),
                                 Toast.LENGTH_SHORT)
                         .show());
     }
@@ -210,11 +302,11 @@ public class CallFragment extends Fragment {
         }
         switch (action) {
             case CallOptionsBottomSheetFragment.ACTION_REPORT:
-                ReportUserBottomSheetFragment.newInstance(conversationName)
+                ReportUserBottomSheetFragment.newInstance(state.peerName)
                         .show(getChildFragmentManager(), ReportUserBottomSheetFragment.TAG);
                 break;
             case CallOptionsBottomSheetFragment.ACTION_BLOCK:
-                CallBlockDialogFragment.newInstance(conversationName, avatarRes, avatarLetter)
+                CallBlockDialogFragment.newInstance(state.peerName, 0, initialOf(state.peerName))
                         .show(getChildFragmentManager(), CallBlockDialogFragment.TAG);
                 break;
             default:
@@ -222,9 +314,21 @@ public class CallFragment extends Fragment {
         }
     }
 
+    private static String initialOf(@NonNull String name) {
+        return name.isEmpty() ? "?" : new String(Character.toChars(name.codePointAt(0))).toUpperCase();
+    }
+
+    /** Đóng màn gọi (một lần: dismiss() phát thêm trạng thái IDLE, không được đóng thêm màn đoạn chat bên dưới). */
+    private void navigateUp() {
+        if (closing) {
+            return;
+        }
+        closing = true;
+        NavHostFragment.findNavController(this).navigateUp();
+    }
+
     /**
-     * Nền GIF phủ toàn màn hình (kể cả thanh trạng thái/thanh điều hướng), còn hai
-     * khối nội dung thụt vào đúng vùng an toàn để guideline đo đúng 850px như Figma.
+     * Nền GIF phủ toàn màn hình (kể cả thanh trạng thái/thanh điều hướng), còn hai khối nội dung thụt vào đúng vùng an toàn để guideline đo đúng 850px như Figma.
      */
     private void applyContentInsets(@NonNull View view) {
         View waiting = view.findViewById(R.id.layout_call_waiting);
@@ -249,9 +353,7 @@ public class CallFragment extends Fragment {
         content.setLayoutParams(margins);
     }
 
-    private void navigateUp() {
-        NavHostFragment.findNavController(this).navigateUp();
-    }
+    // ------------------------------------------------------------------ nền động
 
     /** Nền GIF (API 28+) hoặc khung hình đầu (API 26-27) + Ken Burns chạy chậm. */
     private void setupBackdrop(@NonNull View view) {
@@ -308,153 +410,5 @@ public class CallFragment extends Fragment {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && animatedBackdrop != null) {
             animatedBackdrop.stop();
         }
-    }
-
-    private void applyPhase() {
-        switch (phase) {
-            case CONNECTED:
-                applyConnectedState();
-                break;
-            case TIMEOUT:
-                applyTimeoutState();
-                break;
-            case OUTGOING:
-            default:
-                applyWaitingState();
-                break;
-        }
-    }
-
-    /** Đang mời: đếm ngược 60 giây và hẹn tự nhận sau 5 giây (mock). */
-    private void applyWaitingState() {
-        View view = getView();
-        if (view == null) {
-            return;
-        }
-        view.findViewById(R.id.layout_call_waiting).setVisibility(View.VISIBLE);
-        view.findViewById(R.id.layout_call_room).setVisibility(View.GONE);
-
-        ((TextView) view.findViewById(R.id.tv_call_waiting_title))
-                .setText(R.string.call_title);
-        ((TextView) view.findViewById(R.id.tv_call_countdown))
-                .setText(getString(R.string.call_countdown, countdownSeconds));
-        ((TextView) view.findViewById(R.id.tv_call_inviting))
-                .setText(getString(R.string.call_inviting, conversationName));
-        view.findViewById(R.id.tv_call_expiry).setVisibility(View.VISIBLE);
-        ((TextView) view.findViewById(R.id.btn_call_cancel))
-                .setText(R.string.call_cancel_invite);
-
-        startCountdown();
-        handler.postDelayed(autoAccept, AUTO_ACCEPT_DELAY_MS);
-    }
-
-    private void startCountdown() {
-        cancelCountdown();
-        countdownTimer = new CountDownTimer(countdownSeconds * 1000L, 1_000L) {
-            @Override
-            public void onTick(long millisUntilFinished) {
-                countdownSeconds = (int) (millisUntilFinished / 1000L);
-                updateCountdown();
-            }
-
-            @Override
-            public void onFinish() {
-                countdownSeconds = 0;
-                updateCountdown();
-                showTimeout();
-            }
-        };
-        countdownTimer.start();
-    }
-
-    private void updateCountdown() {
-        View view = getView();
-        if (view != null) {
-            ((TextView) view.findViewById(R.id.tv_call_countdown))
-                    .setText(getString(R.string.call_countdown, countdownSeconds));
-        }
-    }
-
-    private void cancelCountdown() {
-        if (countdownTimer != null) {
-            countdownTimer.cancel();
-            countdownTimer = null;
-        }
-    }
-
-    /** Người kia không nhận sau 60 giây - Figma 349:1531. */
-    private void showTimeout() {
-        if (phase != Phase.OUTGOING) {
-            return;
-        }
-        phase = Phase.TIMEOUT;
-        cancelCountdown();
-        handler.removeCallbacks(autoAccept);
-        applyTimeoutState();
-    }
-
-    private void applyTimeoutState() {
-        View view = getView();
-        if (view == null) {
-            return;
-        }
-        view.findViewById(R.id.layout_call_waiting).setVisibility(View.VISIBLE);
-        view.findViewById(R.id.layout_call_room).setVisibility(View.GONE);
-
-        ((TextView) view.findViewById(R.id.tv_call_waiting_title))
-                .setText(R.string.call_title);
-        ((TextView) view.findViewById(R.id.tv_call_countdown))
-                .setText(getString(R.string.call_countdown, 0));
-        ((TextView) view.findViewById(R.id.tv_call_inviting))
-                .setText(getString(R.string.call_no_answer, conversationName));
-        view.findViewById(R.id.tv_call_expiry).setVisibility(View.GONE);
-        ((TextView) view.findViewById(R.id.btn_call_cancel)).setText(R.string.call_close);
-    }
-
-    /** Tự nhận cuộc gọi sau 5 giây - mock cho tới khi có backend. */
-    private void connect() {
-        if (phase != Phase.OUTGOING) {
-            return;
-        }
-        phase = Phase.CONNECTED;
-        cancelCountdown();
-        handler.removeCallbacks(autoAccept);
-        applyConnectedState();
-    }
-
-    private void applyConnectedState() {
-        View view = getView();
-        if (view == null) {
-            return;
-        }
-        view.findViewById(R.id.layout_call_waiting).setVisibility(View.GONE);
-        view.findViewById(R.id.layout_call_room).setVisibility(View.VISIBLE);
-
-        // Vào phòng thì nền GIF của màn chờ không còn dùng nữa (Figma 403:3104).
-        view.findViewById(R.id.iv_call_backdrop).setVisibility(View.GONE);
-
-        ((TextView) view.findViewById(R.id.tv_call_remote_name)).setText(conversationName);
-        updateRoomTimer();
-
-        stopBackdropAnimation();
-        startRoomTimer();
-    }
-
-    private void startRoomTimer() {
-        handler.removeCallbacks(roomTick);
-        updateRoomTimer();
-        handler.postDelayed(roomTick, ROOM_TICK_MS);
-    }
-
-    private void updateRoomTimer() {
-        View view = getView();
-        if (view == null) {
-            return;
-        }
-        ((TextView) view.findViewById(R.id.tv_call_timer)).setText(
-                String.format(Locale.getDefault(),
-                        getString(R.string.call_room_timer),
-                        elapsedSeconds / 60,
-                        elapsedSeconds % 60));
     }
 }

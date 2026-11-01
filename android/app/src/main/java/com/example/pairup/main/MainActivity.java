@@ -1,10 +1,19 @@
 package com.example.pairup.main;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowManager;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -13,8 +22,12 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.pairup.R;
+import com.example.pairup.call.CallController;
+import com.example.pairup.call.CallState;
 import com.example.pairup.data.ProfileRepository;
 import com.example.pairup.data.SettingsSync;
+import com.example.pairup.network.ApiClient;
+import com.example.pairup.push.PushTokens;
 import com.example.pairup.core.BaseActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -25,9 +38,31 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  */
 public class MainActivity extends BaseActivity {
 
+    /** Extra của Intent từ thông báo đẩy: Bundle đối số của đoạn chat cần mở ({@code ChatFragment.argsFor}). */
+    public static final String EXTRA_OPEN_CHAT = "openChat";
+    /** Extra của Intent từ thông báo cuộc gọi đến: mã cuộc gọi (chuỗi) cần mở màn trả lời. */
+    public static final String EXTRA_OPEN_CALL = "openCall";
+    /** Extra của Intent từ thông báo "đang trong cuộc gọi": quay lại màn gọi đang diễn ra. */
+    public static final String EXTRA_OPEN_CALL_SCREEN = "openCallScreen";
+
     private NavController navController;
     private Insets systemBarInsets = Insets.of(0, 0, 0, 0);
     private boolean fullBleed;
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
+    /** Việc chờ làm sau khi người dùng cấp quyền camera và micro (xem {@link #withCallPermissions}). */
+    private Runnable afterCallPermissions;
+    private final ActivityResultLauncher<String[]> callPermissions =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                Runnable next = afterCallPermissions;
+                afterCallPermissions = null;
+                if (next != null && allCallPermissionsGranted()) {
+                    next.run();
+                } else if (next != null) {
+                    Toast.makeText(this, R.string.call_permission_needed, Toast.LENGTH_LONG).show();
+                }
+            });
+    private CallState.Phase lastCallPhase = CallState.Phase.IDLE;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,6 +115,125 @@ public class MainActivity extends BaseActivity {
         });
 
         // TODO: nút "+" chưa có tính năng (tạo phòng / bắt đầu trò chuyện) -> chờ backend.
+
+        // Thông báo đẩy: xin quyền (Android 13+), báo server mã thiết bị của máy này, và mở đoạn chat nếu app được mở từ một thông báo
+        requestNotificationPermission();
+        PushTokens.register();
+        observeCall();
+        if (savedInstanceState == null) {
+            handleIntent(getIntent());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
+    }
+
+    /** Chạy {@code action} sau khi đã có quyền camera và micro (xin nếu chưa có); bị từ chối thì báo và không chạy. */
+    public void withCallPermissions(@NonNull Runnable action) {
+        if (allCallPermissionsGranted()) {
+            action.run();
+            return;
+        }
+        afterCallPermissions = action;
+        callPermissions.launch(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO});
+    }
+
+    private boolean allCallPermissionsGranted() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * Theo dõi cuộc gọi cho cả app: có cuộc gọi mới (đang gọi, có người gọi, hoặc vừa nhận) thì đưa người dùng tới màn gọi dù đang ở màn nào;
+     * cuộc gọi kết thúc không thành khi người dùng không ở màn gọi thì báo bằng một dòng.
+     */
+    private void observeCall() {
+        CallController controller = CallController.get();
+        controller.state().observe(this, state -> {
+            CallState.Phase phase = state.phase;
+            if (phase == lastCallPhase) {
+                return;
+            }
+            lastCallPhase = phase;
+            boolean onCallScreen = navController != null && navController.getCurrentDestination() != null
+                    && navController.getCurrentDestination().getId() == R.id.callFragment;
+            if (phase == CallState.Phase.OUTGOING || phase == CallState.Phase.INCOMING || phase == CallState.Phase.CONNECTED) {
+                // cuộc gọi đến hiện được cả trên màn hình khóa
+                setShowWhenLocked(phase == CallState.Phase.INCOMING);
+                setTurnScreenOn(phase == CallState.Phase.INCOMING);
+                if (!onCallScreen && navController != null) {
+                    navController.navigate(R.id.callFragment);
+                }
+            } else {
+                setShowWhenLocked(false);
+                setTurnScreenOn(false);
+                if (phase == CallState.Phase.ENDED && !onCallScreen) {
+                    String message = callEndMessage(state);
+                    if (message != null) {
+                        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }
+        });
+        controller.messages().observe(this, event -> {
+            String message = event == null ? null : event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private String callEndMessage(CallState state) {
+        switch (state.endReason) {
+            case UNAVAILABLE:
+                return getString(R.string.call_no_answer, state.peerName);
+            case MISSED:
+                return getString(R.string.call_missed);
+            case ERROR:
+                return state.errorMessage;
+            default:
+                return null;
+        }
+    }
+
+    private void handleIntent(Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        String callId = intent.getStringExtra(EXTRA_OPEN_CALL);
+        if (callId != null && ApiClient.get().hasSession()) {
+            intent.removeExtra(EXTRA_OPEN_CALL);
+            CallController.get().openIncoming(callId);
+        } else if (intent.getBooleanExtra(EXTRA_OPEN_CALL_SCREEN, false) && ApiClient.get().hasSession()) {
+            intent.removeExtra(EXTRA_OPEN_CALL_SCREEN);
+            if (CallController.get().isActive() && navController != null && navController.getCurrentDestination() != null
+                    && navController.getCurrentDestination().getId() != R.id.callFragment) {
+                navController.navigate(R.id.callFragment);
+            }
+        }
+        openChatFromIntent(intent);
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    /** Chạm thông báo đẩy: mở đúng đoạn chat, bấm Back về danh sách tin nhắn. Mỗi Intent chỉ xử lý một lần. */
+    private void openChatFromIntent(Intent intent) {
+        Bundle chat = intent == null ? null : intent.getBundleExtra(EXTRA_OPEN_CHAT);
+        if (chat == null || navController == null || !ApiClient.get().hasSession()) {
+            return;
+        }
+        intent.removeExtra(EXTRA_OPEN_CHAT);
+        navController.navigate(R.id.messagesFragment);
+        navController.navigate(R.id.chatThreadFragment, chat);
     }
 
     /** Tab thường chừa vùng an toàn; màn gọi video tràn viền để nền GIF phủ hết. */

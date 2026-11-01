@@ -22,7 +22,8 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
-import com.example.pairup.call.CallFragment;
+import com.example.pairup.call.CallController;
+import com.example.pairup.main.MainActivity;
 import com.example.pairup.core.ui.ChatAvatar;
 import java.util.List;
 
@@ -56,6 +57,7 @@ public class ChatFragment extends Fragment {
     private EditText input;
 
     private String conversationName = DEFAULT_NAME;
+    private String avatarUrl;
     private String conversationAvatarLetter;
     private String blockStatus = "NONE";
     private boolean firstLoad = true;
@@ -240,7 +242,7 @@ public class ChatFragment extends Fragment {
     private void bindHeader(@NonNull View view) {
         Bundle args = requireArguments();
         conversationName = args.getString(ARG_NAME, DEFAULT_NAME);
-        String avatarUrl = args.getString(ARG_AVATAR_URL);
+        avatarUrl = args.getString(ARG_AVATAR_URL);
         conversationAvatarLetter = args.getString(ARG_AVATAR_LETTER);
 
         ((TextView) view.findViewById(R.id.tv_chat_name)).setText(conversationName);
@@ -249,14 +251,17 @@ public class ChatFragment extends Fragment {
         view.findViewById(R.id.btn_chat_back).setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigateUp());
 
-        // Gọi video: mở màn Mời luyện với đúng người đang trò chuyện (màn gọi vẫn là màn mẫu, chưa nối Agora).
+        // Gọi video người đang trò chuyện. Đang có cuộc gọi thì nút này đưa quay lại màn gọi (cuộc gọi vẫn chạy khi thu nhỏ).
+        // MainActivity tự mở màn gọi khi cuộc gọi bắt đầu, nên ở đây chỉ cần xin quyền camera, micro rồi bắt đầu.
         view.findViewById(R.id.btn_chat_call).setOnClickListener(v -> {
-            Bundle callArgs = new Bundle();
-            callArgs.putString(CallFragment.ARG_NAME, conversationName);
-            callArgs.putInt(CallFragment.ARG_AVATAR_RES, 0);
-            callArgs.putString(CallFragment.ARG_AVATAR_LETTER, conversationAvatarLetter);
-            NavHostFragment.findNavController(this)
-                    .navigate(R.id.action_chat_to_call, callArgs);
+            CallController calls = CallController.get();
+            if (calls.isActive()) {
+                NavHostFragment.findNavController(this).navigate(R.id.action_chat_to_call);
+                return;
+            }
+            long conversationId = requireArguments().getLong(ARG_ID);
+            long peerId = requireArguments().getLong(ARG_PEER_ID);
+            ((MainActivity) requireActivity()).withCallPermissions(() -> calls.start(conversationId, peerId, conversationName, avatarUrl));
         });
 
         view.findViewById(R.id.btn_chat_more).setOnClickListener(v ->

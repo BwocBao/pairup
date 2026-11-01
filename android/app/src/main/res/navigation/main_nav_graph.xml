@@ -159,29 +159,12 @@
         android:label="@string/schedule_title"
         tools:layout="@layout/fragment_chat_schedule_practice" />
 
-    <!-- Màn gọi video, mở từ nút gọi trên header đoạn chat (Figma 349:1495, 403:3104) -->
+    <!-- Màn gọi video (Figma 349:1495, 403:3104). Không có đối số: người kia và trạng thái lấy từ CallController. MainActivity tự mở khi có cuộc gọi đi, cuộc gọi đến hoặc cuộc gọi vừa được nhận -->
     <fragment
         android:id="@+id/callFragment"
         android:name="com.example.pairup.call.CallFragment"
         android:label="@string/call_title"
-        tools:layout="@layout/fragment_call">
-
-        <argument
-            android:name="conversationName"
-            android:defaultValue="Hana"
-            app:argType="string" />
-
-        <argument
-            android:name="avatarRes"
-            android:defaultValue="0"
-            app:argType="integer" />
-
-        <argument
-            android:name="avatarLetter"
-            android:defaultValue="@null"
-            app:argType="string"
-            app:nullable="true" />
-    </fragment>
+        tools:layout="@layout/fragment_call" />
 
     <fragment
         android:id="@+id/editProfileFragment"

@@ -176,6 +176,28 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@id/guideline_call_expiry" />
 
+        <!-- Chỉ hiện khi có người gọi tới: nằm trên nút Từ chối -->
+        <TextView
+            android:id="@+id/btn_call_accept"
+            android:layout_width="0dp"
+            android:layout_height="51dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_call_accept"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/inter_medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="@string/call_accept"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/btn_call_cancel"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
         <TextView
             android:id="@+id/btn_call_cancel"
             android:layout_width="0dp"
@@ -267,27 +289,39 @@
             android:orientation="horizontal"
             app:layout_constraintGuide_percent="0.042" />
 
-        <!-- Khung video người luyện cùng (ảnh mẫu, TODO: thay bằng stream khi có backend) -->
-        <ImageView
-            android:id="@+id/iv_call_remote"
+        <!-- Khung video của người kia: CallController gắn SurfaceView của Agora vào đây; dòng chữ hiện khi họ chưa vào phòng -->
+        <FrameLayout
+            android:id="@+id/fl_call_remote"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            android:src="@drawable/img_call_remote"
+            android:background="@color/call_video_bg"
             app:layout_constraintBottom_toTopOf="@id/guideline_call_remote_bottom"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@id/guideline_call_remote_top" />
 
-        <!-- Khung video của mình (ảnh mẫu, TODO: thay bằng camera trước khi có backend) -->
-        <ImageView
-            android:id="@+id/iv_call_self"
+        <TextView
+            android:id="@+id/tv_call_remote_waiting"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:fontFamily="@font/inter_medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:textColor="@color/call_subtitle"
+            android:textSize="15sp"
+            app:layout_constraintBottom_toBottomOf="@id/fl_call_remote"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/fl_call_remote" />
+
+        <!-- Khung video của mình: SurfaceView camera trước của Agora -->
+        <FrameLayout
+            android:id="@+id/fl_call_self"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            android:src="@drawable/img_call_self"
+            android:background="@color/call_video_bg"
             app:layout_constraintBottom_toTopOf="@id/guideline_call_self_bottom"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
