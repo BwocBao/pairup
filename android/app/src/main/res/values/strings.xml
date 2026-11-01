@@ -544,6 +544,7 @@
     <string name="home_goal_title">Mục tiêu hôm nay</string>
     <string name="home_goal_edit">Sửa</string>
     <string name="home_goal_progress">%1$d/%2$d phút - %3$s</string>
+    <string name="home_goal_progress_plain">%1$d/%2$d phút</string>
     <string name="home_continue_title">Tiếp tục buổi trước</string>
     <string name="home_continue_subtitle">Ordering food</string>
     <string name="home_rank_title">Xếp trình độ</string>
@@ -568,6 +569,10 @@
     <string name="goal_people_session">%1$s - %2$s</string>
     <string name="goal_minutes_value">%1$d′</string>
     <string name="goal_topic_minutes">%1$d phút</string>
+    <string name="goal_topic_seconds">%1$d giây</string>
+    <string name="goal_seconds_value">%1$d″</string>
+    <string name="goal_no_session">Chưa có buổi nào</string>
+    <string name="goal_change_done">Đã đổi mục tiêu thành %1$d phút. Mục tiêu mới áp dụng từ ngày mai.</string>
     <string name="goal_last_ai_session">%1$s - %2$s</string>
     <string name="goal_warning">Chuỗi %1$d ngày sẽ mất nếu bạn không luyện trước 24:00 hôm nay</string>
     <string name="goal_practice_people">Luyện với người</string>
