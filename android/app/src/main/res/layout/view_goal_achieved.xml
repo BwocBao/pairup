@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Mục tiêu hôm nay - trạng thái Đã đạt (Figma 299:2199).
+    Quầng 220px -> 188dp, vòng gradient 180px -> 154dp, tiêu đề 32px -> 27sp.
+    Figma thiếu phần số phút đã luyện nên bổ sung khối view_goal_practice_cards bên dưới.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="188dp"
+        android:layout_height="188dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="12dp">
+
+        <View
+            android:layout_width="188dp"
+            android:layout_height="188dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_goal_halo" />
+
+        <View
+            android:layout_width="154dp"
+            android:layout_height="154dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_goal_achieved" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:includeFontPadding="false"
+            android:text="@string/goal_emoji_firecracker"
+            android:textSize="64sp" />
+    </FrameLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="24dp"
+        android:fontFamily="@font/inter_bold"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.02"
+        android:text="@string/goal_achieved_title"
+        android:textColor="@color/logo_orange"
+        android:textSize="27sp" />
+
+    <!-- "Bạn đã luyện nói 10 phút" - "10 phút" tô trắng bằng SpannableString -->
+    <TextView
+        android:id="@+id/tv_goal_achieved_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="@color/home_text_muted"
+        android:textSize="17sp"
+        tools:text="Bạn đã luyện nói 10 phút" />
+
+    <!-- Thẻ chuỗi ngày -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="69dp"
+        android:layout_marginStart="32dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="32dp"
+        android:background="@drawable/bg_goal_streak"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="35dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_home_fire" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_goal_streak_days"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/poppins_bold"
+                android:includeFontPadding="false"
+                android:textColor="@color/white"
+                android:textSize="20sp"
+                tools:text="12 ngày liên tiếp" />
+
+            <TextView
+                android:id="@+id/tv_goal_streak_record"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/inter_regular"
+                android:includeFontPadding="false"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                tools:text="Kỷ lục của bạn: 15 ngày" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <include layout="@layout/view_goal_practice_cards" />
+</LinearLayout>

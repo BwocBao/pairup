@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon bảng xếp hạng ở thẻ "Xếp trình độ" - Figma 365:2037 (material-symbols:leaderboard) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="36dp"
+    android:viewportWidth="43.3333"
+    android:viewportHeight="39">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M0,39 L0,13 L11.916666,13 L11.916666,39 Z M15.708333,39 L15.708333,0 L27.625,0 L27.625,39 Z M31.416666,39 L31.416666,17.333333 L43.333332,17.333333 L43.333332,39 Z" />
+</vector>

@@ -536,4 +536,59 @@
     <string name="notification_sample_time_5m">5 phút trước</string>
     <string name="notification_sample_time_yesterday">Hôm qua lúc 21:00</string>
     <string name="notification_sample_time_3d">3 ngày trước</string>
+
+    <!-- Tab Trang chủ (Figma 365:2037) -->
+    <string name="home_greeting">Xin chào, 👋</string>
+    <string name="home_group_name">Nhóm 5</string>
+    <string name="home_topics_title">CHỦ ĐỀ DÀNH CHO BẠN</string>
+    <string name="home_goal_title">Mục tiêu hôm nay</string>
+    <string name="home_goal_edit">Sửa</string>
+    <string name="home_goal_progress">%1$d/%2$d phút - %3$s</string>
+    <string name="home_continue_title">Tiếp tục buổi trước</string>
+    <string name="home_continue_subtitle">Ordering food</string>
+    <string name="home_rank_title">Xếp trình độ</string>
+    <string name="home_rank_subtitle">Bài nói 5 phút</string>
+    <string name="home_avatar_description">Ảnh đại diện</string>
+
+    <!-- Màn Mục tiêu hôm nay (Figma 299:2085, 299:2390, 299:2199) -->
+    <string name="goal_title">Mục tiêu hôm nay</string>
+    <string name="goal_change">Đổi</string>
+    <string name="goal_unit">phút</string>
+    <string name="goal_progress_value">%1$d/%2$d</string>
+    <string name="goal_remaining_prefix">"Còn "</string>
+    <string name="goal_remaining_minutes">%1$d phút</string>
+    <string name="goal_remaining_suffix">" để giữ chuỗi 🔥 %1$d ngày"</string>
+    <string name="goal_section_today">HÔM NAY BẠN ĐÃ LUYỆN</string>
+    <string name="goal_section_start">BẮT ĐẦU NHANH</string>
+    <string name="goal_with_ai">Với gia sư AI</string>
+    <string name="goal_with_people">Với người</string>
+    <string name="goal_ai_suggestion">Gia sư AI gợi ý</string>
+    <string name="goal_ai_expand">Xem chi tiết số phút theo chủ đề</string>
+    <string name="goal_minutes_value">%1$d′</string>
+    <string name="goal_topic_minutes">%1$d phút</string>
+    <string name="goal_last_ai_session">%1$s - %2$s</string>
+    <string name="goal_warning">Chuỗi %1$d ngày sẽ mất nếu bạn không luyện trước 24:00 hôm nay</string>
+    <string name="goal_practice_people">Luyện với người</string>
+    <string name="goal_people_online">%1$d bạn luyện đang online</string>
+    <string name="goal_achieved_title">Đạt mục tiêu hôm nay!</string>
+    <string name="goal_achieved_prefix">"Bạn đã luyện nói "</string>
+    <string name="goal_achieved_minutes">%1$d phút</string>
+    <string name="goal_streak_days">%1$d ngày liên tiếp</string>
+    <string name="goal_streak_record">Kỷ lục của bạn: %1$d ngày</string>
+    <string name="goal_back">Quay lại</string>
+    <string name="goal_emoji_firecracker">🧨</string>
+
+    <!-- Sheet Đổi mục tiêu (Figma 299:2260) -->
+    <string name="goal_sheet_title">Mục tiêu mỗi ngày</string>
+    <string name="goal_option_5">5 phút</string>
+    <string name="goal_option_5_note">Nhẹ nhàng, dễ duy trì</string>
+    <string name="goal_option_10">10 phút</string>
+    <string name="goal_option_10_note">Cân bằng</string>
+    <string name="goal_option_10_recommended">(Khuyên dùng)</string>
+    <string name="goal_option_15">15 phút</string>
+    <string name="goal_option_15_note">Tiến bộ nhanh hơn</string>
+    <string name="goal_option_30">30 phút</string>
+    <string name="goal_option_30_note">Thử thách</string>
+    <string name="goal_sheet_note">Mục tiêu mới sẽ được áp dụng vào ngày mai</string>
+    <string name="goal_sheet_save">Lưu</string>
 </resources>

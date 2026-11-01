@@ -302,4 +302,53 @@
     <color name="notif_action_text">#FFFFFFFF</color>
     <color name="notif_dots_pill">#80787296</color>
     <color name="notif_empty_text">#B3E0C7EB</color>
+
+    <!--
+        Tab Trang chủ (Figma 365:2037)
+        Thẻ mục tiêu: nền navy, viền #C28FEF, thanh tiến độ #8B52EB -> #FF5CAA,
+        phần chưa luyện phủ #1E1853 @ 80%. "Sửa" #C62828.
+        Thẻ chủ đề: nền #3D3D3C @ 50%, nhãn EASY #2ECC71 / MEDIUM #42ADE2 / HARD #F97316.
+        Thẻ hành động: nền #2A2869, viền cam #FF8A00 / xanh #42ADE2.
+    -->
+    <color name="home_text_muted">#FFE0C7EB</color>
+    <color name="home_goal_stroke">#FFC28FEF</color>
+    <color name="home_goal_track_overlay">#CC1E1853</color>
+    <color name="home_goal_edit">#FFC62828</color>
+    <color name="home_topic_fill">#803D3D3C</color>
+    <color name="home_level_easy">#FF2ECC71</color>
+    <color name="home_level_medium">#FF42ADE2</color>
+    <color name="home_level_hard">#FFF97316</color>
+    <color name="home_action_fill">#FF2A2869</color>
+    <color name="home_action_orange">#FFFF8A00</color>
+    <color name="home_action_orange_tile">#E5FF8A00</color>
+    <color name="home_action_blue">#FF42ADE2</color>
+
+    <!--
+        Màn Mục tiêu hôm nay (Figma 299:2085, 299:2390, 299:2199)
+        Vòng tiến độ #EC4899 @ 30% + cung gradient; thẻ luyện #433A84 viền #C28FEF,
+        ô icon #7066C6 @ 50%; cảnh báo #F5AE7B @ 50% viền #F28C42;
+        thẻ chuỗi #7C3AED -> #DB2777 @ 90%.
+    -->
+    <color name="goal_ring_track">#4DEC4899</color>
+    <color name="goal_card_fill">#FF433A84</color>
+    <color name="goal_card_stroke">#FFC28FEF</color>
+    <color name="goal_icon_tile">#807066C6</color>
+    <color name="goal_warning_fill">#80F5AE7B</color>
+    <color name="goal_warning_stroke">#FFF28C42</color>
+    <color name="goal_edit">#FFFF4638</color>
+    <color name="goal_remaining_highlight">#FFFF6B00</color>
+    <color name="goal_streak_start">#E57C3AED</color>
+    <color name="goal_streak_end">#E5DB2777</color>
+    <color name="goal_achieved_halo">#73B292E9</color>
+    <color name="goal_achieved_start">#E58B5CF6</color>
+    <color name="goal_achieved_end">#E5EC4899</color>
+
+    <!-- Sheet "Đổi" mục tiêu (Figma 299:2260) -->
+    <color name="goal_sheet_bg">#FF1E1853</color>
+    <color name="goal_sheet_handle">#FF89818C</color>
+    <color name="goal_sheet_option">#FF433A84</color>
+    <color name="goal_sheet_option_selected">#FF5147A3</color>
+    <color name="goal_sheet_note">#FFF1898A</color>
+    <color name="goal_save_start">#FF8B52EB</color>
+    <color name="goal_save_end">#FFF37DB6</color>
 </resources>

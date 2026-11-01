@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon cảnh báo - Figma 299:2390 (emojione:warning) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <path
+        android:fillColor="#FFFFCE31"
+        android:pathData="M1.213380,18.742188 C0.182130,18.742188 -0.286620,17.992188 0.182130,17.085938 L8.525880,0.679688 C8.994630,-0.226562 9.744630,-0.226562 10.213380,0.679688 L18.557130,17.085938 C19.025880,17.992188 18.557130,18.742188 17.525880,18.742188 Z" />
+    <path
+        android:fillColor="#FF231F20"
+        android:pathData="M9.35,5.4 C10.0,5.4 10.45,5.85 10.43,6.55 L10.2,12.0 C10.18,12.65 9.82,13.0 9.35,13.0 C8.88,13.0 8.52,12.65 8.5,12.0 L8.27,6.55 C8.25,5.85 8.7,5.4 9.35,5.4 Z" />
+    <path
+        android:fillColor="#FF231F20"
+        android:pathData="M9.35,14.1 C10.12,14.1 10.73,14.7 10.73,15.45 C10.73,16.2 10.12,16.8 9.35,16.8 C8.58,16.8 7.97,16.2 7.97,15.45 C7.97,14.7 8.58,14.1 9.35,14.1 Z" />
+</vector>

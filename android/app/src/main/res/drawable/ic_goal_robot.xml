@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Robot gia sư AI - Figma 299:2085 (304:1379) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="27"
+    android:viewportHeight="27">
+    <path
+        android:fillColor="#FF2F88FF"
+        android:pathData="M21.625,9.33313 H5.375 C4.68464,9.33313 4.125,9.95496 4.125,10.722 V24.6109 C4.125,25.378 4.68464,25.9998 5.375,25.9998 H21.625 C22.3154,25.9998 22.875,25.378 22.875,24.6109 V10.722 C22.875,9.95496 22.3154,9.33313 21.625,9.33313 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.125,16.2778 C9.81536,16.2778 10.375,15.656 10.375,14.8889 C10.375,14.1218 9.81536,13.5 9.125,13.5 C8.43464,13.5 7.875,14.1218 7.875,14.8889 C7.875,15.656 8.43464,16.2778 9.125,16.2778 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.875,16.2778 C18.5654,16.2778 19.125,15.656 19.125,14.8889 C19.125,14.1218 18.5654,13.5 17.875,13.5 C17.1846,13.5 16.625,14.1218 16.625,14.8889 C16.625,15.656 17.1846,16.2778 17.875,16.2778 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11,19.0554 C10.3096,19.0554 9.75,19.6772 9.75,20.4443 C9.75,21.2114 10.3096,21.8332 11,21.8332 V19.0554 Z M16,21.8332 C16.6904,21.8332 17.25,21.2114 17.25,20.4443 C17.25,19.6772 16.6904,19.0554 16,19.0554 V21.8332 Z M11,21.8332 H16 V19.0554 H11 V21.8332 Z" />
+    <path
+        android:pathData="M13.5,3.77771 V9.33327"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M1,14.8892 V20.4447"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M26,15 V20.5556"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M14.75,2.38889 C14.75,3.15595 14.1904,3.77778 13.5,3.77778 C12.8096,3.77778 12.25,3.15595 12.25,2.38889 C12.25,1.62183 12.8096,1 13.5,1 C14.1904,1 14.75,1.62183 14.75,2.38889 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2" />
+</vector>

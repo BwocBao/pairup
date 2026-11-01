@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Mục tiêu hôm nay - trạng thái Đang đạt (Figma 299:2085).
+    Vòng tiến độ 160px -> 137dp, số "7/10" Poppins Bold 40px -> 34sp.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="137dp"
+        android:layout_height="137dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="18dp">
+
+        <com.example.pairup.core.ui.RingProgressView
+            android:id="@+id/view_goal_ring"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_goal_ratio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/poppins_bold"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:textColor="@color/white"
+                android:textSize="34sp"
+                tools:text="7/10" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-2dp"
+                android:fontFamily="@font/inter_regular"
+                android:includeFontPadding="false"
+                android:text="@string/goal_unit"
+                android:textColor="@color/home_text_muted"
+                android:textSize="17sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- "Còn 3 phút để giữ chuỗi 🔥 12 ngày" - tô màu bằng SpannableString -->
+    <TextView
+        android:id="@+id/tv_goal_remaining"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="@color/white"
+        android:textSize="17sp"
+        tools:text="Còn 3 phút để giữ chuỗi 🔥 12 ngày" />
+
+    <include layout="@layout/view_goal_practice_cards" />
+</LinearLayout>

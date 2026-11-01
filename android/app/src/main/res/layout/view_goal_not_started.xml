@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Mục tiêu hôm nay - trạng thái Chưa đạt (Figma 299:2390).
+    Banner cảnh báo 375x73px -> 321x63dp; thay thẻ "Gọi món ở nhà hàng" bằng dải
+    chủ đề gợi ý lấy từ "Chủ đề dành cho bạn" (theo yêu cầu).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="137dp"
+        android:layout_height="137dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="18dp">
+
+        <com.example.pairup.core.ui.RingProgressView
+            android:id="@+id/view_goal_ring"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_goal_ratio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/poppins_bold"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:textColor="@color/white"
+                android:textSize="34sp"
+                tools:text="0/10" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-2dp"
+                android:fontFamily="@font/inter_regular"
+                android:includeFontPadding="false"
+                android:text="@string/goal_unit"
+                android:textColor="@color/home_text_muted"
+                android:textSize="17sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/bg_goal_warning"
+        android:gravity="center_vertical"
+        android:minHeight="63dp"
+        android:orientation="horizontal"
+        android:padding="13dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_goal_warning" />
+
+        <TextView
+            android:id="@+id/tv_goal_warning"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="1dp"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            tools:text="Chuỗi 12 ngày sẽ mất nếu bạn không luyện trước 24:00 hôm nay" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="35dp"
+        android:layout_marginTop="18dp"
+        android:layout_marginEnd="35dp"
+        android:fontFamily="@font/inter_bold"
+        android:includeFontPadding="false"
+        android:text="@string/goal_section_start"
+        android:textColor="@color/home_text_muted"
+        android:textSize="17sp" />
+
+    <!-- Nhãn gợi ý của gia sư AI (thêm ngoài Figma để giải thích dải chủ đề bên dưới) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="35dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="35dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_goal_robot" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="@font/inter_medium"
+            android:includeFontPadding="false"
+            android:text="@string/goal_ai_suggestion"
+            android:textColor="@color/home_text_muted"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- Dải chủ đề gợi ý: cùng kiểu thẻ với "Chủ đề dành cho bạn" -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_goal_recommendations"
+        android:layout_width="match_parent"
+        android:layout_height="152dp"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingStart="35dp"
+        android:paddingEnd="35dp"
+        android:scrollbars="none"
+        tools:itemCount="3"
+        tools:listitem="@layout/item_home_topic" />
+
+    <!-- Thẻ "Luyện với người" -->
+    <LinearLayout
+        android:id="@+id/card_goal_people"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="35dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginEnd="35dp"
+        android:background="@drawable/bg_goal_card"
+        android:baselineAligned="false"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="76dp"
+        android:orientation="horizontal"
+        android:padding="10dp">
+
+        <FrameLayout
+            android:layout_width="43dp"
+            android:layout_height="43dp"
+            android:background="@drawable/bg_goal_icon_tile">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="15dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_goal_people" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_bold"
+                android:includeFontPadding="false"
+                android:text="@string/goal_practice_people"
+                android:textColor="@color/white"
+                android:textSize="17sp" />
+
+            <TextView
+                android:id="@+id/tv_goal_people_online"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/home_text_muted"
+                android:textSize="11sp"
+                tools:text="3 bạn luyện đang online" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

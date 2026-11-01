@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon phát ở thẻ "Tiếp tục buổi trước" - Figma 365:2037 (Polygon 3) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8,4.5 L19.5,12 L8,19.5 Z"
+        android:strokeColor="@color/home_action_orange"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+</vector>

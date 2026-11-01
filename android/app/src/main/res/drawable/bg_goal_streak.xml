@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ chuỗi ngày - Figma 299:2199 (gradient #7C3AED -> #DB2777 @ 90%, r=24px) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:endColor="@color/goal_streak_end"
+        android:startColor="@color/goal_streak_start" />
+    <corners android:radius="21dp" />
+</shape>

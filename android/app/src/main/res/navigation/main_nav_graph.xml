@@ -17,7 +17,22 @@
         android:id="@+id/homeFragment"
         android:name="com.example.pairup.home.HomeFragment"
         android:label="@string/nav_home"
-        tools:layout="@layout/fragment_placeholder" />
+        tools:layout="@layout/fragment_home">
+
+        <action
+            android:id="@+id/action_homeFragment_to_todayGoalFragment"
+            app:destination="@id/todayGoalFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/todayGoalFragment"
+        android:name="com.example.pairup.home.TodayGoalFragment"
+        android:label="@string/goal_title"
+        tools:layout="@layout/fragment_today_goal" />
 
     <fragment
         android:id="@+id/messagesFragment"

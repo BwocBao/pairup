@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vòng gradient "Đã đạt" - Figma 299:2199 (#8B5CF6 -> #EC4899 @ 90%) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="315"
+        android:endColor="@color/goal_achieved_end"
+        android:startColor="@color/goal_achieved_start" />
+</shape>

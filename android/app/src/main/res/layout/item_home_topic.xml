@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một chủ đề trong "Chủ đề dành cho bạn" - Figma 365:2037.
+    Thẻ 146x177px -> 125x152dp, ảnh 110px -> 94dp, chữ 16px -> 14sp.
+    MaterialCardView để ảnh bo theo góc trên của thẻ (r=16px -> 14dp).
+-->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="125dp"
+    android:layout_height="152dp"
+    android:layout_marginEnd="17dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardBackgroundColor="@color/home_topic_fill"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="0dp"
+    app:rippleColor="#33FFFFFF">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="94dp">
+
+            <ImageView
+                android:id="@+id/iv_home_topic_image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                tools:src="@drawable/img_home_topic_food" />
+
+            <!-- Nhãn độ khó: nền vuông, màu đổi theo level trong HomeTopicAdapter -->
+            <TextView
+                android:id="@+id/tv_home_topic_level"
+                android:layout_width="wrap_content"
+                android:layout_height="21dp"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="9dp"
+                android:background="@drawable/bg_home_level"
+                android:fontFamily="@font/inter_medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:minWidth="41dp"
+                android:paddingHorizontal="6dp"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                tools:text="EASY" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="13dp">
+
+            <TextView
+                android:id="@+id/tv_home_topic_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter_medium"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="1dp"
+                android:maxLines="2"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                tools:text="Ordering food" />
+
+            <TextView
+                android:id="@+id/tv_home_topic_minutes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:fontFamily="@font/inter_regular"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/home_text_muted"
+                android:textSize="11sp"
+                tools:text="5-10 minutes" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

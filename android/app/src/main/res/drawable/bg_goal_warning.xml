@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Banner cảnh báo mất chuỗi - Figma 299:2390 (#F5AE7B @ 50%, viền #F28C42, r=20px) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/goal_warning_fill" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/goal_warning_stroke" />
+    <corners android:radius="17dp" />
+</shape>
