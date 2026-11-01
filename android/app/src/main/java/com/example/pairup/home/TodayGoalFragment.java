@@ -22,6 +22,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
 import com.example.pairup.core.ui.RingProgressView;
 
+import java.util.List;
+
 /**
  * Màn Mục tiêu hôm nay - Figma 299:2085 (Đang đạt), 299:2390 (Chưa đạt),
  * 299:2199 (Đã đạt).
@@ -30,7 +32,8 @@ import com.example.pairup.core.ui.RingProgressView;
  * Đang đạt, đủ mục tiêu -> Đã đạt. Bấm "Đổi" mở sheet chọn mục tiêu mỗi ngày.</p>
  *
  * <p>Trạng thái "Đã đạt" được bổ sung khối "Hôm nay bạn đã luyện" (Figma còn thiếu)
- * để vẫn thấy số phút luyện với gia sư AI và với người.</p>
+ * để vẫn thấy số phút luyện với gia sư AI và với người. Cả hai thẻ đều bấm được để
+ * xổ chi tiết: thẻ AI theo chủ đề, thẻ với người theo từng người (tên, giờ, số phút).</p>
  */
 public class TodayGoalFragment extends Fragment {
 
@@ -42,6 +45,7 @@ public class TodayGoalFragment extends Fragment {
     private int practicedMinutes = HomeSampleData.PRACTICED_MINUTES;
     private int devStateIndex;
     private boolean aiDetailExpanded;
+    private boolean peopleDetailExpanded;
 
     public TodayGoalFragment() {
         super(R.layout.fragment_today_goal);
@@ -193,8 +197,9 @@ public class TodayGoalFragment extends Fragment {
     }
 
     /**
-     * Thẻ gia sư AI + thẻ với người. Thẻ AI bấm để xổ số phút theo chủ đề
-     * (chủ đề lấy đúng danh sách "Chủ đề dành cho bạn").
+     * Thẻ gia sư AI + thẻ với người. Cả hai bấm để xổ chi tiết: thẻ AI theo chủ đề
+     * (chủ đề lấy đúng danh sách "Chủ đề dành cho bạn"), thẻ với người theo từng
+     * người đã luyện (chỉ tên và giờ, không kèm chủ đề).
      */
     private void bindPracticeCards(@NonNull View root) {
         TextView aiMinutes = root.findViewById(R.id.tv_goal_ai_minutes);
@@ -225,24 +230,45 @@ public class TodayGoalFragment extends Fragment {
         ImageView chevron = root.findViewById(R.id.iv_goal_ai_chevron);
         root.findViewById(R.id.card_goal_ai).setOnClickListener(v -> {
             aiDetailExpanded = !aiDetailExpanded;
-            applyAiDetail(detail, chevron, true);
+            applyDetail(detail, chevron, aiDetailExpanded, true);
         });
-        applyAiDetail(detail, chevron, false);
+        applyDetail(detail, chevron, aiDetailExpanded, false);
 
+        // Thẻ "Với người": xổ chi tiết từng người đã luyện (tên, giờ, số phút).
         ((TextView) root.findViewById(R.id.tv_goal_people_minutes)).setText(
-                getString(R.string.goal_minutes_value, HomeSampleData.PEOPLE_MINUTES));
-        ((TextView) root.findViewById(R.id.tv_goal_people_session)).setText(
-                HomeSampleData.PEOPLE_SESSION);
+                getString(R.string.goal_minutes_value, HomeSampleData.peopleMinutesTotal()));
 
+        List<HomeSampleData.PersonSession> sessions = HomeSampleData.peopleSessions();
+        if (!sessions.isEmpty()) {
+            HomeSampleData.PersonSession latest = sessions.get(0);
+            ((TextView) root.findViewById(R.id.tv_goal_people_session)).setText(
+                    getString(R.string.goal_people_session, latest.name, latest.time));
+        }
+
+        LinearLayout peopleDetail = root.findViewById(R.id.layout_goal_people_detail);
+        peopleDetail.removeAllViews();
+        for (HomeSampleData.PersonSession session : sessions) {
+            View row = getLayoutInflater().inflate(
+                    R.layout.item_goal_person_minutes, peopleDetail, false);
+            ((TextView) row.findViewById(R.id.tv_goal_person_name)).setText(session.name);
+            ((TextView) row.findViewById(R.id.tv_goal_person_time)).setText(session.time);
+            ((TextView) row.findViewById(R.id.tv_goal_person_minutes)).setText(
+                    getString(R.string.goal_topic_minutes, session.minutes));
+            peopleDetail.addView(row);
+        }
+
+        ImageView peopleChevron = root.findViewById(R.id.iv_goal_people_chevron);
         root.findViewById(R.id.card_goal_people).setOnClickListener(v -> {
-            // TODO: mở danh sách bạn luyện / lịch sử luyện với người khi có backend.
+            peopleDetailExpanded = !peopleDetailExpanded;
+            applyDetail(peopleDetail, peopleChevron, peopleDetailExpanded, true);
         });
+        applyDetail(peopleDetail, peopleChevron, peopleDetailExpanded, false);
     }
 
-    private void applyAiDetail(@NonNull LinearLayout detail, @NonNull ImageView chevron,
-                               boolean animate) {
-        detail.setVisibility(aiDetailExpanded ? View.VISIBLE : View.GONE);
-        float rotation = aiDetailExpanded ? 180f : 0f;
+    private void applyDetail(@NonNull LinearLayout detail, @NonNull ImageView chevron,
+                             boolean expanded, boolean animate) {
+        detail.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        float rotation = expanded ? 180f : 0f;
         if (animate) {
             chevron.animate().rotation(rotation).setDuration(150).start();
         } else {

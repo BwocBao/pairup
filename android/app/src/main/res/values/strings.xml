@@ -564,6 +564,8 @@
     <string name="goal_with_people">Với người</string>
     <string name="goal_ai_suggestion">Gia sư AI gợi ý</string>
     <string name="goal_ai_expand">Xem chi tiết số phút theo chủ đề</string>
+    <string name="goal_people_expand">Xem chi tiết đã luyện với ai</string>
+    <string name="goal_people_session">%1$s - %2$s</string>
     <string name="goal_minutes_value">%1$d′</string>
     <string name="goal_topic_minutes">%1$d phút</string>
     <string name="goal_last_ai_session">%1$s - %2$s</string>

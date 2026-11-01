@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một dòng người đã luyện trong phần xổ chi tiết của thẻ "Với người".
+    Chỉ cần tên và giờ (không kèm chủ đề như thẻ gia sư AI).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="7dp"
+    android:paddingBottom="7dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_goal_person_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/home_text_muted"
+            android:textSize="13sp"
+            tools:text="Linh" />
+
+        <TextView
+            android:id="@+id/tv_goal_person_time"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/home_text_muted"
+            android:textSize="11sp"
+            tools:text="18:40" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_goal_person_minutes"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:fontFamily="@font/inter_medium"
+        android:includeFontPadding="false"
+        android:textColor="@color/white"
+        android:textSize="13sp"
+        tools:text="2 phút" />
+</LinearLayout>

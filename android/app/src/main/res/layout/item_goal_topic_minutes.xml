@@ -6,9 +6,7 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="4dp"
     android:paddingTop="7dp"
-    android:paddingEnd="4dp"
     android:paddingBottom="7dp">
 
     <TextView
