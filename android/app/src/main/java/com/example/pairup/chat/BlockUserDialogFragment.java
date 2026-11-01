@@ -26,8 +26,7 @@ import com.example.pairup.core.ui.ChatAvatar;
  * <p>Mở từ bottom sheet tùy chọn của màn Đoạn chat. "Hủy" chỉ đóng dialog;
  * "Chặn" gửi kết quả {@link #REQUEST_KEY} cho {@link ChatFragment} để đoạn chat
  * chuyển sang trạng thái bị chặn - Figma 337:1616. Cụm "Cài đặt quyền riêng tư"
- * trong nội dung được tô trắng như Figma.
- * TODO: gọi API chặn người dùng khi backend sẵn sàng.</p>
+ * trong nội dung được tô trắng như Figma. {@link ChatFragment} nhận kết quả rồi gọi API chặn qua ChatViewModel.</p>
  */
 public class BlockUserDialogFragment extends DialogFragment {
 
@@ -109,7 +108,6 @@ public class BlockUserDialogFragment extends DialogFragment {
     }
 
     private void confirm() {
-        // TODO: gọi API chặn người dùng; hiện chỉ báo về màn Đoạn chat.
         getParentFragmentManager().setFragmentResult(REQUEST_KEY, new Bundle());
         dismiss();
     }

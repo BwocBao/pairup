@@ -19,9 +19,8 @@ import com.example.pairup.core.ui.ChatAvatar;
 /**
  * Dialog "Chặn" khi đang gọi - Figma 393:2181 (Frame 285).
  *
- * <p>"Hủy" chỉ đóng dialog; "Chặn" gửi {@link #REQUEST_KEY} cho {@link CallFragment}
- * để báo đã chặn. Chưa có backend nên chỉ đổi trạng thái trên máy
- * (TODO: gọi API chặn người dùng).</p>
+ * <p>"Hủy" chỉ đóng dialog; "Chặn" gửi {@link #REQUEST_KEY} cho {@link CallFragment},
+ * nơi gọi API chặn rồi kết thúc cuộc gọi.</p>
  */
 public class CallBlockDialogFragment extends DialogFragment {
 
@@ -87,7 +86,6 @@ public class CallBlockDialogFragment extends DialogFragment {
     }
 
     private void confirm() {
-        // TODO: gọi API chặn người dùng; hiện chỉ báo về CallFragment.
         getParentFragmentManager().setFragmentResult(REQUEST_KEY, new Bundle());
         dismiss();
     }

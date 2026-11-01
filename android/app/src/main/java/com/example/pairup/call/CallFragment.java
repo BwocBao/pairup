@@ -32,6 +32,8 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
 import com.example.pairup.core.ui.ChatAvatar;
+import com.example.pairup.data.AuthRepository;
+import com.example.pairup.data.ChatRepository;
 import com.example.pairup.main.MainActivity;
 
 import java.io.IOException;
@@ -290,10 +292,30 @@ public class CallFragment extends Fragment {
         getChildFragmentManager().setFragmentResultListener(
                 CallBlockDialogFragment.REQUEST_KEY,
                 getViewLifecycleOwner(),
-                (requestKey, bundle) -> Toast.makeText(requireContext(),
-                                getString(R.string.call_block_done, state.peerName),
-                                Toast.LENGTH_SHORT)
-                        .show());
+                (requestKey, bundle) -> blockPeer());
+    }
+
+    /**
+     * Chặn người đang gọi qua API chặn của cuộc trò chuyện. Chặn thành công thì server kết thúc cuộc gọi cho cả hai bên,
+     * nên ở đây cũng gác máy luôn (lệnh kết thúc gửi thừa cũng vô hại). Lỗi thì giữ nguyên cuộc gọi và báo lý do.
+     */
+    private void blockPeer() {
+        long conversationId = state.conversationId;
+        String peerName = state.peerName;
+        // Application context: gọi API xong có thể đã rời màn gọi, không giữ Fragment đã hủy
+        android.content.Context app = requireContext().getApplicationContext();
+        new ChatRepository().block(conversationId, new AuthRepository.Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                Toast.makeText(app, app.getString(R.string.call_block_done, peerName), Toast.LENGTH_SHORT).show();
+                controller.declineOrEnd();
+            }
+
+            @Override
+            public void onError(String message) {
+                Toast.makeText(app, message, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void handleOption(@Nullable String action) {
