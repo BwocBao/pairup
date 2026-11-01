@@ -587,6 +587,12 @@ Hai người đã là bạn (`friendStatus == FRIENDS`, mục 6.7) và không ch
 
 **Trước khi làm:** cần `google-services.json` (đã có, Firebase) và App ID của dự án Agora (bạn backend đưa). Server chưa cấu hình Agora thì bấm gọi trả `503 CALL_NOT_CONFIGURED`.
 
+> **Đã làm sẵn trong app (gói `call/`):** `CallController` giữ cả cuộc gọi (sống ngoài màn hình, nên sang màn khác vẫn nghe tiếng), `CallSignals` là quy tắc chuyển trạng thái khi nhận sự kiện (thuần, có test `CallSignalsTest`), `AgoraCall` bọc SDK Agora (`io.agora.rtc:full-sdk` 4.6.4), `CallForegroundService` giữ micro và camera khi ra nền, `CallFragment` chỉ là giao diện. `data/CallRepository` gọi bốn API cuộc gọi. **App KHÔNG cần App ID riêng**: `agora.appId` do server trả. Quyền camera và micro xin ở `MainActivity.withCallPermissions` trước khi gọi hoặc nhận.
+>
+> **Cách dùng:** đoạn chat gọi `CallController.get().start(conversationId, peerId, name, avatarUrl)`, `MainActivity` tự mở màn gọi khi cuộc gọi đi, cuộc gọi đến hoặc vừa được nhận. Cuộc gọi đến qua WebSocket tự hiện màn trả lời có chuông; qua FCM thì chạm thông báo (`MainActivity.EXTRA_OPEN_CALL`), app hỏi `GET /api/calls/{id}` còn đổ chuông không rồi mới hiện. Nút Back lúc đang nói chuyện chỉ thu nhỏ; nút gọi trong đoạn chat đưa quay lại. Người kia rời phòng quá 15 giây thì app gác máy hộ.
+>
+> **Chưa có:** báo mic/camera cho người kia (server chưa có API này cho cuộc gọi bạn bè), tự đổi sang loa ngoài/tai nghe, nhiều thiết bị cùng tài khoản (xem quy tắc bên dưới).
+
 | Bước | Người gọi | Người được gọi |
 |---|---|---|
 | 1 | Bấm gọi: `POST /api/conversations/{id}/call` → `callId`, `status`. Hiện màn "Đang mời..." toàn màn hình, đếm ngược tới `expiresAt` (60 giây) | Nhận WS `INVITE` (app mở) hoặc FCM `CALL_INVITE` (app tắt hoặc ở nền) → popup + chuông |
@@ -822,6 +828,12 @@ Chức năng làm **độc lập hoàn toàn** (không cần backend): dịch ML
 - Nhận thông báo đẩy khi app tắt: dùng *data message* và tự dựng thông báo trong `FirebaseMessagingService` (cần cho cuộc gọi đến và để cập nhật Room).
 
 ### 10.2 FCM ✅ (backend đã làm, xem mục 6.8)
+
+> **Đã làm sẵn trong app (gói `push/`):** `PairUpMessagingService` nhận tin dữ liệu, `PushMessage` đọc tin, `PushNotifier` dựng thông báo (ba kênh: Tin nhắn, Kết bạn, Cuộc gọi đến; tin nhắn gộp một thông báo mỗi cuộc trò chuyện), `PushTokens` đăng ký/gỡ mã thiết bị. Mã được đăng ký mỗi lần mở `MainActivity` và trong `onNewToken`, gỡ TRƯỚC khi đăng xuất. Chạm vào thông báo mở đúng đoạn chat (`MainActivity.EXTRA_OPEN_CHAT`).
+>
+> **Cần `android/app/google-services.json` (KHÔNG commit, đã nằm trong `.gitignore`):** xin bạn backend (dự án Firebase `pairup-d46bb`, gói `com.example.pairup`) rồi đặt vào `android/app/`. Không có file thì app vẫn build và chạy bình thường, chỉ không nhận thông báo đẩy. Muốn thử đẩy thật cần emulator có Google Play (ví dụ ảnh `google_apis_playstore`) hoặc máy thật, và backend chạy với `PUSH_MODE=fcm` + `FIREBASE_CREDENTIALS_FILE`.
+>
+> **Còn lại:** cuộc gọi đến hiện mới là thông báo ưu tiên cao có chuông lặp (chạm mở đoạn chat); màn "cuộc gọi đến" toàn màn hình có nút Nhận/Từ chối làm cùng lúc nối Agora.
 1. Tạo dự án Firebase, thêm `google-services.json` vào app (không commit khóa riêng của server).
 2. Lấy token: `FirebaseMessaging.getInstance().getToken()`; gửi lên server bằng `POST /api/notifications/register-token` sau mỗi lần đăng nhập, mỗi lần mở app và khi `onNewToken` chạy.
 3. Đăng xuất: gọi `POST /api/notifications/unregister-token` **trước** khi đăng xuất để không nhận thông báo của tài khoản cũ.
