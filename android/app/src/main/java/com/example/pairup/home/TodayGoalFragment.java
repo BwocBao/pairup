@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -22,28 +23,23 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
 import com.example.pairup.core.ui.RingProgressView;
 
-import java.util.List;
-
 /**
- * Màn Mục tiêu hôm nay - Figma 299:2085 (Đang đạt), 299:2390 (Chưa đạt),
- * 299:2199 (Đã đạt).
+ * Màn Mục tiêu hôm nay - Figma 299:2085 (Đang đạt), 299:2390 (Chưa đạt), 299:2199 (Đã đạt).
  *
- * <p>Trạng thái được suy ra từ dữ liệu: 0 phút -> Chưa đạt, giữa 0 và mục tiêu ->
- * Đang đạt, đủ mục tiêu -> Đã đạt. Bấm "Đổi" mở sheet chọn mục tiêu mỗi ngày.</p>
+ * <p>Dữ liệu thật từ server qua {@link GoalViewModel} (cùng ViewModel với Trang chủ). Trạng thái lấy NGUYÊN từ server ({@code state}): chưa luyện giây nào
+ * thì Chưa đạt, đã luyện nhưng chưa đủ thì Đang đạt, đủ mục tiêu thì Đã đạt. Số phút làm tròn xuống. Bấm "Đổi" mở sheet chọn mục tiêu mỗi ngày:
+ * lưu lên server nhưng chỉ có hiệu lực TỪ NGÀY MAI, nên mục tiêu và số liệu của hôm nay không đổi.</p>
  *
- * <p>Trạng thái "Đã đạt" được bổ sung khối "Hôm nay bạn đã luyện" (Figma còn thiếu)
- * để vẫn thấy số phút luyện với gia sư AI và với người. Cả hai thẻ đều bấm được để
- * xổ chi tiết: thẻ AI theo chủ đề, thẻ với người theo từng người (tên, giờ, số phút).</p>
+ * <p>Trạng thái "Đã đạt" có thêm khối "Hôm nay bạn đã luyện" (Figma còn thiếu) để vẫn thấy số phút luyện với gia sư AI và với người. Cả hai thẻ đều bấm
+ * được để xổ chi tiết: thẻ AI theo chủ đề, thẻ với người theo từng người (tên, giờ, thời lượng). Chưa nối: danh sách "bạn luyện đang online" (server chưa
+ * có trạng thái online nên thẻ đó bị ẩn) và chủ đề gợi ý (chờ gia sư AI, hiện là danh sách cố định).</p>
  */
 public class TodayGoalFragment extends Fragment {
 
-    /** TODO: xoá công tắc dev (nhấn giữ tiêu đề) trước khi nộp bài. */
-    private static final int[] DEV_PRACTICED_MINUTES = {7, 0, 10};
-
+    private GoalViewModel viewModel;
     private FrameLayout contentContainer;
-    private int targetMinutes = HomeSampleData.DAILY_TARGET_MINUTES;
-    private int practicedMinutes = HomeSampleData.PRACTICED_MINUTES;
-    private int devStateIndex;
+    @Nullable
+    private GoalSummary summary;
     private boolean aiDetailExpanded;
     private boolean peopleDetailExpanded;
 
@@ -55,98 +51,114 @@ public class TodayGoalFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        viewModel = new ViewModelProvider(requireActivity()).get(GoalViewModel.class);
         contentContainer = view.findViewById(R.id.fl_goal_content);
 
         view.findViewById(R.id.btn_goal_back)
                 .setOnClickListener(v -> Navigation.findNavController(v).popBackStack());
-
         view.findViewById(R.id.tv_goal_change).setOnClickListener(v -> showChangeGoalSheet());
-
-        // TODO: xoá công tắc dev này trước khi nộp bài. Nhấn giữ tiêu đề để lần lượt
-        // xem 3 trạng thái Đang đạt -> Chưa đạt -> Đã đạt khi chưa có backend.
-        view.findViewById(R.id.tv_goal_title).setOnLongClickListener(v -> {
-            devStateIndex = (devStateIndex + 1) % DEV_PRACTICED_MINUTES.length;
-            practicedMinutes = DEV_PRACTICED_MINUTES[devStateIndex];
-            render();
-            Toast.makeText(requireContext(), "Dev: " + stateName(), Toast.LENGTH_SHORT).show();
-            return true;
-        });
 
         getParentFragmentManager().setFragmentResultListener(
                 ChangeGoalBottomSheetFragment.REQUEST_KEY,
-                this,
+                getViewLifecycleOwner(),
                 (requestKey, result) -> {
-                    targetMinutes = result.getInt(
-                            ChangeGoalBottomSheetFragment.RESULT_TARGET, targetMinutes);
-                    render();
+                    int minutes = result.getInt(ChangeGoalBottomSheetFragment.RESULT_TARGET, 0);
+                    if (minutes > 0) {
+                        viewModel.changeDailyGoal(minutes);
+                    }
                 });
 
-        render();
+        viewModel.getSummary().observe(getViewLifecycleOwner(), s -> {
+            summary = s;
+            render();
+        });
+        viewModel.getMessage().observe(getViewLifecycleOwner(), event -> {
+            String message = event == null ? null : event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        // mở màn (hoặc quay lại): có thể vừa luyện xong, hoặc đã sang ngày mới
+        viewModel.refresh();
     }
 
     private void showChangeGoalSheet() {
+        GoalSummary current = summary;
+        if (current == null) {
+            return;
+        }
         Bundle args = new Bundle();
-        args.putInt(ChangeGoalBottomSheetFragment.ARG_TARGET, targetMinutes);
+        args.putInt(ChangeGoalBottomSheetFragment.ARG_TARGET, current.nextGoalMinutes);
         ChangeGoalBottomSheetFragment sheet = new ChangeGoalBottomSheetFragment();
         sheet.setArguments(args);
         sheet.show(getParentFragmentManager(), ChangeGoalBottomSheetFragment.TAG);
     }
 
-    /** Dựng lại phần nội dung theo trạng thái hiện tại của dữ liệu mẫu. */
+    /** Dựng lại phần nội dung theo trạng thái server báo. */
     private void render() {
         contentContainer.removeAllViews();
-
-        if (practicedMinutes <= 0) {
-            renderNotStarted();
-        } else if (practicedMinutes >= targetMinutes) {
-            renderAchieved();
-        } else {
-            renderInProgress();
+        GoalSummary s = summary;
+        if (s == null) {
+            return;
+        }
+        switch (s.state) {
+            case GoalSummary.ACHIEVED:
+                renderAchieved(s);
+                break;
+            case GoalSummary.IN_PROGRESS:
+                renderInProgress(s);
+                break;
+            default:
+                renderNotStarted(s);
+                break;
         }
     }
 
-    private void renderInProgress() {
+    private void renderInProgress(@NonNull GoalSummary s) {
         View root = inflate(R.layout.view_goal_in_progress);
-        bindRing(root, practicedMinutes);
-        ((TextView) root.findViewById(R.id.tv_goal_remaining))
-                .setText(remainingText());
-        bindPracticeCards(root);
+        bindRing(root, s);
+        ((TextView) root.findViewById(R.id.tv_goal_remaining)).setText(remainingText(s));
+        bindPracticeCards(root, s);
     }
 
-    private void renderNotStarted() {
+    private void renderNotStarted(@NonNull GoalSummary s) {
         View root = inflate(R.layout.view_goal_not_started);
-        bindRing(root, 0);
+        bindRing(root, s);
 
-        ((TextView) root.findViewById(R.id.tv_goal_warning)).setText(
-                getString(R.string.goal_warning, HomeSampleData.STREAK_DAYS));
+        // Cảnh báo chỉ hiện khi chuỗi đang có mà hôm nay chưa đạt (sẽ mất lúc 24:00)
+        TextView warning = root.findViewById(R.id.tv_goal_warning);
+        View warningBox = (View) warning.getParent();
+        if (s.streakAtRisk) {
+            warning.setText(getString(R.string.goal_warning, s.streakCurrent));
+            warningBox.setVisibility(View.VISIBLE);
+        } else {
+            warningBox.setVisibility(View.GONE);
+        }
 
         RecyclerView recommendations = root.findViewById(R.id.rv_goal_recommendations);
         recommendations.setLayoutManager(new LinearLayoutManager(
                 requireContext(), LinearLayoutManager.HORIZONTAL, false));
         recommendations.setAdapter(new HomeTopicAdapter(HomeSampleData.topics(), topic -> {
-            // TODO: mở buổi luyện với gia sư AI theo chủ đề được gợi ý.
+            // TODO: mở buổi luyện với gia sư AI theo chủ đề được gợi ý (Module 4).
         }));
 
-        ((TextView) root.findViewById(R.id.tv_goal_people_online)).setText(
-                getString(R.string.goal_people_online, HomeSampleData.ONLINE_FRIENDS));
-
-        root.findViewById(R.id.card_goal_people).setOnClickListener(v -> {
-            // TODO: mở danh sách bạn luyện đang online khi có backend.
-        });
+        // Server chưa có trạng thái online của người khác: ẩn thẻ "bạn luyện đang online"
+        root.findViewById(R.id.card_goal_people).setVisibility(View.GONE);
     }
 
-    private void renderAchieved() {
+    private void renderAchieved(@NonNull GoalSummary s) {
         View root = inflate(R.layout.view_goal_achieved);
-
-        ((TextView) root.findViewById(R.id.tv_goal_achieved_subtitle))
-                .setText(achievedSubtitle());
-
+        ((TextView) root.findViewById(R.id.tv_goal_achieved_subtitle)).setText(achievedSubtitle(s));
         ((TextView) root.findViewById(R.id.tv_goal_streak_days)).setText(
-                getString(R.string.goal_streak_days, HomeSampleData.STREAK_DAYS));
+                getString(R.string.goal_streak_days, s.streakCurrent));
         ((TextView) root.findViewById(R.id.tv_goal_streak_record)).setText(
-                getString(R.string.goal_streak_record, HomeSampleData.STREAK_RECORD_DAYS));
-
-        bindPracticeCards(root);
+                getString(R.string.goal_streak_record, s.streakBest));
+        bindPracticeCards(root, s);
     }
 
     @NonNull
@@ -156,20 +168,22 @@ public class TodayGoalFragment extends Fragment {
         return root;
     }
 
-    private void bindRing(@NonNull View root, int minutes) {
+    private void bindRing(@NonNull View root, @NonNull GoalSummary s) {
         RingProgressView ring = root.findViewById(R.id.view_goal_ring);
-        ring.setProgress(minutes, targetMinutes);
+        ring.setProgress(s.doneMinutes, s.goalMinutes);
         ((TextView) root.findViewById(R.id.tv_goal_ratio)).setText(
-                getString(R.string.goal_progress_value, minutes, targetMinutes));
+                getString(R.string.goal_progress_value, s.doneMinutes, s.goalMinutes));
     }
 
-    /** Số phút còn lại, tô màu cam cho cụm "3 phút" như Figma. */
+    /** Số phút còn lại (làm tròn LÊN để không báo "còn 0 phút" khi chưa đủ), tô màu cam cho cụm "3 phút" như Figma. */
     @NonNull
-    private CharSequence remainingText() {
+    private CharSequence remainingText(@NonNull GoalSummary s) {
+        long remainingSeconds = Math.max(0, s.goalMinutes * 60L - s.doneSeconds);
+        int remainingMinutes = (int) ((remainingSeconds + 59) / 60);
         String prefix = getString(R.string.goal_remaining_prefix);
-        String minutes = getString(R.string.goal_remaining_minutes,
-                Math.max(0, targetMinutes - practicedMinutes));
-        String suffix = getString(R.string.goal_remaining_suffix, HomeSampleData.STREAK_DAYS);
+        String minutes = getString(R.string.goal_remaining_minutes, remainingMinutes);
+        // chưa có chuỗi (0 ngày) thì bỏ phần "để giữ chuỗi"
+        String suffix = s.streakCurrent > 0 ? getString(R.string.goal_remaining_suffix, s.streakCurrent) : "";
 
         SpannableString text = new SpannableString(prefix + minutes + suffix);
         text.setSpan(
@@ -183,9 +197,9 @@ public class TodayGoalFragment extends Fragment {
 
     /** "Bạn đã luyện nói 10 phút" - cụm số phút tô trắng. */
     @NonNull
-    private CharSequence achievedSubtitle() {
+    private CharSequence achievedSubtitle(@NonNull GoalSummary s) {
         String prefix = getString(R.string.goal_achieved_prefix);
-        String minutes = getString(R.string.goal_achieved_minutes, practicedMinutes);
+        String minutes = getString(R.string.goal_achieved_minutes, s.doneMinutes);
 
         SpannableString text = new SpannableString(prefix + minutes);
         text.setSpan(
@@ -197,33 +211,25 @@ public class TodayGoalFragment extends Fragment {
     }
 
     /**
-     * Thẻ gia sư AI + thẻ với người. Cả hai bấm để xổ chi tiết: thẻ AI theo chủ đề
-     * (chủ đề lấy đúng danh sách "Chủ đề dành cho bạn"), thẻ với người theo từng
-     * người đã luyện (chỉ tên và giờ, không kèm chủ đề).
+     * Thẻ gia sư AI + thẻ với người. Cả hai bấm để xổ chi tiết: thẻ AI theo chủ đề, thẻ với người theo từng người đã luyện (tên, giờ, thời lượng).
      */
-    private void bindPracticeCards(@NonNull View root) {
+    private void bindPracticeCards(@NonNull View root, @NonNull GoalSummary s) {
         TextView aiMinutes = root.findViewById(R.id.tv_goal_ai_minutes);
         if (aiMinutes == null) {
             return;
         }
-        aiMinutes.setText(getString(R.string.goal_minutes_value,
-                HomeSampleData.aiMinutesTotal()));
-
-        ((TextView) root.findViewById(R.id.tv_goal_ai_session)).setText(
-                getString(R.string.goal_last_ai_session,
-                        HomeSampleData.LAST_AI_TOPIC, HomeSampleData.LAST_AI_TIME));
+        aiMinutes.setText(totalLabel(s.aiSeconds));
+        TextView aiSession = root.findViewById(R.id.tv_goal_ai_session);
+        aiSession.setText(s.lastAiTopic == null
+                ? getString(R.string.goal_no_session)
+                : getString(R.string.goal_last_ai_session, s.lastAiTopic, s.lastAiTime));
 
         LinearLayout detail = root.findViewById(R.id.layout_goal_ai_detail);
         detail.removeAllViews();
-        for (HomeTopic topic : HomeSampleData.topics()) {
-            if (topic.getAiMinutes() <= 0) {
-                continue;
-            }
-            View row = getLayoutInflater().inflate(
-                    R.layout.item_goal_topic_minutes, detail, false);
-            ((TextView) row.findViewById(R.id.tv_goal_topic_name)).setText(topic.getName());
-            ((TextView) row.findViewById(R.id.tv_goal_topic_minutes)).setText(
-                    getString(R.string.goal_topic_minutes, topic.getAiMinutes()));
+        for (GoalSummary.TopicRow topic : s.aiTopics) {
+            View row = getLayoutInflater().inflate(R.layout.item_goal_topic_minutes, detail, false);
+            ((TextView) row.findViewById(R.id.tv_goal_topic_name)).setText(topic.topic);
+            ((TextView) row.findViewById(R.id.tv_goal_topic_minutes)).setText(durationLabel(topic.seconds));
             detail.addView(row);
         }
 
@@ -234,26 +240,20 @@ public class TodayGoalFragment extends Fragment {
         });
         applyDetail(detail, chevron, aiDetailExpanded, false);
 
-        // Thẻ "Với người": xổ chi tiết từng người đã luyện (tên, giờ, số phút).
-        ((TextView) root.findViewById(R.id.tv_goal_people_minutes)).setText(
-                getString(R.string.goal_minutes_value, HomeSampleData.peopleMinutesTotal()));
-
-        List<HomeSampleData.PersonSession> sessions = HomeSampleData.peopleSessions();
-        if (!sessions.isEmpty()) {
-            HomeSampleData.PersonSession latest = sessions.get(0);
-            ((TextView) root.findViewById(R.id.tv_goal_people_session)).setText(
-                    getString(R.string.goal_people_session, latest.name, latest.time));
-        }
+        // Thẻ "Với người": xổ chi tiết từng người đã luyện (tên, giờ, thời lượng).
+        ((TextView) root.findViewById(R.id.tv_goal_people_minutes)).setText(totalLabel(s.peopleSeconds));
+        TextView peopleSession = root.findViewById(R.id.tv_goal_people_session);
+        peopleSession.setText(s.people.isEmpty()
+                ? getString(R.string.goal_no_session)
+                : getString(R.string.goal_people_session, s.people.get(0).name, s.people.get(0).time));
 
         LinearLayout peopleDetail = root.findViewById(R.id.layout_goal_people_detail);
         peopleDetail.removeAllViews();
-        for (HomeSampleData.PersonSession session : sessions) {
-            View row = getLayoutInflater().inflate(
-                    R.layout.item_goal_person_minutes, peopleDetail, false);
-            ((TextView) row.findViewById(R.id.tv_goal_person_name)).setText(session.name);
-            ((TextView) row.findViewById(R.id.tv_goal_person_time)).setText(session.time);
-            ((TextView) row.findViewById(R.id.tv_goal_person_minutes)).setText(
-                    getString(R.string.goal_topic_minutes, session.minutes));
+        for (GoalSummary.PersonRow person : s.people) {
+            View row = getLayoutInflater().inflate(R.layout.item_goal_person_minutes, peopleDetail, false);
+            ((TextView) row.findViewById(R.id.tv_goal_person_name)).setText(person.name);
+            ((TextView) row.findViewById(R.id.tv_goal_person_time)).setText(person.time);
+            ((TextView) row.findViewById(R.id.tv_goal_person_minutes)).setText(durationLabel(person.seconds));
             peopleDetail.addView(row);
         }
 
@@ -265,6 +265,25 @@ public class TodayGoalFragment extends Fragment {
         applyDetail(peopleDetail, peopleChevron, peopleDetailExpanded, false);
     }
 
+    /** Tổng ở đầu thẻ: "7′"; dưới một phút thì "45″" (server chỉ tính buổi từ 30 giây). */
+    @NonNull
+    private String totalLabel(long seconds) {
+        long minutes = GoalSummary.minutesOf(seconds);
+        if (minutes == 0 && seconds > 0) {
+            return getString(R.string.goal_seconds_value, (int) seconds);
+        }
+        return getString(R.string.goal_minutes_value, (int) minutes);
+    }
+
+    /** Thời lượng một dòng chi tiết: "4 phút", hoặc "45 giây" nếu dưới một phút. */
+    @NonNull
+    private String durationLabel(int seconds) {
+        if (seconds < 60) {
+            return getString(R.string.goal_topic_seconds, seconds);
+        }
+        return getString(R.string.goal_topic_minutes, GoalSummary.minutesOf(seconds));
+    }
+
     private void applyDetail(@NonNull LinearLayout detail, @NonNull ImageView chevron,
                              boolean expanded, boolean animate) {
         detail.setVisibility(expanded ? View.VISIBLE : View.GONE);
@@ -274,13 +293,5 @@ public class TodayGoalFragment extends Fragment {
         } else {
             chevron.setRotation(rotation);
         }
-    }
-
-    @NonNull
-    private String stateName() {
-        if (practicedMinutes <= 0) {
-            return "Chưa đạt";
-        }
-        return practicedMinutes >= targetMinutes ? "Đã đạt" : "Đang đạt";
     }
 }

@@ -28,8 +28,8 @@ import java.util.List;
  * Sheet "Đổi" mục tiêu mỗi ngày - Figma 299:2260.
  *
  * <p>Bốn lựa chọn 5/10/15/30 phút; chọn một dòng rồi bấm "Lưu" để trả mục tiêu mới
- * về {@link TodayGoalFragment}. Mục tiêu mới chỉ áp dụng từ ngày mai nên màn hình
- * không đổi số liệu hôm nay, chỉ đổi mục tiêu hiển thị.</p>
+ * về {@link TodayGoalFragment}, nơi gọi server lưu lại. Dòng được chọn sẵn là mục tiêu ĐANG ĐẶT trong hồ sơ (không phải mục tiêu của hôm nay).
+ * Mục tiêu mới chỉ áp dụng từ ngày mai nên số liệu hôm nay không đổi.</p>
  */
 public class ChangeGoalBottomSheetFragment extends BottomSheetDialogFragment {
 
@@ -38,7 +38,7 @@ public class ChangeGoalBottomSheetFragment extends BottomSheetDialogFragment {
     public static final String RESULT_TARGET = "target";
     public static final String ARG_TARGET = "arg_target";
 
-    private int currentTarget = HomeSampleData.DAILY_TARGET_MINUTES;
+    private int currentTarget = 10;
     private GoalOptionAdapter adapter;
 
     public ChangeGoalBottomSheetFragment() {
