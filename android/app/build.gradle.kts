@@ -2,6 +2,12 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// google-services.json (khóa Firebase của dự án) KHÔNG nằm trong Git. Có file thì bật Firebase (thông báo đẩy); không có thì app vẫn build và
+// chạy bình thường, chỉ không nhận được thông báo đẩy.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 /** Địa chỉ backend, đổi trong gradle.properties (pairup.apiBaseUrl) mà không cần sửa code. */
 val apiBaseUrl = providers.gradleProperty("pairup.apiBaseUrl")
     .getOrElse("http://10.0.2.2:8080/")
@@ -43,8 +49,11 @@ android {
 
 dependencies {
     implementation(libs.activity.ktx)
+    implementation(libs.agora.full.sdk)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     implementation(libs.glide)
     implementation(libs.lifecycle.livedata)
     implementation(libs.lifecycle.viewmodel)
