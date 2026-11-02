@@ -501,6 +501,13 @@
     <!-- Dialog chặn người luyện cùng khi đang gọi (Figma 393:2181 - Frame 285) -->
     <string name="call_block_title">Chặn %1$s?</string>
     <string name="call_block_message">Bạn và %1$s sẽ không được ghép cặp lại</string>
+    <string name="chat_friend_none">Bạn và %1$s chưa là bạn bè</string>
+    <string name="chat_friend_sent">Đã gửi lời mời kết bạn tới %1$s</string>
+    <string name="chat_friend_received">%1$s muốn kết bạn với bạn</string>
+    <string name="chat_friend_add">Kết bạn</string>
+    <string name="chat_friend_accept">Chấp nhận</string>
+    <string name="chat_friend_decline">Từ chối</string>
+    <string name="chat_friend_call_needed">Cần là bạn bè mới gọi video được</string>
     <string name="call_block_done">Đã chặn %1$s</string>
 
     <!-- Sheet Báo cáo trong cuộc gọi (Figma 393:2412) -->

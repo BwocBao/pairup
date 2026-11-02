@@ -60,6 +60,8 @@ public class ChatFragment extends Fragment {
     private String avatarUrl;
     private String conversationAvatarLetter;
     private String blockStatus = "NONE";
+    /** NONE, REQUEST_SENT, REQUEST_RECEIVED, FRIENDS; null khi chưa tải xong. */
+    private String friendStatus;
     private boolean firstLoad = true;
     /** Khóa của tin đầu tiên đang thấy khi bắt đầu tải tin cũ: để giữ nguyên vị trí cuộn sau khi tin cũ được chèn lên trên. */
     @Nullable
@@ -106,6 +108,7 @@ public class ChatFragment extends Fragment {
         bindHeader(view);
         bindOptions();
         bindBlockedPanel(view);
+        bindFriendBar(view);
 
         threadView = view.findViewById(R.id.rv_chat_thread);
         layoutManager = new LinearLayoutManager(requireContext());
@@ -179,6 +182,7 @@ public class ChatFragment extends Fragment {
         viewModel.getBlockStatus().observe(getViewLifecycleOwner(), status -> {
             blockStatus = status;
             applyBlockedState();
+            applyFriendState();
             if ("BLOCKED_BY_ME".equals(status) && expectBlockToast) {
                 expectBlockToast = false;
                 Toast.makeText(requireContext(), getString(R.string.chat_block_done, conversationName), Toast.LENGTH_SHORT).show();
@@ -186,6 +190,10 @@ public class ChatFragment extends Fragment {
                 expectUnblockToast = false;
                 Toast.makeText(requireContext(), getString(R.string.chat_unblock_done, conversationName), Toast.LENGTH_SHORT).show();
             }
+        });
+        viewModel.getFriendStatus().observe(getViewLifecycleOwner(), status -> {
+            friendStatus = status;
+            applyFriendState();
         });
         viewModel.getToast().observe(getViewLifecycleOwner(), event -> {
             String message = event == null ? null : event.getContentIfNotHandled();
@@ -259,6 +267,10 @@ public class ChatFragment extends Fragment {
                 NavHostFragment.findNavController(this).navigate(R.id.action_chat_to_call);
                 return;
             }
+            if (friendStatus != null && !"FRIENDS".equals(friendStatus)) {
+                Toast.makeText(requireContext(), R.string.chat_friend_call_needed, Toast.LENGTH_SHORT).show();
+                return;
+            }
             long conversationId = requireArguments().getLong(ARG_ID);
             long peerId = requireArguments().getLong(ARG_PEER_ID);
             ((MainActivity) requireActivity()).withCallPermissions(() -> calls.start(conversationId, peerId, conversationName, avatarUrl));
@@ -292,6 +304,57 @@ public class ChatFragment extends Fragment {
     }
 
     /** Khối "đã chặn" ở đáy đoạn chat - Figma 337:1616. */
+    private void bindFriendBar(@NonNull View view) {
+        view.findViewById(R.id.btn_chat_friend_primary).setOnClickListener(v -> {
+            if ("REQUEST_RECEIVED".equals(friendStatus)) {
+                viewModel.acceptFriend();
+            } else {
+                viewModel.sendFriendRequest();
+            }
+        });
+        view.findViewById(R.id.btn_chat_friend_decline).setOnClickListener(v -> viewModel.declineFriend());
+    }
+
+    /**
+     * Thanh kết bạn dưới header theo friendStatus: NONE hiện nút Kết bạn, REQUEST_SENT hiện "đã gửi lời mời", REQUEST_RECEIVED hiện Chấp nhận / Từ chối,
+     * FRIENDS (hoặc chưa tải xong, hoặc đang chặn nhau) thì ẩn. Chưa là bạn thì nút gọi làm mờ (bấm vào chỉ báo cần kết bạn).
+     */
+    private void applyFriendState() {
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        boolean blocked = !"NONE".equals(blockStatus);
+        boolean show = friendStatus != null && !"FRIENDS".equals(friendStatus) && !blocked;
+        view.findViewById(R.id.layout_chat_friend).setVisibility(show ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btn_chat_call).setAlpha(friendStatus == null || "FRIENDS".equals(friendStatus) ? 1f : 0.4f);
+        if (!show) {
+            return;
+        }
+        TextView text = view.findViewById(R.id.tv_chat_friend_text);
+        TextView primary = view.findViewById(R.id.btn_chat_friend_primary);
+        View decline = view.findViewById(R.id.btn_chat_friend_decline);
+        switch (friendStatus) {
+            case "REQUEST_SENT":
+                text.setText(getString(R.string.chat_friend_sent, conversationName));
+                primary.setVisibility(View.GONE);
+                decline.setVisibility(View.GONE);
+                break;
+            case "REQUEST_RECEIVED":
+                text.setText(getString(R.string.chat_friend_received, conversationName));
+                primary.setText(R.string.chat_friend_accept);
+                primary.setVisibility(View.VISIBLE);
+                decline.setVisibility(View.VISIBLE);
+                break;
+            default:
+                text.setText(getString(R.string.chat_friend_none, conversationName));
+                primary.setText(R.string.chat_friend_add);
+                primary.setVisibility(View.VISIBLE);
+                decline.setVisibility(View.GONE);
+                break;
+        }
+    }
+
     private void bindBlockedPanel(@NonNull View view) {
         view.findViewById(R.id.btn_chat_unblock).setOnClickListener(v -> {
             expectUnblockToast = true;

@@ -71,6 +71,21 @@ public final class ChatRepository {
         api.markRead(conversationId, new MarkReadRequest(upToMessageId)).enqueue(new ResultCallback<>(callback, false));
     }
 
+    /** Gửi lời mời kết bạn; kết quả là tóm tắt cuộc trò chuyện với {@code friendStatus} mới (REQUEST_SENT, hoặc FRIENDS nếu người kia đã mời mình trước). */
+    public void sendFriendRequest(long conversationId, AuthRepository.Callback<Conversation> callback) {
+        api.sendFriendRequest(conversationId).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /** Chấp nhận lời mời của người kia (409 NO_PENDING_REQUEST nếu lời mời không còn). */
+    public void acceptFriend(long conversationId, AuthRepository.Callback<Conversation> callback) {
+        api.acceptFriend(conversationId).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /** Từ chối lời mời của người kia. */
+    public void declineFriend(long conversationId, AuthRepository.Callback<Conversation> callback) {
+        api.declineFriend(conversationId).enqueue(new ResultCallback<>(callback, false));
+    }
+
     /** Chặn người kia trong cuộc trò chuyện này (chặn lặp lại vô hại). */
     public void block(long conversationId, AuthRepository.Callback<Void> callback) {
         api.block(conversationId).enqueue(new ResultCallback<>(callback, true));

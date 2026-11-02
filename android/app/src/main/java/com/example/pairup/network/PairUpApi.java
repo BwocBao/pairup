@@ -141,6 +141,10 @@ public interface PairUpApi {
 
     // ------------------------------------------------------------------ kết bạn (lời mời trong màn Thông báo)
 
+    /** Gửi lời mời kết bạn (nút Kết bạn trong màn chat). Người kia đã mời mình trước thì thành bạn ngay. 403 BLOCKED nếu đang chặn nhau. */
+    @POST("api/conversations/{id}/friend-request")
+    Call<Conversation> sendFriendRequest(@Path("id") long conversationId);
+
     /** Chấp nhận lời mời của người kia: hai người thành bạn. 409 NO_PENDING_REQUEST nếu lời mời không còn. */
     @POST("api/conversations/{id}/friend-request/accept")
     Call<Conversation> acceptFriend(@Path("id") long conversationId);

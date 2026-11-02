@@ -77,6 +77,9 @@ public class ChatViewModel extends AndroidViewModel {
     private final MutableLiveData<List<ChatMessage>> rows = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(true);
     private final MutableLiveData<String> blockStatus;
+    /** NONE, REQUEST_SENT, REQUEST_RECEIVED, FRIENDS; {@code null} khi chưa tải xong (giao diện chưa hiện gì về kết bạn). */
+    private final MutableLiveData<String> friendStatus = new MutableLiveData<>();
+    private boolean friendBusy;
     private final MutableLiveData<Event<String>> toast = new MutableLiveData<>();
 
     private final Runnable clearTyping = () -> {
@@ -89,6 +92,13 @@ public class ChatViewModel extends AndroidViewModel {
         public void onConnected() {
             resendPending();
             catchUp(0);
+            refreshFriend();
+        }
+
+        /** Có sự kiện kết bạn (hoặc cuộc gọi): hỏi lại server trạng thái kết bạn của cuộc trò chuyện này. */
+        @Override
+        public void onNotificationHint() {
+            refreshFriend();
         }
 
         @Override
@@ -162,6 +172,7 @@ public class ChatViewModel extends AndroidViewModel {
         this.blockStatus = new MutableLiveData<>(initialBlockStatus);
         realtime.addListener(listener);
         loadLatest();
+        refreshFriend();
     }
 
     // ------------------------------------------------------------------ cho giao diện
@@ -178,6 +189,10 @@ public class ChatViewModel extends AndroidViewModel {
     /** NONE, BLOCKED_BY_ME (mình đã chặn) hoặc BLOCKED_ME (người kia đã chặn mình). */
     public LiveData<String> getBlockStatus() {
         return blockStatus;
+    }
+
+    public LiveData<String> getFriendStatus() {
+        return friendStatus;
     }
 
     public LiveData<Event<String>> getToast() {
@@ -359,6 +374,67 @@ public class ChatViewModel extends AndroidViewModel {
                 lastMarkedRead = previous;      // thử lại ở lần sau
             }
         });
+    }
+
+    // ------------------------------------------------------------------ kết bạn
+
+    /** Tải lại trạng thái kết bạn từ danh sách cuộc trò chuyện (lỗi thì giữ nguyên trạng thái cũ, không báo). */
+    public void refreshFriend() {
+        repository.conversation(conversationId, new AuthRepository.Callback<com.example.pairup.network.ApiModels.Conversation>() {
+            @Override
+            public void onSuccess(com.example.pairup.network.ApiModels.Conversation c) {
+                applyFriend(c);
+            }
+
+            @Override
+            public void onError(String message) {
+            }
+        });
+    }
+
+    public void sendFriendRequest() {
+        answerFriend(0);
+    }
+
+    public void acceptFriend() {
+        answerFriend(1);
+    }
+
+    public void declineFriend() {
+        answerFriend(2);
+    }
+
+    /** 0 = gửi lời mời, 1 = chấp nhận, 2 = từ chối. Đang chờ kết quả một lần bấm thì bỏ qua lần bấm tiếp. */
+    private void answerFriend(int action) {
+        if (friendBusy) {
+            return;
+        }
+        friendBusy = true;
+        AuthRepository.Callback<com.example.pairup.network.ApiModels.Conversation> done = new AuthRepository.Callback<com.example.pairup.network.ApiModels.Conversation>() {
+            @Override
+            public void onSuccess(com.example.pairup.network.ApiModels.Conversation c) {
+                friendBusy = false;
+                applyFriend(c);
+            }
+
+            @Override
+            public void onError(String message) {
+                friendBusy = false;
+                toast.setValue(new Event<>(message));
+                refreshFriend();     // ví dụ lời mời đã không còn: lấy lại trạng thái đúng
+            }
+        };
+        if (action == 0) {
+            repository.sendFriendRequest(conversationId, done);
+        } else if (action == 1) {
+            repository.acceptFriend(conversationId, done);
+        } else {
+            repository.declineFriend(conversationId, done);
+        }
+    }
+
+    private void applyFriend(com.example.pairup.network.ApiModels.Conversation c) {
+        friendStatus.setValue(c.friendStatus == null ? "NONE" : c.friendStatus);
     }
 
     // ------------------------------------------------------------------ chặn

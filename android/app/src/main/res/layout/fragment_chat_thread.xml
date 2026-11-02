@@ -143,6 +143,19 @@
             android:src="@drawable/ic_chat_more_dots" />
     </LinearLayout>
 
+    <!-- Thanh kết bạn dưới header: chỉ hiện khi chưa là bạn (xem ChatFragment.applyFriendState) -->
+    <include
+        android:id="@+id/layout_chat_friend"
+        layout="@layout/view_chat_friend_bar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="15dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="15dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layout_chat_header" />
+
     <!-- Danh sách tin nhắn - Figma 361:1784..365:1624 -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_chat_thread"
@@ -158,7 +171,7 @@
         app:layout_constraintBottom_toTopOf="@id/layout_chat_bottom"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/layout_chat_header"
+        app:layout_constraintTop_toBottomOf="@id/layout_chat_friend"
         tools:itemCount="7"
         tools:listitem="@layout/item_chat_message" />
 
