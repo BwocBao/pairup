@@ -14,9 +14,11 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pairup.R;
+import com.example.pairup.call.CallController;
 import com.example.pairup.chat.ChatFragment;
 import com.example.pairup.data.AuthRepository;
 import com.example.pairup.data.ChatRepository;
+import com.example.pairup.main.MainActivity;
 import com.example.pairup.network.ApiModels.Conversation;
 
 /**
@@ -27,7 +29,7 @@ import com.example.pairup.network.ApiModels.Conversation;
  *
  * <p>Dữ liệu thật từ server ({@link NotificationsViewModel}): bốn loại hiện có là lời mời kết bạn, được chấp nhận, bị từ chối và cuộc gọi nhỡ.
  * Chạm một thẻ là đánh dấu đã đọc và mở đoạn chat với người đó; "Chấp nhận" và "Từ chối" trả lời lời mời kết bạn ngay trên thẻ. Tin nhắn
- * mới KHÔNG nằm ở đây (chỉ có thông báo đẩy và màn Tin nhắn). "Mời luyện lại" tạm mở đoạn chat vì màn gọi video chưa nối Agora.</p>
+ * mới KHÔNG nằm ở đây (chỉ có thông báo đẩy và màn Tin nhắn). "Mời luyện lại" gọi video luôn cho người đó (xem {@link #callBack}).</p>
  */
 public class NotificationsFragment extends Fragment {
 
@@ -73,9 +75,9 @@ public class NotificationsFragment extends Fragment {
                         viewModel.declineFriend(notification);
                         break;
                     default:
-                        // "Mời luyện lại": cuộc gọi chưa nối, mở đoạn chat để nhắn thay.
+                        // "Mời luyện lại": gọi video lại cho người đó
                         viewModel.markRead(notification);
-                        openChat(notification);
+                        callBack(notification);
                         break;
                 }
             }
@@ -150,6 +152,25 @@ public class NotificationsFragment extends Fragment {
     private void updateEmptyState() {
         boolean loaded = Boolean.TRUE.equals(viewModel.getLoaded().getValue());
         emptyView.setVisibility(loaded && adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * Gọi video lại cho người của thông báo. Đang có cuộc gọi thì chỉ đưa về màn gọi (CallController chỉ cho một cuộc tại một thời điểm);
+     * thiếu cuộc trò chuyện hoặc người gọi (họ đã xóa tài khoản) thì mở đoạn chat như trước. MainActivity tự mở màn gọi khi cuộc gọi bắt đầu.
+     */
+    private void callBack(@NonNull AppNotification notification) {
+        CallController calls = CallController.get();
+        if (calls.isActive()) {
+            NavHostFragment.findNavController(this).navigate(R.id.callFragment);
+            return;
+        }
+        if (notification.conversationId == null || notification.actorId == 0) {
+            openChat(notification);
+            return;
+        }
+        long conversationId = notification.conversationId;
+        ((MainActivity) requireActivity()).withCallPermissions(() ->
+                calls.start(conversationId, notification.actorId, notification.actor, notification.avatarUrl));
     }
 
     /** Mở đoạn chat của thông báo (nếu có cuộc trò chuyện liên quan), kèm đủ tên, ảnh và trạng thái chặn lấy từ server. */
