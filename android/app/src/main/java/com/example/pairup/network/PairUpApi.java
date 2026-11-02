@@ -139,6 +139,10 @@ public interface PairUpApi {
     @POST("api/conversations/{id}/unblock")
     Call<Void> unblock(@Path("id") long conversationId);
 
+    /** Báo cáo người trong cuộc trò chuyện (201). 409 ALREADY_REPORTED nếu đã báo; tối đa 10 lần mỗi giờ. */
+    @POST("api/reports")
+    Call<Void> report(@Body com.example.pairup.network.ApiModels.ReportRequest body);
+
     // ------------------------------------------------------------------ kết bạn (lời mời trong màn Thông báo)
 
     /** Gửi lời mời kết bạn (nút Kết bạn trong màn chat). Người kia đã mời mình trước thì thành bạn ngay. 403 BLOCKED nếu đang chặn nhau. */

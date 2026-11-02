@@ -324,7 +324,7 @@ public class CallFragment extends Fragment {
         }
         switch (action) {
             case CallOptionsBottomSheetFragment.ACTION_REPORT:
-                ReportUserBottomSheetFragment.newInstance(state.peerName)
+                ReportUserBottomSheetFragment.newInstance(state.peerName, state.conversationId)
                         .show(getChildFragmentManager(), ReportUserBottomSheetFragment.TAG);
                 break;
             case CallOptionsBottomSheetFragment.ACTION_BLOCK:

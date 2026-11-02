@@ -91,6 +91,12 @@ public final class ChatRepository {
         api.block(conversationId).enqueue(new ResultCallback<>(callback, true));
     }
 
+    /** Báo cáo người kia trong cuộc trò chuyện. Server chỉ lưu lại, không tự chặn và không báo cho người kia. */
+    public void report(long conversationId, String reason, String description, AuthRepository.Callback<Void> callback) {
+        api.report(new com.example.pairup.network.ApiModels.ReportRequest(conversationId, reason, description))
+                .enqueue(new ResultCallback<>(callback, true));
+    }
+
     /** Bỏ chặn (chưa chặn cũng không lỗi). */
     public void unblock(long conversationId, AuthRepository.Callback<Void> callback) {
         api.unblock(conversationId).enqueue(new ResultCallback<>(callback, true));

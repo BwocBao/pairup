@@ -32,6 +32,8 @@ public final class AuthErrors {
                 return "Mật khẩu hiện tại không đúng.";
             case "TOO_MANY_REQUESTS":
                 return "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.";
+            case "ALREADY_REPORTED":
+                return "Bạn đã báo cáo người này rồi.";
             case "VALIDATION_ERROR":
                 return firstDetailOr(error, "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.");
             default:

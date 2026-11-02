@@ -318,6 +318,19 @@ public final class ApiModels {
         public boolean hasMore;
     }
 
+    /** Báo cáo người dùng: reason là INSULT, HARASSMENT, SPAM hoặc OTHER; mô tả tối đa 500 ký tự, có thể để trống. */
+    public static class ReportRequest {
+        public long conversationId;
+        public String reason;
+        public String description;
+
+        public ReportRequest(long conversationId, String reason, String description) {
+            this.conversationId = conversationId;
+            this.reason = reason;
+            this.description = description;
+        }
+    }
+
     public static class MarkReadRequest {
         public long upToMessageId;
 

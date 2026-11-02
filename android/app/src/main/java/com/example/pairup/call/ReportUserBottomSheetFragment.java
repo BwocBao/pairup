@@ -15,6 +15,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.example.pairup.R;
+import com.example.pairup.data.AuthRepository;
+import com.example.pairup.data.ChatRepository;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -23,14 +25,15 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
  * Bottom sheet Báo cáo trong cuộc gọi - Figma 393:2412.
  *
  * <p>Chọn một trong bốn lý do (đổi viền để thấy lý do đang chọn), có thể nhập
- * mô tả thêm rồi gửi. Hiện chỉ báo bằng Toast và đóng sheet
- * (TODO: gọi API báo cáo khi backend sẵn sàng).</p>
+ * mô tả thêm rồi gửi lên POST /api/reports theo cuộc trò chuyện. Server chỉ lưu lại
+ * (chưa có trang quản trị), không tự chặn và không báo cho người kia.</p>
  */
 public class ReportUserBottomSheetFragment extends BottomSheetDialogFragment {
 
     public static final String TAG = "call_report_sheet";
 
     private static final String ARG_NAME = "name";
+    private static final String ARG_CONVERSATION_ID = "conversationId";
     private static final int[] REASON_ROW_IDS = {
             R.id.row_call_report_abusive,
             R.id.row_call_report_harassment,
@@ -41,10 +44,11 @@ public class ReportUserBottomSheetFragment extends BottomSheetDialogFragment {
     private String conversationName = "";
     private int selectedReasonId = View.NO_ID;
 
-    public static ReportUserBottomSheetFragment newInstance(@NonNull String name) {
+    public static ReportUserBottomSheetFragment newInstance(@NonNull String name, long conversationId) {
         ReportUserBottomSheetFragment fragment = new ReportUserBottomSheetFragment();
         Bundle args = new Bundle();
         args.putString(ARG_NAME, name);
+        args.putLong(ARG_CONVERSATION_ID, conversationId);
         fragment.setArguments(args);
         return fragment;
     }
@@ -90,12 +94,44 @@ public class ReportUserBottomSheetFragment extends BottomSheetDialogFragment {
                     .show();
             return;
         }
-        // TODO: gửi API báo cáo kèm lý do + mô tả khi backend sẵn sàng.
-        Toast.makeText(requireContext(),
-                        getString(R.string.call_report_sent, conversationName),
-                        Toast.LENGTH_SHORT)
-                .show();
-        dismiss();
+        Bundle args = getArguments();
+        long conversationId = args != null ? args.getLong(ARG_CONVERSATION_ID, 0) : 0;
+        String description = ((TextView) view.findViewById(R.id.et_call_report_description)).getText().toString().trim();
+        // Sheet có thể đóng trước khi server trả lời, nên giữ context ứng dụng để báo kết quả.
+        android.content.Context app = requireContext().getApplicationContext();
+        String name = conversationName;
+        view.findViewById(R.id.btn_call_report_submit).setEnabled(false);
+        new ChatRepository().report(conversationId, reasonFor(selectedReasonId), description.isEmpty() ? null : description,
+                new AuthRepository.Callback<Void>() {
+                    @Override
+                    public void onSuccess(Void data) {
+                        Toast.makeText(app, app.getString(R.string.call_report_sent, name), Toast.LENGTH_SHORT).show();
+                        if (isAdded()) {
+                            dismiss();
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        Toast.makeText(app, message, Toast.LENGTH_SHORT).show();
+                        View root = getView();
+                        if (root != null) {
+                            root.findViewById(R.id.btn_call_report_submit).setEnabled(true);
+                        }
+                    }
+                });
+    }
+
+    /** Lý do trên giao diện -> mã lý do của server. */
+    private static String reasonFor(int rowId) {
+        if (rowId == R.id.row_call_report_abusive) {
+            return "INSULT";
+        } else if (rowId == R.id.row_call_report_harassment) {
+            return "HARASSMENT";
+        } else if (rowId == R.id.row_call_report_spam) {
+            return "SPAM";
+        }
+        return "OTHER";
     }
 
     @Override
