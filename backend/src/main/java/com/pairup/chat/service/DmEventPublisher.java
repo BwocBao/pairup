@@ -13,7 +13,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * lưu tin bị hủy thì không có gì được đẩy. convertAndSendToUser tìm MỌI kết nối đang mở của người nhận (nhiều thiết bị cùng nhận).
  *
  * Người nhận ĐANG OFFLINE thì không nhận được tin này (WebSocket không lưu tin). Tin đã nằm trong CSDL, app lấy bù bằng
- * GET /api/conversations/{id}/messages?after=... khi nối lại; thông báo đẩy FCM sẽ bổ sung ở một chức năng sau.
+ * GET /api/conversations/{id}/messages?after=... khi nối lại. Người offline còn được báo bằng thông báo đẩy FCM
+ * (xem NotificationPushPublisher: nghe cùng MessageSentEvent, chỉ gửi khi người nhận không có WebSocket đang mở).
  *
  * Lỗi đẩy (ví dụ kết nối vừa đứt) chỉ ghi log, không làm hỏng việc gửi tin (tin đã được lưu).
  */

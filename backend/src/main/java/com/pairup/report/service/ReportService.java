@@ -52,6 +52,17 @@ public class ReportService {
         this.rateLimiter = rateLimiter;
     }
 
+    /**
+     * TẠO BÁO CÁO (lõi của POST /api/reports). Các bước:
+     * 1. Kiểm tra hình thức: đúng một trong sessionId / conversationId, lý do thuộc 4 giá trị cho phép, mô tả tối đa 500 ký tự (rỗng coi như không có).
+     * 2. Giới hạn tần suất theo NGƯỜI BÁO CÁO (mặc định 10 báo cáo mỗi giờ), quá thì 429.
+     * 3. Xác định nơi báo cáo và NGƯỜI BỊ BÁO CÁO. Người bị báo cáo luôn tính từ phía server (peerOf), không lấy từ app:
+     *    - sessionId: buổi ghép cặp phải có mình tham gia, và phải có phòng gọi đã mở (không thì 404 SESSION_NOT_FOUND);
+     *    - conversationId: mình phải là thành viên cuộc trò chuyện (không thì 404). Đây là đường dùng cho chat và cuộc gọi bạn bè.
+     * 4. Ghi bằng câu INSERT "thêm nếu chưa có" (xem ReportRepository): lặp lại hoặc hai máy bấm cùng lúc thì không thêm dòng nào,
+     *    và ta trả 409 ALREADY_REPORTED. Không có UPDATE hay thông báo nào gửi cho người kia.
+     * Trạng thái ban đầu luôn là PENDING; chưa có trang quản trị nên chưa ai chuyển nó sang trạng thái khác.
+     */
     @Transactional
     public ReportResponse create(Long me, ReportRequest req) {
         if (req == null || (req.sessionId() == null) == (req.conversationId() == null)) {

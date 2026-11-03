@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * KẾT BẠN trong một cuộc trò chuyện (mỗi cặp hai người có đúng một). Không có tìm kiếm người dùng: chỉ kết bạn được với người đã có
- * cuộc trò chuyện chung (sau này là người đã luyện cùng nhau, hiện nay là cuộc trò chuyện tạo bằng đường tạm).
+ * cuộc trò chuyện chung (cuộc trò chuyện sinh ra từ một buổi ghép cặp ngẫu nhiên, xem module match).
  *
  * TRẠNG THÁI lưu ở cuộc trò chuyện: NONE (chưa là bạn) -> REQUESTED (có một lời mời đang chờ, người gửi ở requestedBy) -> FRIENDS (đã là bạn).
  *   - Gửi lời mời khi NONE: thành REQUESTED, người kia được báo. Bên nhận LUÔN được hỏi lại, không tự thành bạn.

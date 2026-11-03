@@ -32,6 +32,23 @@ import com.example.pairup.push.PushNotifier;
  * và Agora SDK ({@link AgoraCall}: người kia vào/rời phòng, token sắp hết hạn). Trạng thái nằm trong {@link CallState}; quy tắc chuyển giai đoạn khi nhận
  * sự kiện nằm ở {@link CallSignals} (thuần, có test). Lớp này chỉ lo việc phụ khi giai đoạn đổi: đổ chuông, vào hoặc rời phòng, dịch vụ nền, dọn thông báo.</p>
  *
+ * <p>BẢN ĐỒ CÁC LUỒNG (đi từ đâu tới hàm nào):</p>
+ * <ol>
+ *   <li><b>Mình gọi đi</b>: nút gọi ở {@code ChatFragment} (hoặc "Mời luyện lại" ở màn Thông báo) -> {@code MainActivity#withCallPermissions} (xin camera, micro)
+ *       -> {@link #start} (OUTGOING ngay, gọi {@code POST /api/conversations/{id}/call}) -> {@link #onStartResult}. Người kia nhận thì server đẩy sự kiện
+ *       ACCEPTED kèm token ({@link #onCallEvent} -> {@link CallSignals#apply}) -> CONNECTED -> {@link #joinRoom}.</li>
+ *   <li><b>Có người gọi, app đang mở</b>: server đẩy INVITE qua WebSocket -> {@link ChatRealtime} -> {@link #onCallEvent} -> {@link CallSignals#apply} (INCOMING)
+ *       -> {@link #afterPhaseChange} đổ chuông; {@code MainActivity#observeCall} tự mở màn gọi. Bấm Trả lời -> {@link #accept} (API trả luôn token).</li>
+ *   <li><b>Có người gọi, app tắt hoặc ở nền</b>: server đẩy FCM CALL_INVITE -> {@code PairUpMessagingService} (kiểm tra còn đổ chuông thật) -> {@code PushNotifier}
+ *       dựng thông báo cuộc gọi (chuông lặp, full-screen intent trên màn hình khóa) -> người dùng chạm -> {@code MainActivity} đọc extra {@code EXTRA_OPEN_CALL}
+ *       -> {@link #openIncoming} (hỏi server rồi mới hiện màn trả lời). Người gọi hủy hoặc hết hạn thì FCM CALL_CANCEL gỡ thông báo.</li>
+ *   <li><b>Kết thúc</b>: bấm nút đỏ -> {@link #declineOrEnd} / {@link #hangUp} (API {@code reject} / {@code end}); hoặc nhận sự kiện REJECTED, CANCELLED, EXPIRED, ENDED
+ *       từ server. Cả hai đường đều qua {@link #afterPhaseChange}: tắt chuông, rời phòng, tắt dịch vụ nền, gỡ thông báo.</li>
+ *   <li><b>Lỡ sự kiện</b> (mất mạng, máy ngủ): {@link #resync} hỏi lại {@code GET /api/calls/{id}} khi nối lại WebSocket hoặc quá hạn đổ chuông 2 giây
+ *       mà không thấy sự kiện nào.</li>
+ *   <li><b>Token Agora hết hạn</b> (khoảng 1 giờ): SDK báo {@code onTokenWillExpire} -> {@link #renewToken} xin token mới bằng cùng API {@code GET /api/calls/{id}}.</li>
+ * </ol>
+ *
  * <p>Mọi hàm gọi trên MAIN thread. Quyền camera và micro phải xin TRƯỚC khi gọi {@link #start} hoặc {@link #accept} (xem {@code MainActivity#withCallPermissions}).</p>
  *
  * <p>Chống lỗi do sự kiện đến sai thứ tự: khi mình bấm nhận/từ chối/hủy thì cuộc gọi chuyển sang trạng thái mới NGAY (lạc quan), nên các sự kiện server

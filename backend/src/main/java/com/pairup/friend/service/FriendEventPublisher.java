@@ -17,7 +17,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 /**
  * Đẩy sự kiện kết bạn xuống app qua WebSocket (kênh riêng /user/queue/friend). Chỉ chạy SAU KHI giao dịch đã commit (cùng cách với tin nhắn,
  * xem DmEventPublisher): giao dịch bị hủy thì không có gì được đẩy. Người nhận đang offline thì không nhận được; lời mời vẫn nằm trong bảng
- * notification và trạng thái nằm trong cuộc trò chuyện (app lấy lại bằng GET /api/conversations), thông báo đẩy FCM sẽ bổ sung sau.
+ * notification và trạng thái nằm trong cuộc trò chuyện (app lấy lại bằng GET /api/conversations). Người offline còn được báo bằng FCM
+ * (xem NotificationPushPublisher: nghe cùng các sự kiện FriendRequested, FriendsMade).
  * Lỗi đẩy chỉ ghi log, không làm hỏng việc kết bạn (đã lưu).
  */
 @Component
