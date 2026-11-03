@@ -1,6 +1,5 @@
 package com.pairup.auth.service;
 
-import com.pairup.auth.entity.EmailCode.Purpose;
 import com.pairup.common.mail.EmailSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,29 +25,20 @@ public class CodeMailListener {
     private static final Logger log = LoggerFactory.getLogger(CodeMailListener.class);
 
     private final EmailSender sender;
+    private final CodeMailRenderer renderer;
 
-    public CodeMailListener(EmailSender sender) {
+    public CodeMailListener(EmailSender sender, CodeMailRenderer renderer) {
         this.sender = sender;
+        this.renderer = renderer;
     }
 
     @Async("mailExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onCodeIssued(CodeIssuedEvent e) {
-        long minutes = Math.max(1, e.validFor().toMinutes());
-        String subject;
-        String intro;
-        if (e.purpose() == Purpose.VERIFY_EMAIL) {
-            subject = "Mã xác nhận email PairUp";
-            intro = "Mã xác nhận email của bạn là:";
-        } else {
-            subject = "Mã đặt lại mật khẩu PairUp";
-            intro = "Mã đặt lại mật khẩu của bạn là:";
-        }
-        String body = "Xin chào,\n\n" + intro + " " + e.code() + "\n\n"
-                + "Mã có hiệu lực trong " + minutes + " phút. Không chia sẻ mã này với bất kỳ ai.\n\n"
-                + "Nếu bạn không yêu cầu, hãy bỏ qua email này.\n\nPairUp";
         try {
-            sender.send(e.email(), subject, body);
+            // Nội dung dựng bằng mẫu Thymeleaf (HTML có logo) kèm bản chữ thuần dự phòng, xem CodeMailRenderer
+            CodeMailRenderer.Rendered mail = renderer.render(e);
+            sender.sendHtml(e.email(), mail.subject(), mail.html(), mail.text());
         } catch (Exception ex) {
             log.error("Gửi email {} tới {} thất bại", e.purpose(), mask(e.email()), ex);
         }

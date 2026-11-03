@@ -40,6 +40,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
+        <!-- Dựng nội dung HTML của email (mẫu nằm ở src/main/resources/templates/mail) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
         <!-- Lưu ảnh (ảnh đại diện, sau này cả ảnh báo lỗi) trên Cloudinary -->
         <dependency>
             <groupId>com.cloudinary</groupId>

@@ -4,6 +4,7 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,26 @@ public class SmtpEmailSender implements EmailSender {
     public SmtpEmailSender(JavaMailSender mailSender, @Value("${pairup.mail.from}") String from) {
         this.mailSender = mailSender;
         this.from = from;
+    }
+
+    /** Logo đính kèm vào thư và được HTML gọi bằng {@code cid:logo} (Gmail không hiện ảnh nhúng dạng data: và chặn SVG). */
+    private static final ClassPathResource LOGO = new ClassPathResource("mail/logo.png");
+
+    @Override
+    public void sendHtml(String to, String subject, String html, String plainText) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            // true = nhiều phần: bản chữ thuần + bản HTML + ảnh logo đính kèm gắn vào HTML (multipart/related)
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(new InternetAddress(from, "PairUp", "UTF-8"));
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(plainText, html);    // (chữ thuần, HTML)
+            helper.addInline("logo", LOGO, "image/png");
+            mailSender.send(message);
+        } catch (Exception e) {
+            throw new IllegalStateException("Gửi email thất bại", e);
+        }
     }
 
     @Override
