@@ -157,6 +157,10 @@ public interface PairUpApi {
     @POST("api/conversations/{id}/friend-request/decline")
     Call<Conversation> declineFriend(@Path("id") long conversationId);
 
+    /** Hủy bạn: về NONE (hai người vẫn còn cuộc trò chuyện, không báo gì cho người kia). */
+    @DELETE("api/conversations/{id}/friend")
+    Call<Conversation> unfriend(@Path("id") long conversationId);
+
     // ------------------------------------------------------------------ thông báo
 
     /** before: id của dòng cuối trang trước (null = từ mới nhất); limit 1 đến 100 (null = 30); unreadOnly cho bộ lọc "Chưa đọc". */

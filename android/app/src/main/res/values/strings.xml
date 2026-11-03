@@ -237,10 +237,10 @@
 
     <!-- Dialog Hủy bạn luyện / Chặn (Figma 335:2542, 337:1474) -->
     <string name="chat_cancel_practice_dialog_title">Hủy bạn với %1$s?</string>
-    <string name="chat_cancel_practice_dialog_message">Tin nhắn giữa bạn và %1$s sẽ không được tiếp tục. Hai bạn chỉ trở thành bạn khi Lưu bạn luyện ở một buổi gọi sau</string>
+    <string name="chat_cancel_practice_dialog_message">Hai bạn sẽ không còn là bạn bè và không gọi video cho nhau được nữa. Lịch sử tin nhắn với %1$s vẫn còn, bạn có thể gửi lời mời kết bạn lại sau</string>
     <string name="chat_cancel_practice_dialog_keep">Giữ lại</string>
     <string name="chat_cancel_practice_dialog_confirm">Hủy bạn</string>
-    <string name="chat_cancel_practice_done">Đã hủy bạn luyện với %1$s</string>
+    <string name="chat_cancel_practice_done">Đã hủy bạn với %1$s</string>
 
     <string name="chat_block_dialog_title">Chặn %1$s?</string>
     <string name="chat_block_dialog_message">%1$s và bạn sẽ không được ghép cặp hoặc mời luyện cùng với nhau. Bạn có thể bỏ chặn trong %2$s</string>

@@ -14,17 +14,17 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.example.pairup.R;
+import com.example.pairup.data.AuthRepository;
 import com.example.pairup.core.ui.ChatAvatar;
 
 /**
  * Dialog "Hủy bạn luyện" - Figma 335:2542 (Frame 229).
  *
  * <p>Mở từ bottom sheet tùy chọn của màn Đoạn chat. "Giữ lại" chỉ đóng dialog;
- * "Hủy bạn" sẽ hủy kết đôi rồi quay về danh sách tin nhắn.
- * TODO: gọi API hủy bạn luyện khi backend sẵn sàng.</p>
+ * "Hủy bạn" gọi {@code DELETE /api/conversations/{id}/friend} rồi ở lại đoạn chat (lịch sử còn, thanh kết bạn đổi về "Kết bạn").</p>
  */
 public class CancelPracticeDialogFragment extends DialogFragment {
 
@@ -89,14 +89,32 @@ public class CancelPracticeDialogFragment extends DialogFragment {
     }
 
     private void confirm(@NonNull String name) {
-        // TODO: gọi API hủy bạn luyện; hiện chỉ báo trên máy.
-        Toast.makeText(requireContext(),
-                getString(R.string.chat_cancel_practice_done, name), Toast.LENGTH_SHORT).show();
-
         Fragment parent = getParentFragment();
-        dismiss();
-        if (parent != null) {
-            NavHostFragment.findNavController(parent).navigateUp();
+        if (parent == null) {
+            dismiss();
+            return;
         }
+        View confirmButton = requireView().findViewById(R.id.btn_chat_dialog_confirm);
+        confirmButton.setEnabled(false);
+        android.content.Context app = requireContext().getApplicationContext();
+        // ViewModel của đoạn chat đã có sẵn (hộp thoại chỉ mở được từ đoạn chat), nên thanh kết bạn tự cập nhật theo kết quả
+        new ViewModelProvider(parent).get(ChatViewModel.class).unfriend(new AuthRepository.Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                Toast.makeText(app, app.getString(R.string.chat_cancel_practice_done, name), Toast.LENGTH_SHORT).show();
+                if (isAdded()) {
+                    dismiss();
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                Toast.makeText(app, message, Toast.LENGTH_SHORT).show();
+                View root = getView();
+                if (root != null) {
+                    root.findViewById(R.id.btn_chat_dialog_confirm).setEnabled(true);
+                }
+            }
+        });
     }
 }

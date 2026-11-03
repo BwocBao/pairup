@@ -28,7 +28,17 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Một đoạn chat: tải lịch sử, gửi và nhận tin thời gian thực, đã đọc, đang nhập, chặn.
+ * Một đoạn chat: tải lịch sử, gửi và nhận tin thời gian thực, đã đọc, đang nhập, kết bạn, hủy bạn, chặn.
+ *
+ * <p><b>Kết bạn và hủy bạn:</b> trạng thái nằm trong {@code friendStatus} (NONE, REQUEST_SENT, REQUEST_RECEIVED, FRIENDS; server là nguồn sự thật).
+ * {@link #refreshFriend} lấy trạng thái từ danh sách cuộc trò chuyện khi mở chat, khi WebSocket nối lại và khi có sự kiện kết bạn
+ * ({@code onNotificationHint}), nên bên kia chấp nhận thì thanh kết bạn của mình tự đổi. Các nút gọi API rồi cập nhật ngay từ kết quả:
+ * "Kết bạn" -> {@link #sendFriendRequest}, "Chấp nhận" -> {@link #acceptFriend}, "Từ chối" -> {@link #declineFriend} (cùng đi qua {@code answerFriend}, thành công
+ * thì còn gỡ thông báo kết bạn trên thanh trạng thái), "Hủy bạn" (menu chat) -> {@link #unfriend}. {@code ChatFragment} dựa vào {@code friendStatus} để
+ * hiện thanh kết bạn, và khi chưa là FRIENDS thì làm mờ nút gọi video và báo một dòng thay vì gọi (server vẫn chặn lại bằng 403 NOT_FRIENDS).</p>
+ *
+ * <p><b>Chặn:</b> {@link #block} gọi API chặn; trạng thái NONE, BLOCKED_BY_ME, BLOCKED_ME quyết định hiện ô nhập hay khung "đã chặn". Chặn giữa chừng một
+ * cuộc gọi thì server tự kết thúc cuộc gọi đó (xem CallService.onBlocked ở backend).</p>
  *
  * <p><b>Nguyên tắc (xem docs/android-guide.md mục 6.4, 6.5):</b></p>
  * <ul>
@@ -415,6 +425,7 @@ public class ChatViewModel extends AndroidViewModel {
             public void onSuccess(com.example.pairup.network.ApiModels.Conversation c) {
                 friendBusy = false;
                 applyFriend(c);
+                com.example.pairup.push.PushNotifier.cancelFriend(getApplication(), conversationId);   // lời mời đã xử lý: gỡ thông báo trên thanh trạng thái
             }
 
             @Override
@@ -431,6 +442,22 @@ public class ChatViewModel extends AndroidViewModel {
         } else {
             repository.declineFriend(conversationId, done);
         }
+    }
+
+    /** Hủy bạn (nút "Hủy bạn" trong menu chat). Thành công thì thanh kết bạn tự đổi về "Kết bạn". */
+    public void unfriend(AuthRepository.Callback<Void> callback) {
+        repository.unfriend(conversationId, new AuthRepository.Callback<com.example.pairup.network.ApiModels.Conversation>() {
+            @Override
+            public void onSuccess(com.example.pairup.network.ApiModels.Conversation c) {
+                applyFriend(c);
+                callback.onSuccess(null);
+            }
+
+            @Override
+            public void onError(String message) {
+                callback.onError(message);
+            }
+        });
     }
 
     private void applyFriend(com.example.pairup.network.ApiModels.Conversation c) {

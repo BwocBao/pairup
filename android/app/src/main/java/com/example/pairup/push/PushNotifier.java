@@ -80,6 +80,16 @@ public final class PushNotifier {
         NotificationManagerCompat.from(context).cancelAll();
     }
 
+    /** Gỡ thông báo tin nhắn của một cuộc trò chuyện (người dùng đã mở đoạn chat đó và thấy tin rồi). Thông báo kết bạn giữ lại tới khi trả lời lời mời ({@link #cancelFriend}). */
+    public static void cancelMessages(@NonNull Context context, long conversationId) {
+        NotificationManagerCompat.from(context).cancel(TAG_MESSAGE, (int) conversationId);
+    }
+
+    /** Gỡ thông báo kết bạn của một cuộc trò chuyện (lời mời đã được chấp nhận hoặc từ chối). */
+    public static void cancelFriend(@NonNull Context context, long conversationId) {
+        NotificationManagerCompat.from(context).cancel(TAG_FRIEND, (int) conversationId);
+    }
+
     /** Gỡ thông báo cuộc gọi đến của {@code callId} (đã hiện màn trả lời, hoặc cuộc gọi đã xong). */
     public static void cancelCall(@NonNull Context context, @NonNull String callId) {
         NotificationManagerCompat.from(context).cancel(TAG_CALL, callNotificationId(callId));

@@ -214,6 +214,7 @@ public class NotificationsViewModel extends AndroidViewModel {
         AuthRepository.Callback<Conversation> done = new AuthRepository.Callback<Conversation>() {
             @Override
             public void onSuccess(Conversation data) {
+                com.example.pairup.push.PushNotifier.cancelFriend(getApplication(), notification.conversationId);
                 // server không tự đánh dấu đã đọc khi trả lời lời mời
                 repository.markRead(notification.id, new AuthRepository.Callback<Void>() {
                     @Override

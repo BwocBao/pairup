@@ -86,6 +86,11 @@ public final class ChatRepository {
         api.declineFriend(conversationId).enqueue(new ResultCallback<>(callback, false));
     }
 
+    /** Hủy bạn; kết quả là tóm tắt cuộc trò chuyện với {@code friendStatus} mới (NONE). Lịch sử chat vẫn còn. */
+    public void unfriend(long conversationId, AuthRepository.Callback<Conversation> callback) {
+        api.unfriend(conversationId).enqueue(new ResultCallback<>(callback, false));
+    }
+
     /** Chặn người kia trong cuộc trò chuyện này (chặn lặp lại vô hại). */
     public void block(long conversationId, AuthRepository.Callback<Void> callback) {
         api.block(conversationId).enqueue(new ResultCallback<>(callback, true));

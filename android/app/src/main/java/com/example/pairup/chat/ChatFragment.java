@@ -397,6 +397,13 @@ public class ChatFragment extends Fragment {
         }
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        // mở đoạn chat là đã thấy tin của cuộc này: gỡ thông báo tin nhắn trên thanh trạng thái (thông báo kết bạn chỉ gỡ khi đã trả lời lời mời)
+        com.example.pairup.push.PushNotifier.cancelMessages(requireContext(), requireArguments().getLong(ARG_ID));
+    }
+
     private void handleOption(@Nullable String action) {
         if (action == null) {
             return;
