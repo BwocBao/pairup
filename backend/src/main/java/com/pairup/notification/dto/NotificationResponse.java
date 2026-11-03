@@ -7,7 +7,8 @@ import java.time.Instant;
 /**
  * Một thông báo trong màn Thông báo. App tự dựng câu chữ và nút từ {@code type}:
  * FRIEND_REQUEST (A muốn kết bạn; còn nút Chấp nhận / Từ chối khi {@code resolved} = false), FRIEND_ACCEPTED (hai bạn đã là bạn),
- * FRIEND_DECLINED (A đã từ chối kết bạn), MISSED_CALL (cuộc gọi lỡ từ A, nút "Mời luyện lại" = gọi lại).
+ * FRIEND_DECLINED (A đã từ chối kết bạn), MISSED_CALL (cuộc gọi lỡ từ A, nút "Mời luyện lại" = gọi lại; chỉ hiện khi {@code resolved} = false,
+ * và mỗi cuộc trò chuyện chỉ còn nút ở cuộc gọi lỡ mới nhất).
  */
 public record NotificationResponse(
         @Schema(description = "Mã thông báo (dùng để đánh dấu đã đọc và để phân trang).", example = "58")
@@ -19,7 +20,7 @@ public record NotificationResponse(
         @Schema(description = "Cuộc trò chuyện liên quan: dùng để mở màn chat và gọi các API kết bạn (`.../friend-request/accept|decline`) hoặc gọi lại (`.../call`).",
                 nullable = true, example = "12")
         Long conversationId,
-        @Schema(description = "Đã xử lý xong. Chỉ có ý nghĩa với FRIEND_REQUEST: `true` thì ẨN nút Chấp nhận / Từ chối (đã trả lời, hoặc hai người đã thành bạn).", example = "false")
+        @Schema(description = "Đã xử lý xong. Với FRIEND_REQUEST: `true` thì ẨN nút Chấp nhận / Từ chối (đã trả lời, hoặc hai người đã thành bạn). Với MISSED_CALL: `true` thì ẨN nút Mời luyện lại (hai người đã liên lạc được, hoặc đã có cuộc gọi lỡ mới hơn).", example = "false")
         boolean resolved,
         @Schema(description = "Đã đọc. `false` thì vẽ nền xanh và tính vào số chưa đọc.", example = "false")
         boolean read,

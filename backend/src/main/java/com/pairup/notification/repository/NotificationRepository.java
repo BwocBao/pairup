@@ -53,4 +53,14 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query(value = "UPDATE notification SET resolved_at = now() "
             + "WHERE conversation_id = :conversationId AND type = 'FRIEND_REQUEST' AND resolved_at IS NULL", nativeQuery = true)
     int resolveFriendRequests(@Param("conversationId") Long conversationId);
+
+    /**
+     * Đóng mọi cuộc gọi lỡ còn mở của một cuộc trò chuyện (đặt resolved_at): app ẩn nút "Mời luyện lại", chỉ còn dòng "đã lỡ cuộc gọi".
+     * Gọi khi hai người đã liên lạc được (một cuộc gọi được nhận hoặc bị từ chối), và trước khi ghi một cuộc gọi lỡ MỚI, để mỗi cuộc trò chuyện
+     * chỉ có MỘT nút mời gọi lại, ở cuộc gọi lỡ mới nhất.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE notification SET resolved_at = now() "
+            + "WHERE conversation_id = :conversationId AND type = 'MISSED_CALL' AND resolved_at IS NULL", nativeQuery = true)
+    int resolveMissedCalls(@Param("conversationId") Long conversationId);
 }

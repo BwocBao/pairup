@@ -151,7 +151,7 @@ public class CallService {
         UUID id = UUID.randomUUID();
         if (activity.isBusy(peer, now)) {
             calls.insertBusy(id, conv.getId(), me, peer, now);
-            notifications.add(peer, MISSED_CALL, me, conv.getId());
+            addMissedCall(peer, me, conv.getId());
             return new Started(view(me, load(id), now), true);
         }
         Instant expiresAt = now.plusSeconds(ringSeconds);
@@ -185,6 +185,7 @@ public class CallService {
         Instant now = Instant.now();
         if (calls.reject(callId, me, now) == 1) {
             DirectCall done = load(callId);
+            notifications.resolveMissedCalls(done.getConversationId());      // hai người đã liên lạc (dù là từ chối): hết nút "Mời luyện lại"
             events.publishEvent(closed(REJECTED, done, null));
             return view(me, done, now);
         }
@@ -208,7 +209,7 @@ public class CallService {
         Instant now = Instant.now();
         if (calls.cancel(callId, me, now) == 1) {
             DirectCall done = load(callId);
-            notifications.add(done.getCalleeId(), MISSED_CALL, done.getCallerId(), done.getConversationId());
+            addMissedCall(done.getCalleeId(), done.getCallerId(), done.getConversationId());
             events.publishEvent(closed(CANCELLED, done, null));
             return view(me, done, now);
         }
@@ -273,6 +274,7 @@ public class CallService {
     private CallResponse acceptRinging(Long me, UUID callId, Instant now) {
         if (calls.accept(callId, me, now) == 1) {
             DirectCall c = load(callId);
+            notifications.resolveMissedCalls(c.getConversationId());         // nghe máy rồi: hết nút "Mời luyện lại"
             UUID sessionId = UUID.randomUUID();
             String channel = "pu" + sessionId.toString().replace("-", "");
             sessions.open(sessionId, callId, channel, now);
@@ -308,9 +310,18 @@ public class CallService {
     private void markExpired(List<UUID> ids) {
         for (UUID id : ids) {
             DirectCall c = load(id);
-            notifications.add(c.getCalleeId(), MISSED_CALL, c.getCallerId(), c.getConversationId());
+            addMissedCall(c.getCalleeId(), c.getCallerId(), c.getConversationId());
             events.publishEvent(closed(EXPIRED, c, null));
         }
+    }
+
+    /**
+     * Ghi mục "cuộc gọi lỡ" cho người được gọi. Đóng các cuộc gọi lỡ cũ của cuộc trò chuyện này trước (đặt resolved_at), nên người dùng chỉ thấy
+     * MỘT nút "Mời luyện lại" cho mỗi người, ở cuộc gọi lỡ mới nhất, chứ không phải cả dãy nút cho từng lần gọi lỡ.
+     */
+    private void addMissedCall(Long calleeId, Long callerId, Long conversationId) {
+        notifications.resolveMissedCalls(conversationId);
+        notifications.add(calleeId, MISSED_CALL, callerId, conversationId);
     }
 
     /** Giữ khóa người dùng của cả hai bên theo thứ tự id tăng dần (xem UserActivity.lockBoth). */

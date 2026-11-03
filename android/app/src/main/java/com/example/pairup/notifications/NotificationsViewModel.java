@@ -289,7 +289,8 @@ public class NotificationsViewModel extends AndroidViewModel {
             case "MISSED_CALL":
                 messageRes = R.string.notification_missed_call;
                 badge = AppNotification.Badge.MISSED_CALL;
-                if (n.conversationId != null) {
+                // nút chỉ còn ở cuộc gọi lỡ mới nhất và chưa liên lạc lại được; server đặt resolved khi đã gọi lại xong hoặc có cuộc gọi lỡ mới hơn
+                if (!n.resolved && n.conversationId != null) {
                     actions = List.of(new NotificationAction(NotificationAction.Style.INVITE,
                             R.string.notification_action_invite_again, R.drawable.ic_notification_invite));
                 }

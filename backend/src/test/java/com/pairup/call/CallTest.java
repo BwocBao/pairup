@@ -477,6 +477,59 @@ class CallTest extends ChatTestBase {
         assertThat(sessionRows()).isZero();
     }
 
+    /** Cờ resolved của các mục cuộc gọi lỡ của {@code who} theo API Thông báo (mới nhất trước): false = app hiện nút "Mời luyện lại". */
+    private List<Boolean> missedCallButtons(Account who) {
+        var r = api.get("/api/notifications", who.accessToken());
+        assertThat(r.status()).isEqualTo(200);
+        return r.at("$.items[?(@.type=='MISSED_CALL')].resolved");
+    }
+
+    @Test
+    @DisplayName("Mời luyện lại: người kia nghe máy thì mục cuộc gọi lỡ được đóng (hết nút), mục vẫn còn trong danh sách")
+    void callbackAnsweredClosesMissedCallButton() {
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        long conv = friends(a, b);
+        assertThat(act(a, startCall(a, conv), "end").status()).isEqualTo(200);            // a gọi rồi hủy: b lỡ cuộc gọi
+        assertThat(missedCallButtons(b)).containsExactly(false);
+
+        String callback = startCall(b, conv);                                             // b bấm "Mời luyện lại"
+        assertThat(missedCallButtons(b)).as("mới gọi, chưa ai nghe máy").containsExactly(false);
+        assertThat(act(a, callback, "accept").status()).isEqualTo(200);
+
+        assertThat(missedCallButtons(b)).containsExactly(true);
+        assertThat(missedCalls(b)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Mời luyện lại: người kia từ chối cũng đóng mục cuộc gọi lỡ (hết nút)")
+    void callbackRejectedClosesMissedCallButton() {
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        long conv = friends(a, b);
+        assertThat(act(a, startCall(a, conv), "end").status()).isEqualTo(200);
+        assertThat(missedCallButtons(b)).containsExactly(false);
+
+        String callback = startCall(b, conv);
+        assertThat(act(a, callback, "reject").status()).isEqualTo(200);
+
+        assertThat(missedCallButtons(b)).containsExactly(true);
+    }
+
+    @Test
+    @DisplayName("Lỡ nhiều lần liên tiếp: mọi mục đều còn trong danh sách nhưng chỉ cuộc gọi lỡ MỚI NHẤT còn nút mời gọi lại")
+    void onlyNewestMissedCallKeepsButton() {
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        long conv = friends(a, b);
+        for (int i = 0; i < 3; i++) {
+            assertThat(act(a, startCall(a, conv), "end").status()).isEqualTo(200);
+        }
+
+        assertThat(missedCalls(b)).isEqualTo(3);
+        assertThat(missedCallButtons(b)).containsExactly(false, true, true);              // mới nhất trước
+    }
+
     @Test
     @DisplayName("Người được gọi bấm 'kết thúc' khi còn đổ chuông bị từ chối (409 NOT_CALLER): họ phải dùng từ chối")
     void calleeCannotCancel() {
