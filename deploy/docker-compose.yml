@@ -4,32 +4,39 @@
 #     docker compose -f deploy/docker-compose.yml up -d --build
 # Sau đó mở Swagger:  http://localhost:8080/swagger-ui.html
 #
-# Xem mã xác nhận email (đang ở chế độ MAIL_MODE=log nên email KHÔNG gửi thật, mã được in ra log):
+# CẤU HÌNH RIÊNG (khóa Agora, email...): sao chép deploy/.env.example thành deploy/.env rồi điền (file .env đã nằm trong .gitignore, KHÔNG commit).
+# Không có deploy/.env thì vẫn chạy: có dữ liệu demo, chat và kết bạn dùng được; riêng gọi video cần khóa Agora.
+#
+# DỮ LIỆU DEMO (mặc định BẬT): lần chạy đầu tự có sẵn tài khoản, bạn bè, tin nhắn và thông báo (xem DemoDataSeeder). Đăng nhập app bằng
+#     an@pairup.test   hoặc   binh@pairup.test      mật khẩu: Demo1234       (hai tài khoản này đã là bạn của nhau, gọi video được)
+# Tắt: đặt DEMO_SEED=false trong deploy/.env. Nạp lại từ đầu: docker compose -f deploy/docker-compose.yml down -v rồi up lại.
+#
+# EMAIL: mặc định MAIL_MODE=log (mã xác nhận in ra log, KHÔNG gửi thật). Tài khoản demo không cần mã nên đăng nhập được ngay; chỉ khi ĐĂNG KÝ
+# tài khoản mới mới cần mã. Xem mã trong log:
 #     docker compose -f deploy/docker-compose.yml logs backend | grep MAIL-LOG        (Windows PowerShell: ... | Select-String MAIL-LOG)
+# Muốn gửi email thật: MAIL_MODE=smtp cùng MAIL_USERNAME và MAIL_PASSWORD (mật khẩu ứng dụng Gmail) trong deploy/.env.
+#
+# THÔNG BÁO ĐẨY (FCM) khi app tắt: cần khóa Firebase riêng của server, xem deploy/docker-compose.fcm.yml. Không có thì app đang mở vẫn
+# nhận tin và cuộc gọi đến qua WebSocket.
+#
 # Xem log: docker compose -f deploy/docker-compose.yml logs -f backend
 # Tắt (giữ dữ liệu):        docker compose -f deploy/docker-compose.yml stop
 # Xóa sạch dữ liệu:         docker compose -f deploy/docker-compose.yml down -v
 # Cập nhật sau khi git pull: chạy lại lệnh "up -d --build" ở trên.
 #
 # Địa chỉ cho app: máy ảo Android http://10.0.2.2:8080/ (WebSocket ws://10.0.2.2:8080/ws);
-# điện thoại thật cùng Wi-Fi dùng IP của máy chạy Docker.
+# điện thoại thật cùng Wi-Fi dùng IP của máy chạy Docker (ví dụ http://192.168.1.10:8080/; trên Windows phải cho phép cổng 8080 qua tường lửa).
+# Build app trỏ tới địa chỉ khác: ./gradlew assembleDebug -Ppairup.apiBaseUrl=http://192.168.1.10:8080/
 #
-# CHỈ DÙNG ĐỂ PHÁT TRIỂN: mật khẩu và khóa bí mật bên dưới là giá trị mặc định công khai, email không gửi thật,
-# và bật đường tạo cuộc trò chuyện tạm. Môi trường thật phải dùng cấu hình khác (xem bảng việc cần làm trước khi deploy).
+# CHỈ DÙNG ĐỂ PHÁT TRIỂN VÀ THỬ NGHIỆM: mật khẩu CSDL, khóa bí mật và mật khẩu tài khoản demo bên dưới là giá trị mặc định công khai, và còn bật
+# công cụ thử "tự khai báo vừa luyện xong" (PRACTICE_DEV) cùng việc cho ghép lại người đã ghép (MATCH_ALLOW_REMATCH).
+# Môi trường thật phải dùng cấu hình khác (xem bảng việc cần làm trước khi deploy).
 #
-# TÙY CHỌN: muốn thử ảnh đại diện (lưu Cloudinary) thì tạo file deploy/.env (đã nằm trong .gitignore) gồm:
-#     STORAGE_MODE=cloudinary
-#     CLOUDINARY_CLOUD_NAME=...
-#     CLOUDINARY_API_KEY=...
-#     CLOUDINARY_API_SECRET=...
-# Không có file này thì mọi chức năng vẫn chạy, riêng API ảnh đại diện trả 503.
+# TÙY CHỌN: ảnh đại diện (lưu Cloudinary): trong deploy/.env đặt STORAGE_MODE=cloudinary, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET.
+# Không có thì mọi chức năng vẫn chạy, riêng API ảnh đại diện trả 503.
 #
-# TÙY CHỌN: muốn thử gọi video thì thêm vào cùng file deploy/.env hai dòng (bạn backend đưa riêng, KHÔNG commit, KHÔNG đăng lên nhóm chat công khai):
-#     AGORA_APP_ID=...
-#     AGORA_APP_CERTIFICATE=...
-# Không có thì API gọi video VÀ ghép cặp trả 503 CALL_NOT_CONFIGURED. Chỉ muốn thử CHAT trong ghép cặp (chưa có Agora thật)? Đặt AGORA_APP_ID=bat-ky-chuoi-nao, bỏ trống AGORA_APP_CERTIFICATE:
-# ghép cặp và chat chạy được, riêng phần vào phòng gọi thì không (token rỗng). Thông báo đẩy (FCM) không chạy trong Docker này (cần khóa Firebase riêng của server):
-# khi app mở vẫn nhận cuộc gọi đến qua WebSocket.
+# TÙY CHỌN: gọi video: trong deploy/.env đặt AGORA_APP_ID và AGORA_APP_CERTIFICATE (bạn backend đưa riêng, KHÔNG commit, KHÔNG đăng lên nhóm chat công khai).
+# Không có thì API gọi video VÀ ghép cặp trả 503 CALL_NOT_CONFIGURED.
 name: pairup
 
 services:
@@ -72,13 +79,17 @@ services:
       SPRING_DATASOURCE_USERNAME: pairup
       SPRING_DATASOURCE_PASSWORD: pairup
       SPRING_DATA_REDIS_HOST: redis
-      MAIL_MODE: log
+      DEMO_SEED: ${DEMO_SEED:-true}          # nạp tài khoản và dữ liệu demo lúc khởi động (xem đầu file)
+      MAIL_MODE: ${MAIL_MODE:-log}           # log = in mã ra log; smtp = gửi email thật
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       PRACTICE_DEV: "true"
-      MATCH_ALLOW_REMATCH: "true"          # hai tài khoản thử được ghép lại nhiều lần
+      MATCH_ALLOW_REMATCH: "true"            # hai tài khoản thử được ghép lại nhiều lần
       STORAGE_MODE: ${STORAGE_MODE:-none}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-pairup-dev}
       # Gọi video (Agora). Không có thì bấm gọi trả 503 CALL_NOT_CONFIGURED; các chức năng khác vẫn chạy
       AGORA_APP_ID: ${AGORA_APP_ID:-}
       AGORA_APP_CERTIFICATE: ${AGORA_APP_CERTIFICATE:-}

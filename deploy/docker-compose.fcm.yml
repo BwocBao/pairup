@@ -1,0 +1,19 @@
+# BỔ SUNG thông báo đẩy (FCM) cho docker-compose.yml: tin nhắn, kết bạn và CUỘC GỌI ĐẾN khi app tắt hoặc ở nền.
+# Chỉ cần khi muốn thử đúng như app thật; không dùng thì app đang mở vẫn nhận mọi thứ qua WebSocket.
+#
+# CẦN: file khóa service account của Firebase (JSON) do bạn backend đưa riêng. KHÔNG commit, KHÔNG đăng lên nhóm chat công khai.
+# Đặt file ở đâu đó NGOÀI thư mục dự án rồi chỉ đường dẫn trong deploy/.env:
+#     FIREBASE_KEY_FILE=D:/dev/secrets/ten-file-khoa.json
+#
+# Chạy (gộp hai file compose):
+#     docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.fcm.yml up -d --build
+#
+# Máy thật hoặc máy ảo phải có Google Play Services và app phải được build kèm google-services.json của CÙNG dự án Firebase
+# (xem android/app/build.gradle.kts), nếu không máy không nhận được tin.
+services:
+  backend:
+    environment:
+      PUSH_MODE: fcm
+      FIREBASE_CREDENTIALS_FILE: /run/secrets/firebase.json
+    volumes:
+      - ${FIREBASE_KEY_FILE:?Chưa đặt FIREBASE_KEY_FILE trong deploy/.env (đường dẫn tới file khóa Firebase)}:/run/secrets/firebase.json:ro
