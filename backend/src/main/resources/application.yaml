@@ -138,6 +138,9 @@ pairup:
       api-key: ${CLOUDINARY_API_KEY:}
       api-secret: ${CLOUDINARY_API_SECRET:}   # KHÔNG ghi trực tiếp vào file, KHÔNG commit, KHÔNG dán vào chat
       folder: ${CLOUDINARY_FOLDER:pairup-dev} # thư mục gốc; máy dev và máy chạy thật dùng tên khác nhau để khỏi ghi đè ảnh nhau
+  # Dữ liệu demo (xem DemoDataSeeder): tài khoản mật khẩu CÔNG KHAI, chỉ bật khi thử với bạn. PHẢI để false khi chạy thật.
+  demo:
+    seed-enabled: ${DEMO_SEED:false}
   # Dọn tài khoản chưa xác nhận email
   cleanup:
     unverified-account-ttl: 24h     # tài khoản chưa xác nhận quá thời gian này bị xóa, giải phóng email
