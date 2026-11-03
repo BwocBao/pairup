@@ -41,7 +41,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         @Override
         public boolean areContentsTheSame(@NonNull ChatMessage oldItem, @NonNull ChatMessage newItem) {
             return Objects.equals(oldItem.text, newItem.text)
-                    && oldItem.status == newItem.status
+                    && Objects.equals(oldItem.status, newItem.status)
                     && oldItem.translationExpanded == newItem.translationExpanded;
         }
     };

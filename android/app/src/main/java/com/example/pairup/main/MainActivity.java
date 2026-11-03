@@ -148,6 +148,25 @@ public class MainActivity extends BaseActivity {
     }
 
     /**
+     * Hiện màn hình này trên màn hình khóa và bật sáng màn hình (cuộc gọi đến). Hai hàm của Activity chỉ có từ Android 8.1 (API 27);
+     * Android 8.0 dùng cờ cửa sổ cũ (đã bị đánh dấu lỗi thời nhưng vẫn là cách duy nhất ở bản này).
+     */
+    @SuppressWarnings("deprecation")
+    private void showOverLockScreen(boolean show) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(show);
+            setTurnScreenOn(show);
+            return;
+        }
+        int flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
+        if (show) {
+            getWindow().addFlags(flags);
+        } else {
+            getWindow().clearFlags(flags);
+        }
+    }
+
+    /**
      * Theo dõi cuộc gọi cho cả app: có cuộc gọi mới (đang gọi, có người gọi, hoặc vừa nhận) thì đưa người dùng tới màn gọi dù đang ở màn nào;
      * cuộc gọi kết thúc không thành khi người dùng không ở màn gọi thì báo bằng một dòng.
      */
@@ -163,14 +182,12 @@ public class MainActivity extends BaseActivity {
                     && navController.getCurrentDestination().getId() == R.id.callFragment;
             if (phase == CallState.Phase.OUTGOING || phase == CallState.Phase.INCOMING || phase == CallState.Phase.CONNECTED) {
                 // cuộc gọi đến hiện được cả trên màn hình khóa
-                setShowWhenLocked(phase == CallState.Phase.INCOMING);
-                setTurnScreenOn(phase == CallState.Phase.INCOMING);
+                showOverLockScreen(phase == CallState.Phase.INCOMING);
                 if (!onCallScreen && navController != null) {
                     navController.navigate(R.id.callFragment);
                 }
             } else {
-                setShowWhenLocked(false);
-                setTurnScreenOn(false);
+                showOverLockScreen(false);
                 if (phase == CallState.Phase.ENDED && !onCallScreen) {
                     String message = callEndMessage(state);
                     if (message != null) {
