@@ -2,10 +2,13 @@ package com.pairup.demo;
 
 import com.pairup.chat.entity.Conversation;
 import com.pairup.notification.repository.NotificationRepository;
+import com.pairup.progress.service.GoalCalendar;
+import com.pairup.progress.service.LevelHistoryService;
 import com.pairup.user.entity.User;
 import com.pairup.user.repository.UserRepository;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.slf4j.Logger;
@@ -44,12 +47,17 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final NotificationRepository notifications;
     private final JdbcTemplate jdbc;
+    private final LevelHistoryService levelHistory;
+    private final GoalCalendar calendar;
 
-    public DemoDataSeeder(UserRepository users, PasswordEncoder passwordEncoder, NotificationRepository notifications, JdbcTemplate jdbc) {
+    public DemoDataSeeder(UserRepository users, PasswordEncoder passwordEncoder, NotificationRepository notifications, JdbcTemplate jdbc,
+                          LevelHistoryService levelHistory, GoalCalendar calendar) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.notifications = notifications;
         this.jdbc = jdbc;
+        this.levelHistory = levelHistory;
+        this.calendar = calendar;
     }
 
     /** Một tin trong đoạn chat: ai gửi, nội dung, cách đây bao nhiêu phút, người nhận đã đọc chưa. Các tin xếp từ CŨ tới MỚI. */
@@ -114,6 +122,10 @@ public class DemoDataSeeder implements ApplicationRunner {
                 new Line(hana, "I like thrillers. Let's talk about our favourite films!", 8 * 60, false)));
         notifications.add(binh.getId(), "FRIEND_ACCEPTED", hana.getId(), binhHana);
 
+        // Tiến bộ: An đã luyện 6 ngày liền (chưa đủ chuỗi 7 ngày) và hôm nay mới nói 4 phút, Binh 3 ngày liền
+        practice(an, 6, 240);
+        practice(binh, 3, 0);
+
         log.info("[DEMO] Đã nạp dữ liệu demo. Đăng nhập bằng an{} hoặc binh{} (mật khẩu {}); hai tài khoản này đã là bạn của nhau.", DOMAIN, DOMAIN, PASSWORD);
     }
 
@@ -126,7 +138,30 @@ public class DemoDataSeeder implements ApplicationRunner {
         u.setLevel(level);
         u.getGoals().addAll(goals);
         u.setEmailVerified(true);
-        return users.save(u);
+        // tài khoản "đã dùng 2 tuần": mốc trình độ lùi về 14 ngày trước để màn Tiến bộ có số phút và chuỗi ngày từ dữ liệu luyện tập demo bên dưới
+        u.setCreatedAt(Instant.now().minus(14, ChronoUnit.DAYS));
+        u.setLevelChangedAt(u.getCreatedAt());
+        User saved = users.save(u);
+        levelHistory.recordInitial(saved);
+        return saved;
+    }
+
+    /**
+     * Dữ liệu luyện tập của một người trong {@code reachedDays} ngày liền trước hôm nay (đạt mục tiêu 10 phút mỗi ngày: 5 phút với người, 5 phút với AI),
+     * kèm một phần hôm nay chưa đạt. Cập nhật luôn chuỗi ngày trên hồ sơ (các cột này chỉ ghi được bằng SQL, xem User.streakCurrent).
+     */
+    private void practice(User u, int reachedDays, int todayHumanSeconds) {
+        LocalDate today = calendar.today();
+        for (int d = reachedDays; d >= 1; d--) {
+            jdbc.update("insert into daily_activity (user_id, activity_date, goal_minutes, seconds_ai, seconds_human, sessions_ai, sessions_human, goal_reached)"
+                    + " values (?, ?, 10, 300, 300, 1, 1, true)", u.getId(), java.sql.Date.valueOf(today.minusDays(d)));
+        }
+        if (todayHumanSeconds > 0) {
+            jdbc.update("insert into daily_activity (user_id, activity_date, goal_minutes, seconds_ai, seconds_human, sessions_ai, sessions_human, goal_reached)"
+                    + " values (?, ?, 10, 0, ?, 0, 1, false)", u.getId(), java.sql.Date.valueOf(today), todayHumanSeconds);
+        }
+        jdbc.update("update users set streak_current = ?, streak_best = ?, last_goal_date = ? where id = ?",
+                reachedDays, reachedDays, java.sql.Date.valueOf(today.minusDays(1)), u.getId());
     }
 
     /**

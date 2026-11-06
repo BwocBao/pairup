@@ -25,10 +25,12 @@ class DemoDataSeederTest extends IntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private NotificationRepository notifications;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private com.pairup.progress.service.LevelHistoryService levelHistory;
+    @Autowired private com.pairup.progress.service.GoalCalendar calendar;
     @Autowired private PlatformTransactionManager transactionManager;
 
     private void seed() {
-        DemoDataSeeder seeder = new DemoDataSeeder(users, passwordEncoder, notifications, jdbc);
+        DemoDataSeeder seeder = new DemoDataSeeder(users, passwordEncoder, notifications, jdbc, levelHistory, calendar);
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> seeder.run(null));
     }
 
@@ -72,6 +74,26 @@ class DemoDataSeederTest extends IntegrationTest {
         assertThat(list.status()).isEqualTo(200);
         assertThat(list.<List<String>>at("$.items[*].type"))
                 .containsExactlyInAnyOrder("FRIEND_REQUEST", "MISSED_CALL", "FRIEND_ACCEPTED", "FRIEND_ACCEPTED");
+    }
+
+    @Test
+    @DisplayName("Màn Tiến bộ của tài khoản demo có số liệu: An chuỗi 6 ngày, đang nói dở hôm nay; hành trình trình độ có một bước khởi đầu")
+    void progressIsSeeded() {
+        seed();
+
+        String an = login("an@pairup.test");
+        var progress = api.get("/api/progress", an);
+
+        assertThat(progress.status()).isEqualTo(200);
+        assertThat(progress.<Integer>at("$.streak.current")).isEqualTo(6);
+        assertThat(progress.<String>at("$.today.state")).isEqualTo("IN_PROGRESS");
+        assertThat(progress.<Integer>at("$.level.streak.current")).isEqualTo(6);
+        assertThat(progress.<Integer>at("$.level.minutes.current")).as("6 ngày x 10 phút + 4 phút hôm nay").isEqualTo(64);
+        assertThat(progress.<String>at("$.level.nextLevel")).isEqualTo("B2");
+
+        var levels = api.get("/api/users/me/level-history", an);
+        assertThat(levels.<List<String>>at("$.entries[*].toLevel")).containsExactly("B1");
+        assertThat(api.get("/api/progress", login("binh@pairup.test")).<Integer>at("$.streak.current")).isEqualTo(3);
     }
 
     @Test

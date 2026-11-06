@@ -32,7 +32,7 @@ Tài liệu bao **toàn bộ đồ án**, không chỉ phần backend đã làm 
 | 4 | Gia sư AI (nói với AI, sửa lỗi, gợi ý, lịch sử) | 🚧 | Nhận diện giọng nói + đọc to (TTS) làm độc lập; phần gọi AI chờ backend |
 | 5c | Gọi video cho bạn bè từ khung chat, cuộc gọi đến (FCM), cuộc gọi lỡ | ✅ | Toàn bộ, xem mục 6.8 (cần App ID Agora từ bạn backend) |
 | 6a | Màn Thông báo (danh sách, chưa đọc, đánh dấu đọc, cuộc gọi lỡ, lời mời kết bạn) | ✅ | Toàn bộ, xem mục 6.9 |
-| 6 | Tiến bộ, lịch sử, góp ý, báo cáo, nhắc luyện tập | 🚧 | Giao diện bằng dữ liệu giả; nhắc luyện tập (WorkManager) làm độc lập |
+| 6 | Tiến bộ, lịch sử luyện tập, hành trình trình độ, góp ý, báo cáo, nhắc luyện tập | ✅ (trừ "thay đổi kỹ năng", chờ gia sư AI) | Toàn bộ, xem mục 6.11; nhắc luyện tập (WorkManager) làm độc lập |
 | 7 | Web admin (React) | ⚪ | Không thuộc app Android |
 
 ---
@@ -704,6 +704,26 @@ Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (m
 - **Đánh giá:** chỉ sau khi buổi kết thúc (`409 SESSION_NOT_ENDED` nếu còn đang gọi); bấm lại thì ghi đè. Người kia không thấy bạn đánh giá gì, và đánh giá không ảnh hưởng điểm hay trình độ của ai.
 - **Báo cáo:** gửi `sessionId` (từ màn kết thúc buổi) hoặc `conversationId` (từ khung chat), đúng một trong hai. `reason`: `INSULT`, `HARASSMENT`, `SPAM`, `OTHER`; `description` tối đa 500 ký tự. Mỗi người báo cáo một buổi một lần (`409 ALREADY_REPORTED` nếu lặp lại), tối đa 10 báo cáo mỗi giờ (`429`). Báo cáo **không tự chặn** và người kia **không được thông báo**: muốn chặn thì gọi thêm API chặn.
 
+### 6.11 Tiến bộ, lịch sử trình độ, lịch sử luyện tập, góp ý ✅ (Module 6)
+
+| Màn hình | API |
+|---|---|
+| Tiến bộ: chuỗi ngày, số phút Tuần/Tháng/Tất cả, biểu đồ, "B1 → B2, 60%" | `GET /api/progress?days=7` (hoặc `days=30`) |
+| Tiến bộ, tab "Tất cả": hành trình trình độ (A2 → B1 → B2 kèm ngày) | `GET /api/users/me/level-history` |
+| Lịch sử luyện tập (các buổi ghép ngẫu nhiên đã kết thúc) | `GET /api/history/matches?limit=20&before=...` |
+| Gửi góp ý, Báo lỗi | `POST /api/feedback` |
+
+**`GET /api/progress`:** `streak` (giống mục 5.4), `today` (mục tiêu hôm nay), `totals` (số **giây** tuần này, tháng này, tất cả, tách AI và người), `chart` (mỗi ngày một cột, **cũ nhất ở đầu**, đủ `days` ngày kết thúc ở hôm nay: tab Tuần dùng `days=7`, tab Tháng `days=30`) và `level` (tiến độ lên trình độ kế tiếp). Ngày tính theo giờ Việt Nam.
+- `level.percent` là trung bình ba điều kiện: `minutes` (số phút nói tích lũy kể từ lần đổi trình độ, mỗi ngày tính tối đa 60 phút), `streak` (chuỗi ngày đạt mục tiêu dài nhất, cần 7 ngày liên tiếp), `score` (điểm AI trung bình). Mỗi điều kiện có `required`, `current`, `percent`, `available`. **`score.available = false`** cho tới khi có gia sư AI: hiện "sắp có" thay vì 0%. Vì vậy `level.percent` hiện **tối đa khoảng 67%**.
+- Đã ở C2: `level.nextLevel`, `minutes`, `streak`, `score` là `null` và `percent = 100`.
+- **Chưa có "thay đổi kỹ năng"** (ngữ pháp, từ vựng, độ trôi chảy): đó là điểm do gia sư AI chấm. Màn hình phần này vẫn dùng dữ liệu giả.
+
+**`GET /api/users/me/level-history`:** `currentLevel`, `changedAt` và `entries` **cũ nhất ở đầu** (luôn có ít nhất một bước: trình độ chọn lúc đăng ký, `reason = INITIAL`). Các bước `AUTO` chỉ xuất hiện khi hệ thống tự nâng trình độ (làm cùng gia sư AI), nên hiện giờ danh sách chỉ có một bước. Người dùng **không tự đổi trình độ được**.
+
+**`GET /api/history/matches`:** các buổi ghép ngẫu nhiên đã kết thúc, **mới nhất ở đầu**. Mỗi buổi có `peer` (tên, ảnh), `topic`, `startedAt`, `endedAt`, `durationSeconds` (có thể `null`), `endReason`, `myRating`, `conversationId` và `friendStatus` (`NONE`, `REQUEST_SENT`, `REQUEST_RECEIVED`, `FRIENDS`) để hiện nút "Kết bạn" hay "Mời luyện lại". **Phân trang:** trang đầu không truyền `before`; trang sau truyền `before` = `startedAt` của buổi **cuối** trang trước, chỉ khi `hasMore = true`. `limit` 1 đến 50 (mặc định 20). **Chỉ gồm buổi ghép ngẫu nhiên**: cuộc gọi với bạn bè và buổi luyện với AI không nằm ở đây.
+
+**`POST /api/feedback`:** body `{ "type": "SUGGESTION" | "BUG", "content": "...", "rating": 4, "areas": ["CALL", "NOTIFICATION"] }` (`rating` và `areas` tùy chọn). Nối với `FeedbackFragment`: tab Góp ý gửi `type = SUGGESTION` kèm số sao (`rating` 1 đến 5); tab Báo lỗi gửi `type = BUG` kèm các chip đã chọn (`areas`: `LOGIN`, `MATCHING`, `AI_TUTOR`, `CALL`, `NOTIFICATION`, chọn nhiều được). `content` 1 đến 2000 ký tự. Trả `201` kèm `id`; sai dữ liệu `400 VALIDATION_ERROR`; tối đa 5 lần mỗi giờ (`429`). **Chưa gửi được ảnh chụp màn hình** (chưa có API tải ảnh lên): phần "Ảnh chụp màn hình (nếu có)" tạm thời để đó.
+
 ## 7. Các module chưa có backend 🚧
 
 > Mọi API bên dưới là **dự kiến theo đặc tả**. Hình dạng chi tiết (tên trường) sẽ chốt khi backend làm; khi đó mục này đổi sang ✅ và có trong Swagger.
@@ -766,14 +786,15 @@ Việc **chỉ phía app** làm được, nên thử sớm (không cần backend
 - **Chuông:** `RingtoneManager` hoặc nhạc riêng, dừng khi trả lời/từ chối/hết hạn.
 - Android 13+ phải xin `POST_NOTIFICATIONS`; Android 14+ có thể phải người dùng cấp quyền toàn màn hình cho `USE_FULL_SCREEN_INTENT`: **kiểm tra chính sách Google Play lúc làm** vì quy định này đang thay đổi.
 
-### 7.6 Tiến bộ, lịch sử, thông báo, góp ý (Module 6) 🚧
-| Màn hình | API / kênh dự kiến |
+### 7.6 Tiến bộ, lịch sử, thông báo, góp ý (Module 6) ✅ (trừ "thay đổi kỹ năng")
+| Màn hình | API / kênh |
 |---|---|
-| Lịch sử luyện tập (AI/người) | `GET /api/history/matches` |
-| Tiến bộ (Tuần/Tháng/Tất cả), Chuỗi ngày luyện | `GET /api/progress`, `GET /api/users/me/level-history` |
+| Lịch sử luyện tập (người) | ✅ `GET /api/history/matches`, xem mục 6.11. Lịch sử luyện với AI chờ gia sư AI |
+| Tiến bộ (Tuần/Tháng/Tất cả), Chuỗi ngày luyện | ✅ `GET /api/progress`, `GET /api/users/me/level-history`, xem mục 6.11. "Thay đổi kỹ năng" chờ gia sư AI |
 | Thông báo | ✅ đã làm, xem mục 6.9 (`GET /api/notifications`, `PUT .../read`, `PUT .../read-all`) và mục 6.8 (đăng ký mã FCM) |
 | Nhắc luyện tập | **Trên máy**: WorkManager theo `Settings.reminder*` ✅ (mục 10.3) |
-| Báo lỗi, Gửi góp ý, Trợ giúp, Báo cáo người dùng | `POST /api/feedback`, `POST /api/reports` |
+| Báo lỗi, Gửi góp ý | ✅ `POST /api/feedback`, xem mục 6.11 (chưa gửi được ảnh chụp màn hình) |
+| Báo cáo người dùng | ✅ `POST /api/reports`, xem mục 6.10 |
 | Điều khoản | Màn hình tĩnh (nội dung trong app hoặc liên kết web) |
 
 ### 7.7 Web admin (Module 7) ⚪
