@@ -37,7 +37,9 @@ public class AsyncConfig {
      * Bể luồng riêng cho việc gửi email: tối đa 4 luồng và hàng chờ 100 việc. Có giới hạn để nếu SMTP chết,
      * các việc gửi không dồn lên vô hạn làm cạn bộ nhớ. Quá hàng chờ thì việc bị từ chối (chỉ mất một email,
      * người dùng bấm "gửi lại mã" được).
-     * Sau này khi có RabbitMQ, việc gửi email sẽ chuyển sang hàng đợi "mail.send" (bền hơn, không mất khi sập).
+     * ĐÃ CÂN NHẮC VÀ CHỌN GIỮ cách này, không chuyển email sang RabbitMQ (kể cả khi đã có RabbitMQ cho gia sư AI): email chỉ chứa mã 6 số,
+     * mất thì người dùng bấm "gửi lại mã"; RabbitMQ chết không được kéo theo cả đăng ký và quên mật khẩu; và khoảng hở giữa lúc commit lưu mã
+     * với lúc gửi vẫn còn dù dùng hàng đợi nào. Đổi cách gửi sau này chỉ cần sửa phía sau EmailSender và CodeMailListener.
      */
     @Bean("mailExecutor")
     public Executor mailExecutor() {
