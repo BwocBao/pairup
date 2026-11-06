@@ -60,14 +60,26 @@ public class GoalService {
         int goalMinutes = row.map(DailyActivity::getGoalMinutes).orElse(user.getDailyGoalMinutes());
         long doneSeconds = row.map(DailyActivity::totalSeconds).orElse(0L);
         boolean achieved = row.map(DailyActivity::isGoalReached).orElse(false);
-        String state = achieved ? ACHIEVED : doneSeconds > 0 ? IN_PROGRESS : NOT_STARTED;
+        String state = stateOf(achieved, doneSeconds);
+        StreakResponse streak = streakOf(user, today, achieved);
 
+        return new GoalTodayResponse(today, state, goalMinutes, doneSeconds, streak, sessionsOf(userId, today));
+    }
+
+    /** Trạng thái hôm nay: đã đạt là ACHIEVED, chưa có giây nào là NOT_STARTED, còn lại IN_PROGRESS. Dùng chung với màn Tiến bộ (ProgressService). */
+    public static String stateOf(boolean achieved, long doneSeconds) {
+        return achieved ? ACHIEVED : doneSeconds > 0 ? IN_PROGRESS : NOT_STARTED;
+    }
+
+    /**
+     * Chuỗi ngày của một người tại ngày {@code today}. Chuỗi chỉ còn sống nếu ngày gần nhất đạt mục tiêu là hôm nay hoặc hôm qua; cũ hơn thì đã đứt
+     * (hiện 0) mà không cần việc chạy lúc nửa đêm. atRisk = chuỗi đang sống nhưng hôm nay chưa đạt. Dùng chung với màn Tiến bộ.
+     */
+    public StreakResponse streakOf(User user, LocalDate today, boolean achievedToday) {
         LocalDate last = user.getLastGoalDate();
         boolean alive = last != null && !last.isBefore(today.minusDays(1));
         int current = alive ? user.getStreakCurrent() : 0;
-        StreakResponse streak = new StreakResponse(current, user.getStreakBest(), !achieved && current > 0);
-
-        return new GoalTodayResponse(today, state, goalMinutes, doneSeconds, streak, sessionsOf(userId, today));
+        return new StreakResponse(current, user.getStreakBest(), !achievedToday && current > 0);
     }
 
     private List<PracticeSessionResponse> sessionsOf(Long userId, LocalDate day) {

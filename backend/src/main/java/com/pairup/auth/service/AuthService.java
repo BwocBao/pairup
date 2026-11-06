@@ -10,6 +10,7 @@ import com.pairup.common.error.ApiException;
 import com.pairup.common.ratelimit.RateLimiter;
 import com.pairup.common.security.AuthPrincipal;
 import com.pairup.common.security.JwtService;
+import com.pairup.progress.service.LevelHistoryService;
 import com.pairup.user.dto.UserResponse;
 import com.pairup.user.entity.User;
 import com.pairup.user.repository.UserRepository;
@@ -46,6 +47,7 @@ public class AuthService {
     private final RateLimiter rateLimiter;
     private final EmailCodeService emailCodes;
     private final SessionIssuer sessions;
+    private final LevelHistoryService levelHistory;
     private final String dummyHash;      // băm giả, để thời gian phản hồi không lộ email nào có thật
 
     // Các ngưỡng giới hạn tần suất, đọc từ application.yaml (pairup.rate-limit.*)
@@ -56,7 +58,7 @@ public class AuthService {
 
     public AuthService(UserRepository users, PasswordEncoder passwordEncoder,
                        JwtService jwtService, RefreshTokenService refreshTokens, RateLimiter rateLimiter,
-                       EmailCodeService emailCodes, SessionIssuer sessions) {
+                       EmailCodeService emailCodes, SessionIssuer sessions, LevelHistoryService levelHistory) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -64,6 +66,7 @@ public class AuthService {
         this.rateLimiter = rateLimiter;
         this.emailCodes = emailCodes;
         this.sessions = sessions;
+        this.levelHistory = levelHistory;
         this.dummyHash = passwordEncoder.encode("dummy-password-not-used");
     }
 
@@ -109,12 +112,14 @@ public class AuthService {
         user.setDailyGoalMinutes(minutes);
         user.setEmailVerified(false);
         user.setCreatedAt(Instant.now());                // tính lại hạn 24 giờ chờ xác nhận
+        user.setLevelChangedAt(user.getCreatedAt());     // mốc trình độ bắt đầu từ lúc đăng ký
 
         try {
             user = users.saveAndFlush(user); // flush ngay để vi phạm UNIQUE nổ ra ở đây, trong try ngăn chặn race-condition
         } catch (DataIntegrityViolationException e) {
             throw emailTaken();
         }
+        levelHistory.recordInitial(user);                // bước đầu của hành trình trình độ (ghi đè nếu đây là đăng ký lại tài khoản chưa xác nhận)
         emailCodes.issue(user, Purpose.VERIFY_EMAIL);
         return new RegisterResponse(email, true, emailCodes.codeTtlSeconds(), emailCodes.resendCooldownSeconds());
     }

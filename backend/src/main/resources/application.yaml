@@ -74,6 +74,7 @@ pairup:
     code-verify-per-ip-15m: 30        # nhập mã / đổi mật khẩu bằng resetToken: tối đa mỗi IP / 15 phút
     avatar-per-hour: 10               # tải ảnh đại diện: tối đa mỗi người / 1 giờ (bảo vệ hạn mức Cloudinary)
     dm-send-per-10s: 20               # gửi tin nhắn riêng: tối đa mỗi người / 10 giây (chống tràn tin)
+    feedback-per-hour: 5              # gửi góp ý / báo lỗi: tối đa mỗi người / 1 giờ (chống spam)
   # Mã 6 số gửi qua email (xác nhận email, quên mật khẩu)
   email-code:
     # Khóa bí mật để băm mã (HMAC). Dài ít nhất 32 ký tự. Giá trị mặc định chỉ để dev: khi chạy thật phải đặt
@@ -99,6 +100,12 @@ pairup:
     # CÔNG CỤ THỬ: cho phép tự khai báo "vừa luyện xong" để dựng giao diện khi chưa có gia sư AI và gọi video. PHẢI để false khi
     # chạy thật (ai cũng tự cộng phút, gian lận chuỗi được). Bỏ hẳn khi các chức năng thật đã ghi nhận buổi luyện.
     dev-practice-enabled: ${PRACTICE_DEV:false}
+  # Lên trình độ kế tiếp (xem LevelRules, ProgressService). Đề xuất khởi đầu theo đặc tả, chỉnh được sau khi thử với người dùng thật
+  level:
+    up-minutes: 150,300,450,600,800   # số phút nói tích lũy cần để LÊN A2, B1, B2, C1, C2 (tính từ lần đổi trình độ gần nhất)
+    streak-days: 7                    # chuỗi ngày đạt mục tiêu dài nhất cần có (liên tiếp)
+    score: 80                         # điểm AI trung bình cần đạt (điều kiện này làm cùng gia sư AI)
+    daily-cap-minutes: 60             # mỗi ngày chỉ tính tối đa bấy nhiêu phút vào số phút tích lũy (chống gian lận)
   # Cuộc gọi video cho bạn bè (xem CallService)
   call:
     ring-seconds: 60              # đổ chuông tối đa bấy nhiêu giây, quá hạn thì hết hạn và người nhận có mục "cuộc gọi lỡ"

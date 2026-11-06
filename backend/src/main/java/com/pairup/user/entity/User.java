@@ -100,4 +100,11 @@ public class User {
     /** Instant = một thời điểm tuyệt đối (UTC), cột TIMESTAMPTZ. */
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
+
+    /**
+     * Lần đổi trình độ gần nhất (lúc đăng ký thì bằng createdAt). Mốc để tính "tiến độ lên trình độ": số phút nói và chuỗi ngày
+     * chỉ tính kể từ ngày này (xem ProgressService). Trình độ chỉ đi lên theo cơ chế tự nâng, người dùng không tự đổi.
+     */
+    @Column(name = "level_changed_at", nullable = false)
+    private Instant levelChangedAt = Instant.now();
 }

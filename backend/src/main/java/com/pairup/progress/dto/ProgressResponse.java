@@ -1,0 +1,18 @@
+package com.pairup.progress.dto;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
+
+/** Dữ liệu của màn Tiến bộ. */
+public record ProgressResponse(
+        @Schema(description = "Chuỗi ngày luyện liên tiếp (giống `GET /api/goals/today`).")
+        StreakResponse streak,
+        @Schema(description = "Tiến độ mục tiêu của hôm nay.")
+        ProgressTodayResponse today,
+        @Schema(description = "Tổng thời gian đã nói theo tuần, tháng và tất cả.")
+        ProgressTotalsResponse totals,
+        @Schema(description = "Biểu đồ: mỗi ngày một cột, CŨ NHẤT Ở ĐẦU, đủ `days` ngày kết thúc ở hôm nay (ngày không luyện có 0 giây).")
+        List<ProgressDayResponse> chart,
+        @Schema(description = "Tiến độ lên trình độ kế tiếp, kèm từng điều kiện.")
+        LevelProgressResponse level) {
+}
