@@ -51,7 +51,20 @@ public class AuthErrorsTest {
 
     @Test
     public void validationErrorWithoutDetailFallsBack() {
-        assertEquals("Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.", AuthErrors.messageFor(error("VALIDATION_ERROR", "x"), 400));
+        // câu chung của khung kiểm tra dữ liệu, hoặc rỗng: dùng câu của app
+        assertEquals("Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.", AuthErrors.messageFor(error("VALIDATION_ERROR", "Dữ liệu không hợp lệ"), 400));
+        assertEquals("Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.", AuthErrors.messageFor(error("VALIDATION_ERROR", "  "), 400));
+        ApiError noMessage = new ApiError();
+        noMessage.code = "VALIDATION_ERROR";
+        assertEquals("Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.", AuthErrors.messageFor(noMessage, 400));
+    }
+
+    @Test
+    public void businessValidationErrorShowsTheServersOwnSentence() {
+        // đặt mật khẩu trùng mật khẩu cũ (Đổi mật khẩu và Quên mật khẩu): server có câu riêng, không gắn với trường nào
+        ApiError e = error("VALIDATION_ERROR", "Mật khẩu mới phải khác mật khẩu cũ");
+
+        assertEquals("Mật khẩu mới phải khác mật khẩu cũ", AuthErrors.messageFor(e, 400));
     }
 
     @Test

@@ -120,7 +120,7 @@
 
     <!-- Quên mật khẩu: đặt mật khẩu mới (Figma 62:251) -->
     <string name="forgot_reset_title">Đặt mật khẩu mới</string>
-    <string name="forgot_reset_subtitle">Chọn mật khẩu mới để đăng nhập lại</string>
+    <string name="forgot_reset_subtitle">Mật khẩu mới phải khác mật khẩu cũ</string>
     <string name="forgot_new_password_label">Mật khẩu mới</string>
     <string name="forgot_confirm_password_label">Nhập lại mật khẩu mới</string>
     <string name="forgot_password_hint">Password</string>

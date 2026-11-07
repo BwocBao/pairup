@@ -12,6 +12,9 @@ public final class AuthErrors {
     /** Chưa xác nhận email: đăng nhập bị từ chối (403). */
     public static final String EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
 
+    /** Câu chung server trả khi kiểm tra dữ liệu thất bại (kèm {@code details} từng trường). */
+    private static final String GENERIC_VALIDATION_MESSAGE = "Dữ liệu không hợp lệ";
+
     private AuthErrors() {
     }
 
@@ -43,8 +46,19 @@ public final class AuthErrors {
                 return "Không tải được ảnh lên. Vui lòng thử lại sau.";
             case "STORAGE_UNAVAILABLE":
                 return "Máy chủ chưa bật chức năng gửi ảnh.";
-            case "VALIDATION_ERROR":
-                return firstDetailOr(error, "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.");
+            case "VALIDATION_ERROR": {
+                String detail = firstDetailOr(error, null);
+                if (detail != null) {
+                    return detail;
+                }
+                // Lỗi nghiệp vụ do server tự đặt, không gắn với trường nào (ví dụ "Mật khẩu mới phải khác mật khẩu cũ"): có câu riêng thì hiện câu đó;
+                // câu chung "Dữ liệu không hợp lệ" của khung kiểm tra dữ liệu thì dùng câu của app.
+                String message = error == null || error.message == null ? "" : error.message.trim();
+                if (!message.isEmpty() && !GENERIC_VALIDATION_MESSAGE.equals(message)) {
+                    return message;
+                }
+                return "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.";
+            }
             default:
                 if (error != null && error.message != null && !error.message.trim().isEmpty()) {
                     return error.message;
@@ -54,7 +68,7 @@ public final class AuthErrors {
     }
 
     private static String firstDetailOr(ApiError error, String fallback) {
-        Map<String, String> details = error.details;
+        Map<String, String> details = error == null ? null : error.details;
         if (details != null) {
             for (String detail : details.values()) {
                 if (detail != null && !detail.trim().isEmpty()) {
