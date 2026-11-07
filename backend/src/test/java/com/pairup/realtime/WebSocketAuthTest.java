@@ -114,7 +114,10 @@ class WebSocketAuthTest extends IntegrationTest {
         var acc = newVerifiedAccount();
         long id = userId(acc.email());
         String t = acc.accessToken();
-        String tampered = t.substring(0, t.length() - 1) + (t.endsWith("A") ? "B" : "A");
+        // Sửa một ký tự Ở GIỮA chữ ký. KHÔNG sửa ký tự cuối: chữ ký HS256 dài 43 ký tự base64url, ký tự cuối chỉ có 4 bit có nghĩa
+        // (2 bit đệm bị bỏ qua khi giải mã), nên đổi nó đôi khi vẫn ra đúng chữ ký cũ và token vẫn hợp lệ (test chập chờn khoảng 1/16 số lần).
+        int pos = t.lastIndexOf('.') + 5;
+        String tampered = t.substring(0, pos) + (t.charAt(pos) == 'A' ? 'B' : 'A') + t.substring(pos + 1);
         Instant future = Instant.now().plusSeconds(600);
 
         String[] forged = {
