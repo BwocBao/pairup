@@ -798,7 +798,7 @@ Việc **chỉ phía app** làm được, nên thử sớm (không cần backend
 | Điều khoản | Màn hình tĩnh (nội dung trong app hoặc liên kết web) |
 
 ### 7.7 Web admin (Module 7) ⚪
-Ứng dụng web React riêng của bạn backend, **không thuộc app Android**.
+Ứng dụng web React riêng (`admin-web/`, xem [admin-web.md](admin-web.md)), **không thuộc app Android**.
 
 ---
 

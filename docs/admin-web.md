@@ -1,0 +1,75 @@
+# Web admin PairUp
+
+Ứng dụng React riêng (`admin-web/`) để quản trị: xem số liệu, quản lý người dùng, xử lý báo cáo, xem phiên, nhật ký thao tác và góp ý. Gọi backend qua REST `/api/admin/**` (Swagger, nhóm **"9. Quản trị (admin)"**). Không thuộc app Android.
+
+## Chạy
+
+**Bằng Docker (cùng bộ với backend):**
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+Mở `http://localhost:8081`, đăng nhập `admin@pairup.test` / `Admin1234`. Hai giá trị này **công khai, chỉ để thử trên máy bạn** (đặt `ADMIN_EMAIL`, `ADMIN_PASSWORD` trong `deploy/.env` để đổi). Nginx trong container phục vụ web và chuyển tiếp `/api` tới backend nên web và API cùng một địa chỉ.
+
+**Khi đang sửa web (chạy nóng):** backend chạy sẵn ở `http://localhost:8080` (Docker hoặc IDE), rồi:
+
+```bash
+cd admin-web
+cp .env.example .env.development.local
+npm install
+npm run dev
+```
+
+Mở `http://localhost:5173`. Web gọi thẳng `http://localhost:8080` (`VITE_API_BASE`); backend đã cho phép địa chỉ `http://localhost:5173` (`ADMIN_ALLOWED_ORIGINS`).
+
+```bash
+npm test          # kiểm thử (vitest)
+npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
+```
+
+## Các trang
+
+| Trang | Làm gì | API |
+|---|---|---|
+| Tổng quan | Số liệu tức thời (tự làm mới 30 giây), biểu đồ theo ngày, chất lượng ghép cặp, an toàn | `/metrics/overview`, `/daily`, `/matching`, `/safety` |
+| Người dùng | Tìm theo email, tên hoặc mã; lọc theo trạng thái, vai trò; tải thêm | `GET /users` |
+| Chi tiết người dùng | Hồ sơ, số liệu, thiết bị (trình duyệt, IP), phiên gần đây, **khóa và mở khóa** | `GET /users/{id}`, `POST /users/{id}/ban`, `/unban`, `GET /sessions?userId=` |
+| Báo cáo | Hàng chờ ưu tiên: người bị **nhiều người khác nhau** báo cáo nhất lên đầu, rồi điểm AI | `GET /reports` |
+| Chi tiết báo cáo | Đọc đoạn chat đến lúc báo cáo, **xác nhận vi phạm** (tùy chọn khóa luôn) hoặc **bỏ qua** | `GET /reports/{id}`, `POST /reports/{id}/resolve`, `/ignore` |
+| Phiên | Buổi ghép cặp và cuộc gọi bạn bè, mới nhất trước | `GET /sessions` |
+| Nhật ký | Mọi thao tác của admin (ai, làm gì, đối tượng, lý do, IP) | `GET /logs` |
+| Góp ý | Góp ý và báo lỗi từ app, lọc theo loại và khu vực | `GET /feedback` |
+
+## Bảo mật
+
+- **Chỉ tài khoản có role ADMIN** đăng nhập được. Người dùng thường nhập đúng mật khẩu vẫn nhận cùng thông báo "sai email hoặc mật khẩu" như khi sai mật khẩu (không lộ email nào là admin). Mọi `/api/admin/**` yêu cầu role ADMIN (chưa đăng nhập 401, người dùng thường 403).
+- **Access token chỉ nằm trong bộ nhớ** của trang (không localStorage, không sessionStorage). **Refresh token chỉ nằm trong cookie `HttpOnly`, `SameSite=Strict`, `Path=/api/admin/auth`**, JavaScript không đọc được. Tải lại trang thì web lấy lại phiên bằng cookie. Gặp 401 giữa chừng, web làm mới **một lần** (nhiều yêu cầu cùng lúc dùng chung một lần) rồi gọi lại; làm mới thất bại thì về trang đăng nhập.
+- **CORS** chỉ cho phép đúng địa chỉ trong `ADMIN_ALLOWED_ORIGINS`, và chỉ với `/api/admin/**`.
+- **Tài khoản admin tạo từ biến môi trường** lúc backend khởi động (`ADMIN_EMAIL`, `ADMIN_PASSWORD`), không nằm trong migration. Không tự nâng quyền một tài khoản thường đã tồn tại.
+- Không khóa được tài khoản admin (`409 CANNOT_BAN_ADMIN`). Mỗi thao tác ghi một dòng nhật ký **cùng giao dịch** với chính thao tác.
+- Admin chỉ đọc được tin nhắn của cuộc trò chuyện **đã bị báo cáo**, và chỉ đến lúc báo cáo.
+- Nginx đặt `X-Frame-Options: DENY`, `Content-Security-Policy` chặt, `Referrer-Policy: no-referrer`.
+
+## Khóa tài khoản làm gì (một giao dịch)
+
+Đổi sang `BANNED` → thu hồi mọi phiên đăng nhập (access token đang cầm bị chặn ngay, đóng mọi kết nối WebSocket) → rút khỏi hàng đợi ghép cặp → kết thúc buổi ghép cặp đang diễn ra (lý do `BANNED`, người kia nhận `SESSION_ENDED`) → hủy hoặc kết thúc các cuộc gọi bạn bè đang đổ chuông hoặc đang gọi → ghi nhật ký. Khóa lặp lại vô hại. Mở khóa chỉ đổi lại thành `ACTIVE`: các phiên đã thu hồi không sống lại.
+
+## Giới hạn hiện tại (nói thẳng)
+
+- "Đang online" đếm từ sổ WebSocket trong RAM của **một** máy chủ (đủ cho cách triển khai hiện tại, không đúng nếu chạy nhiều bản backend).
+- **Chưa đo thời gian chờ ghép và tỉ lệ hủy tìm** vì hệ thống chưa lưu sự kiện vào, ra hàng đợi.
+- **Chưa có số liệu AI** (gia sư AI, độ trễ, lỗi) và **gợi ý AI cho báo cáo**: chờ Module 8. Các cột `sessionsAi`, `minutesAi`, `aiScore` hiện luôn trống hoặc 0.
+- Danh sách phiên và báo cáo phân trang theo số trang; người dùng, nhật ký, góp ý phân trang theo mã (tải thêm).
+- Chưa có trang "Sức khỏe hệ thống" (Actuator).
+
+## Việc cần làm trước khi deploy thật
+
+- Đặt `ADMIN_EMAIL`, `ADMIN_PASSWORD` riêng (đừng dùng `admin@pairup.test` / `Admin1234` mặc định của compose dev).
+- `ADMIN_COOKIE_SECURE=true` khi chạy HTTPS, và `ADMIN_ALLOWED_ORIGINS` đúng tên miền web admin.
+- Đặt web admin sau TLS (Nginx của VPS), nên thêm giới hạn truy cập theo IP hoặc VPN nếu có thể.
+
+## Kiểm thử
+
+- Backend: `AdminAuthTest`, `AdminUserTest`, `AdminReportTest`, `AdminSessionTest`, `AdminLogFeedbackTest`, `AdminMetricsTest` (chạy trên PostgreSQL và Redis thật bằng Testcontainers, đi qua cả Spring Security).
+- Web: `npm test` (client API: token, làm mới dùng chung, lỗi; các trang đăng nhập, người dùng, chi tiết người dùng, chi tiết báo cáo, tổng quan; định tuyến và chặn trang khi chưa đăng nhập).
