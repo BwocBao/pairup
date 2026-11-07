@@ -48,10 +48,22 @@ public record AdminReportDetailResponse(
             @Schema(description = "Người gửi là ai trong báo cáo này: `REPORTER` (người báo cáo) hoặc `REPORTED` (người bị báo cáo).",
                     allowableValues = {"REPORTER", "REPORTED"}, example = "REPORTED")
             String role,
-            @Schema(description = "Nội dung tin.", example = "...")
+            @Schema(description = "Nội dung tin hiện tại (bản đã sửa nếu có). Rỗng với tin ảnh, và với tin đã thu hồi mà người gửi đã xóa thật trước khi bị báo cáo.", example = "...")
             String content,
             @Schema(description = "Lúc gửi (UTC).", example = "2026-11-06T14:20:00Z")
-            Instant createdAt) {
+            Instant createdAt,
+            @Schema(description = "`TEXT` (tin chữ) hoặc `IMAGE` (tin ảnh, xem `imageUrl`).", allowableValues = {"TEXT", "IMAGE"}, example = "TEXT")
+            String type,
+            @Schema(description = "Đường dẫn ảnh của tin `IMAGE`. null với tin chữ, hoặc tin ảnh đã bị người gửi thu hồi và xóa thật trước khi bị báo cáo.", nullable = true,
+                    example = "https://res.cloudinary.com/demo/image/upload/v1730000000/pairup/chat/7/9f1c.jpg")
+            String imageUrl,
+            @Schema(description = "Lúc người gửi sửa tin gần nhất (UTC); null nếu chưa sửa. Tin đã sửa thì xem thêm `originalContent`.", nullable = true, example = "2026-11-06T14:25:00Z")
+            Instant editedAt,
+            @Schema(description = "Nội dung ban đầu trước lần sửa đầu tiên; null nếu chưa sửa. Người dùng không thấy bản này, chỉ admin: để đối chiếu khi người gửi sửa tin sau khi bị báo cáo.", nullable = true)
+            String originalContent,
+            @Schema(description = "`true` nếu người gửi đã thu hồi tin. Nếu người kia đã báo cáo người gửi trước khi thu hồi thì nội dung và ảnh vẫn được giữ lại cho admin (hiện ở `content`, `imageUrl`); "
+                    + "nếu không thì đã xóa thật và hai trường đó rỗng.", example = "false")
+            boolean deleted) {
     }
 
     /** Tóm tắt một báo cáo khác nhắm vào cùng người. */

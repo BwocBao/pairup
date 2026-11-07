@@ -106,14 +106,17 @@ public class AdminReportRepository {
      */
     public List<AdminReportDetailResponse.Message> messages(long conversationId, Instant until, int limit, long reporterId, long reportedId) {
         List<AdminReportDetailResponse.Message> rows = new ArrayList<>(jdbc.query("""
-                SELECT id, sender_id, content, created_at FROM direct_message
+                SELECT id, sender_id, content, created_at, type, image_url, edited_at, original_content, deleted_at FROM direct_message
                 WHERE conversation_id = :conversation AND created_at <= :until
                 ORDER BY id DESC LIMIT :limit
                 """, new MapSqlParameterSource("conversation", conversationId).addValue("until", java.sql.Timestamp.from(until)).addValue("limit", limit),
                 (rs, i) -> {
                     long sender = rs.getLong("sender_id");
+                    // admin đọc nội dung THẬT dù người gửi đã sửa (kèm bản gốc) hay thu hồi (còn nếu người kia đã báo cáo, xem MessageService.delete)
                     return new AdminReportDetailResponse.Message(rs.getLong("id"), sender, sender == reportedId ? "REPORTED" : sender == reporterId ? "REPORTER" : "OTHER",
-                            rs.getString("content"), instant(rs, "created_at"));
+                            rs.getString("content"), instant(rs, "created_at"), rs.getString("type"), rs.getString("image_url"),
+                            rs.getTimestamp("edited_at") == null ? null : instant(rs, "edited_at"), rs.getString("original_content"),
+                            rs.getTimestamp("deleted_at") != null);
                 }));
         Collections.reverse(rows);
         return rows;
