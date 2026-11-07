@@ -224,6 +224,32 @@ public class CallService {
     }
 
     /**
+     * BÁO MIC / CAMERA của mình trong cuộc gọi (từng phần: trường nào null thì giữ nguyên; phải có ít nhất một, nếu không 400). Cùng cách với buổi ghép cặp
+     * (MatchSessionService.updateMedia). Chỉ khi cuộc gọi đang ACCEPTED: còn đổ chuông thì chưa có phòng, đã đóng thì vô nghĩa, cả hai trường hợp là 409 CALL_NOT_ACCEPTED.
+     * Người kia nhận PEER_MEDIA kèm trạng thái đầy đủ hiện tại của mình; ai mở lại app thì đọc peerMic, peerCamera ở GET /api/calls/{callId}.
+     * Không phải người trong cuộc gọi thì 404 CALL_NOT_FOUND. Hình và tiếng vẫn đi qua SDK; đây chỉ là biểu tượng "đối phương tắt mic" cho khớp sau khi rớt mạng.
+     */
+    @Transactional
+    public void updateMedia(Long me, UUID callId, Boolean mic, Boolean camera) {
+        if (mic == null && camera == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Gửi ít nhất một trong hai: mic hoặc camera");
+        }
+        DirectCall c = requireParticipant(me, callId);
+        if (!ACCEPTED.equals(c.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, "CALL_NOT_ACCEPTED", "Cuộc gọi chưa được nhận hoặc đã kết thúc");
+        }
+        boolean iAmCaller = me.equals(c.getCallerId());
+        if (iAmCaller) {
+            sessions.updateMediaOfCaller(callId, mic, camera);
+        } else {
+            sessions.updateMediaOfCallee(callId, mic, camera);
+        }
+        CallSession room = sessions.findByDirectCallId(callId).orElseThrow();
+        events.publishEvent(new CallEvents.PeerMedia(callId, c.getConversationId(), me, c.peerOf(me),
+                iAmCaller ? room.getAMic() : room.getBMic(), iAmCaller ? room.getACam() : room.getBCam()));
+    }
+
+    /**
      * HỎI LẠI TRẠNG THÁI (app mở lên từ thông báo đẩy, hoặc vừa nối lại mạng, cần biết cuộc gọi còn đổ chuông không). Khi cuộc gọi đang ACCEPTED,
      * kết quả có thông tin vào phòng với token MỚI: đây cũng là cách xin token khi token cũ sắp hết hạn.
      */
@@ -391,13 +417,15 @@ public class CallService {
         PeerResponse peerDto = peer == null ? new PeerResponse(peerId, "Người dùng", null)
                 : new PeerResponse(peer.getId(), peer.getDisplayName(), peer.getAvatarUrl());
         RtcCredentialsResponse agora = null;
-        if (ACCEPTED.equals(c.getStatus())) {
-            agora = sessions.findByDirectCallId(c.getId())
-                    .map(CallSession::getSdkChannel)
-                    .map(channel -> RtcCredentialsResponse.of(tokens.issue(channel, me)))
-                    .orElse(null);
+        CallSession room = sessions.findByDirectCallId(c.getId()).orElse(null);
+        if (ACCEPTED.equals(c.getStatus()) && room != null) {
+            agora = RtcCredentialsResponse.of(tokens.issue(room.getSdkChannel(), me));
         }
-        return new CallResponse(c.getId(), c.getConversationId(), effectiveStatus(c, now), me.equals(c.getCallerId()) ? "CALLER" : "CALLEE",
-                peerDto, c.getCreatedAt(), c.getExpiresAt(), c.getAcceptedAt(), c.getEndedAt(), durationOf(c), agora);
+        boolean iAmCaller = me.equals(c.getCallerId());
+        // mic, camera của NGƯỜI KIA: người gọi là "a", người được gọi là "b" trong call_session; null = chưa báo (hoặc chưa có phòng)
+        Boolean peerMic = room == null ? null : iAmCaller ? room.getBMic() : room.getAMic();
+        Boolean peerCamera = room == null ? null : iAmCaller ? room.getBCam() : room.getACam();
+        return new CallResponse(c.getId(), c.getConversationId(), effectiveStatus(c, now), iAmCaller ? "CALLER" : "CALLEE",
+                peerDto, c.getCreatedAt(), c.getExpiresAt(), c.getAcceptedAt(), c.getEndedAt(), durationOf(c), agora, peerMic, peerCamera);
     }
 }

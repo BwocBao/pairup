@@ -49,6 +49,20 @@ public interface CallSessionRepository extends JpaRepository<CallSession, UUID> 
             + "WHERE match_session_id = :matchSessionId", nativeQuery = true)
     int updateMediaOfB(@Param("matchSessionId") UUID matchSessionId, @Param("mic") Boolean mic, @Param("cam") Boolean cam);
 
+    /**
+     * Ghi mic / camera của NGƯỜI GỌI trong phòng của cuộc gọi bạn bè (dùng chung cột a_mic, a_cam với buổi ghép: a là người gọi). Tham số null thì giữ giá trị cũ (báo từng phần).
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE call_session SET a_mic = COALESCE(CAST(:mic AS boolean), a_mic), a_cam = COALESCE(CAST(:cam AS boolean), a_cam) "
+            + "WHERE direct_call_id = :directCallId", nativeQuery = true)
+    int updateMediaOfCaller(@Param("directCallId") UUID directCallId, @Param("mic") Boolean mic, @Param("cam") Boolean cam);
+
+    /** Như {@link #updateMediaOfCaller} cho NGƯỜI ĐƯỢC GỌI (cột b_mic, b_cam). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE call_session SET b_mic = COALESCE(CAST(:mic AS boolean), b_mic), b_cam = COALESCE(CAST(:cam AS boolean), b_cam) "
+            + "WHERE direct_call_id = :directCallId", nativeQuery = true)
+    int updateMediaOfCallee(@Param("directCallId") UUID directCallId, @Param("mic") Boolean mic, @Param("cam") Boolean cam);
+
     /** Đóng phòng khi cuộc gọi kết thúc, ghi thời lượng. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "UPDATE call_session SET ended_at = :now, duration_seconds = :seconds WHERE direct_call_id = :directCallId", nativeQuery = true)

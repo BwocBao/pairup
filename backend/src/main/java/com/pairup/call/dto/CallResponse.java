@@ -35,5 +35,10 @@ public record CallResponse(
         Integer durationSeconds,
         @Schema(description = "Thông tin vào phòng gọi của BẠN. Chỉ có khi cuộc gọi đang ở trạng thái ACCEPTED (người gọi nhận qua sự kiện WebSocket ACCEPTED "
                 + "hoặc gọi GET /api/calls/{callId}); các trạng thái khác là null.", nullable = true)
-        RtcCredentialsResponse agora) {
+        RtcCredentialsResponse agora,
+        @Schema(description = "Mic của NGƯỜI KIA: true bật, false tắt, null chưa báo lần nào (hoặc cuộc gọi chưa được nhận). Để khôi phục biểu tượng sau khi rớt mạng hoặc mở lại app; "
+                + "đang gọi thì theo dõi bằng sự kiện PEER_MEDIA.", nullable = true, example = "false")
+        Boolean peerMic,
+        @Schema(description = "Camera của NGƯỜI KIA: true bật, false tắt, null chưa báo lần nào (hoặc cuộc gọi chưa được nhận).", nullable = true, example = "true")
+        Boolean peerCamera) {
 }

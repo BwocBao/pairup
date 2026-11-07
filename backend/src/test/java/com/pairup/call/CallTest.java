@@ -1143,6 +1143,108 @@ class CallTest extends ChatTestBase {
         assertThat(push.all()).isEmpty();
     }
 
+    // ------------------------------------------------------------------ mic, camera trong cuộc gọi
+
+    private Api.Resp media(Account who, String callId, String json) {
+        return api.put("/api/calls/" + callId + "/status", json, who.accessToken());
+    }
+
+    private String acceptedCall(Account caller, Account callee, long conv) {
+        String callId = startCall(caller, conv);
+        assertThat(act(callee, callId, "accept").status()).isEqualTo(200);
+        return callId;
+    }
+
+    @Test
+    @DisplayName("Báo mic/camera trong cuộc gọi: 204, người kia nhận PEER_MEDIA kèm trạng thái đầy đủ (báo từng phần được) trên MỌI máy của họ, người báo không nhận lại, mở lại app đọc được peerMic và peerCamera")
+    void mediaStatusReachesPeer() throws Exception {
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        long conv = friends(a, b);
+        CallSocket wsA = callSocket(a);
+        CallSocket wsB = callSocket(b);
+        CallSocket wsB2 = callSocket(b);                 // người nhận có hai máy đang mở
+        String callId = acceptedCall(a, b, conv);
+        assertThat(getCall(a, callId).<Object>at("$.peerMic")).as("chưa ai báo").isNull();
+        assertThat(getCall(b, callId).<Object>at("$.peerCamera")).isNull();
+
+        assertThat(media(a, callId, Json.of("mic", false)).status()).isEqualTo(204);
+
+        String first = wsB.await("PEER_MEDIA");
+        assertThat(first).isNotNull();
+        assertThat(JsonPath.<Boolean>read(first, "$.mic")).isFalse();
+        assertThat(JsonPath.<Object>read(first, "$.camera")).as("camera chưa báo").isNull();
+        assertThat(JsonPath.<String>read(first, "$.callId")).isEqualTo(callId);
+        assertThat(JsonPath.<Number>read(first, "$.peer.id").longValue()).isEqualTo(userId(a.email()));
+        assertThat(wsB2.await("PEER_MEDIA")).as("máy thứ hai của người nhận cũng được báo").isNotNull();
+
+        assertThat(media(a, callId, Json.of("camera", true)).status()).isEqualTo(204);
+        String second = wsB.await("PEER_MEDIA");
+        assertThat(JsonPath.<Boolean>read(second, "$.mic")).as("mic giữ nguyên khi chỉ báo camera").isFalse();
+        assertThat(JsonPath.<Boolean>read(second, "$.camera")).isTrue();
+        assertThat(wsA.none("PEER_MEDIA")).as("người báo không nhận lại").isTrue();
+
+        assertThat(getCall(b, callId).<Boolean>at("$.peerMic")).isFalse();
+        assertThat(getCall(b, callId).<Boolean>at("$.peerCamera")).isTrue();
+        assertThat(getCall(a, callId).<Object>at("$.peerMic")).as("b chưa báo").isNull();
+
+        assertThat(media(b, callId, Json.of("mic", true, "camera", false)).status()).isEqualTo(204);
+        String third = wsA.await("PEER_MEDIA");
+        assertThat(JsonPath.<Boolean>read(third, "$.mic")).isTrue();
+        assertThat(JsonPath.<Boolean>read(third, "$.camera")).isFalse();
+        assertThat(JsonPath.<Number>read(third, "$.peer.id").longValue()).isEqualTo(userId(b.email()));
+        assertThat(getCall(a, callId).<Boolean>at("$.peerMic")).isTrue();
+        assertThat(getCall(a, callId).<Boolean>at("$.peerCamera")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Báo mic/camera sai: không gửi trường nào 400, cuộc còn đổ chuông hoặc đã kết thúc 409 CALL_NOT_ACCEPTED, người ngoài và cuộc gọi không có 404, chưa đăng nhập 401; không ai nhận PEER_MEDIA")
+    void mediaStatusValidation() throws Exception {
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        var stranger = newVerifiedAccount();
+        long conv = friends(a, b);
+        CallSocket wsB = callSocket(b);
+        String callId = startCall(a, conv);
+
+        var ringing = media(a, callId, Json.of("mic", false));
+        assertThat(ringing.status()).isEqualTo(409);
+        assertThat(ringing.code()).isEqualTo("CALL_NOT_ACCEPTED");
+
+        assertThat(act(b, callId, "accept").status()).isEqualTo(200);
+        var empty = media(a, callId, "{}");
+        assertThat(empty.status()).isEqualTo(400);
+        assertThat(empty.code()).isEqualTo("VALIDATION_ERROR");
+        var outsider = media(stranger, callId, Json.of("mic", false));
+        assertThat(outsider.status()).isEqualTo(404);
+        assertThat(outsider.code()).isEqualTo("CALL_NOT_FOUND");
+        assertThat(media(a, UUID.randomUUID().toString(), Json.of("mic", false)).status()).isEqualTo(404);
+        assertThat(api.put("/api/calls/" + callId + "/status", Json.of("mic", false), null).status()).isEqualTo(401);
+
+        assertThat(act(a, callId, "end").status()).isEqualTo(200);
+        var ended = media(a, callId, Json.of("mic", false));
+        assertThat(ended.status()).isEqualTo(409);
+        assertThat(ended.code()).isEqualTo("CALL_NOT_ACCEPTED");
+        assertThat(wsB.none("PEER_MEDIA")).isTrue();
+    }
+
+    @Test
+    @DisplayName("Trạng thái mic/camera thuộc về TỪNG cuộc gọi: cuộc gọi sau giữa hai người đó bắt đầu lại từ chưa báo")
+    void mediaStatusIsPerCall() {
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        long conv = friends(a, b);
+        String first = acceptedCall(a, b, conv);
+        assertThat(media(a, first, Json.of("mic", false, "camera", false)).status()).isEqualTo(204);
+        assertThat(act(a, first, "end").status()).isEqualTo(200);
+
+        String second = acceptedCall(b, a, conv);
+
+        assertThat(getCall(a, second).<Object>at("$.peerMic")).isNull();
+        assertThat(getCall(b, second).<Object>at("$.peerMic")).isNull();
+        assertThat(getCall(a, second).<Object>at("$.peerCamera")).isNull();
+    }
+
     // ------------------------------------------------------------------ hỗ trợ chạy song song
 
     /** Chạy hai việc ĐÚNG LÚC (cùng vạch xuất phát) và trả kết quả theo thứ tự truyền vào. */

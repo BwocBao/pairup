@@ -5,6 +5,7 @@ import com.pairup.call.dto.RtcCredentialsResponse;
 import com.pairup.call.service.CallEvents.Accepted;
 import com.pairup.call.service.CallEvents.Closed;
 import com.pairup.call.service.CallEvents.Invited;
+import com.pairup.call.service.CallEvents.PeerMedia;
 import com.pairup.chat.dto.PeerResponse;
 import com.pairup.push.service.PushService;
 import com.pairup.user.entity.User;
@@ -32,6 +33,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *   INVITE     -> người được gọi (WebSocket + FCM CALL_INVITE)
  *   ACCEPTED   -> người gọi (kèm token vào phòng) và người được gọi (không kèm token; máy khác của họ đang mở app biết để tắt chuông)
  *   REJECTED, CANCELLED, EXPIRED, ENDED -> cả hai người
+ *   PEER_MEDIA -> người kia của người vừa bật hoặc tắt mic, camera (chỉ WebSocket)
  *   FCM CALL_CANCEL tới người được gọi khi cuộc gọi không còn đổ chuông vì: CANCELLED, EXPIRED, REJECTED (từ chối trên một máy) hoặc ACCEPTED (nhận trên một máy).
  *   Hai trường hợp sau dành cho người dùng đăng nhập trên NHIỀU máy: máy còn lại đang tắt app (chỉ nhận FCM) sẽ không bị đổ chuông tiếp.
  *
@@ -56,7 +58,7 @@ public class CallEventPublisher {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onInvited(Invited e) {
         PeerResponse caller = peer(e.callerId());
-        ws(e.calleeId(), new CallEvent("INVITE", e.callId(), e.conversationId(), caller, e.expiresAt(), null, null));
+        ws(e.calleeId(), new CallEvent("INVITE", e.callId(), e.conversationId(), caller, e.expiresAt(), null, null, null, null));
         // giao muộn quá hạn đổ chuông thì vô nghĩa: để FCM bỏ tin sau đúng thời gian còn lại
         Duration ttl = Duration.between(Instant.now(), e.expiresAt());
         push.sendToUser(e.calleeId(), Map.of(
@@ -72,19 +74,25 @@ public class CallEventPublisher {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onAccepted(Accepted e) {
         ws(e.callerId(), new CallEvent("ACCEPTED", e.callId(), e.conversationId(), peer(e.calleeId()), null, null,
-                RtcCredentialsResponse.of(e.callerCredentials())));
-        ws(e.calleeId(), new CallEvent("ACCEPTED", e.callId(), e.conversationId(), peer(e.callerId()), null, null, null));
+                RtcCredentialsResponse.of(e.callerCredentials()), null, null));
+        ws(e.calleeId(), new CallEvent("ACCEPTED", e.callId(), e.conversationId(), peer(e.callerId()), null, null, null, null, null));
         stopRinging(e.calleeId(), e.callId());   // người nhận có thể có máy thứ hai (app tắt) vẫn đang đổ chuông
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onClosed(Closed e) {
-        ws(e.callerId(), new CallEvent(e.type(), e.callId(), e.conversationId(), peer(e.calleeId()), null, e.durationSeconds(), null));
-        ws(e.calleeId(), new CallEvent(e.type(), e.callId(), e.conversationId(), peer(e.callerId()), null, e.durationSeconds(), null));
+        ws(e.callerId(), new CallEvent(e.type(), e.callId(), e.conversationId(), peer(e.calleeId()), null, e.durationSeconds(), null, null, null));
+        ws(e.calleeId(), new CallEvent(e.type(), e.callId(), e.conversationId(), peer(e.callerId()), null, e.durationSeconds(), null, null, null));
         // CANCELLED, EXPIRED: cuộc gọi mất. REJECTED: người nhận từ chối trên một máy, máy kia của họ không được đổ chuông tiếp. ENDED thì đã nhận từ trước.
         if ("CANCELLED".equals(e.type()) || "EXPIRED".equals(e.type()) || "REJECTED".equals(e.type())) {
             stopRinging(e.calleeId(), e.callId());
         }
+    }
+
+    /** Người kia bật hoặc tắt mic, camera: chỉ báo qua WebSocket cho người kia (mọi máy của họ), người vừa bấm không nhận lại. Không đẩy FCM (chỉ có ý nghĩa khi đang mở màn gọi). */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onPeerMedia(PeerMedia e) {
+        ws(e.notifyUserId(), new CallEvent("PEER_MEDIA", e.callId(), e.conversationId(), peer(e.fromUserId()), null, null, null, e.mic(), e.camera()));
     }
 
     /**

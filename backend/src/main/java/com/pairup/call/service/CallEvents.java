@@ -21,6 +21,13 @@ public final class CallEvents {
     }
 
     /**
+     * {@code fromUserId} vừa bật hoặc tắt mic, camera trong cuộc gọi; báo cho {@code notifyUserId} (người kia). {@code mic}, {@code camera} là trạng thái ĐẦY ĐỦ hiện tại
+     * của {@code fromUserId} (null = người đó chưa báo lần nào).
+     */
+    public record PeerMedia(UUID callId, Long conversationId, Long fromUserId, Long notifyUserId, Boolean mic, Boolean camera) {
+    }
+
+    /**
      * Cuộc gọi đã đóng. {@code type} là một trong REJECTED, CANCELLED, EXPIRED, ENDED. {@code durationSeconds} chỉ có ở ENDED.
      */
     public record Closed(String type, UUID callId, Long conversationId, Long callerId, Long calleeId, Integer durationSeconds) {

@@ -4,6 +4,7 @@ import com.pairup.call.dto.CallResponse;
 import com.pairup.call.service.CallService;
 import com.pairup.call.service.CallService.Started;
 import com.pairup.common.security.AuthPrincipal;
+import com.pairup.match.dto.MediaStatusRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -15,7 +16,10 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -28,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
  * POST /api/calls/{callId}/accept                     nhận
  * POST /api/calls/{callId}/reject                     từ chối
  * POST /api/calls/{callId}/end                        hủy lời mời (người gọi) / kết thúc cuộc gọi
+ * PUT  /api/calls/{callId}/status                     báo bật/tắt mic, camera
  * GET  /api/calls/{callId}                            hỏi lại trạng thái, xin token mới
  *
  * Mọi API cần đăng nhập; người dùng luôn lấy từ token. Không phải người trong cuộc gọi thì 404 CALL_NOT_FOUND (không lộ cuộc gọi có tồn tại).
@@ -125,6 +130,26 @@ public class CallController {
     public CallResponse end(@AuthenticationPrincipal AuthPrincipal principal,
                             @Parameter(description = "Mã cuộc gọi.", example = "3f2a9c1e-4b7d-4e0f-8a1b-2c3d4e5f6a7b") @PathVariable UUID callId) {
         return callService.end(principal.userId(), callId);
+    }
+
+    @Operation(summary = "Báo bật/tắt mic, camera trong cuộc gọi", description = """
+            **Khi nào gọi:** người dùng bật/tắt mic hoặc camera khi đang gọi (cuộc gọi đã `ACCEPTED`). Cần `Authorization: Bearer`. Gửi trường nào đổi trường đó (`mic`, `camera`), phải gửi ít nhất một.
+
+            **Kết quả:** `204`. Người kia nhận sự kiện `PEER_MEDIA` ở `/user/queue/call` (`mic`, `camera` là trạng thái đầy đủ hiện tại của bạn) để hiện biểu tượng "đối phương tắt mic"; bạn không nhận lại.
+            Ai mở lại app giữa cuộc gọi thì đọc `peerMic`, `peerCamera` trong `GET /api/calls/{callId}` (`null` = người kia chưa báo lần nào). Hình và tiếng vẫn đi qua SDK Agora, API này chỉ lưu và báo trạng thái.
+            Cuộc gọi chưa được nhận (còn đổ chuông) hoặc đã kết thúc thì không báo được (`409`).
+            """)
+    @ApiResponse(responseCode = "204", description = "Đã ghi và đã báo cho người kia.")
+    @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: không gửi `mic` lẫn `camera`.")
+    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
+    @ApiResponse(responseCode = "404", description = "`CALL_NOT_FOUND`: không có cuộc gọi này, hoặc bạn không thuộc về nó.")
+    @ApiResponse(responseCode = "409", description = "`CALL_NOT_ACCEPTED`: cuộc gọi chưa được nhận hoặc đã kết thúc.")
+    @PutMapping("/calls/{callId}/status")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void mediaStatus(@AuthenticationPrincipal AuthPrincipal principal,
+                            @Parameter(description = "Mã cuộc gọi.", example = "3f2a9c1e-4b7d-4e0f-8a1b-2c3d4e5f6a7b") @PathVariable UUID callId,
+                            @RequestBody MediaStatusRequest request) {
+        callService.updateMedia(principal.userId(), callId, request.mic(), request.camera());
     }
 
     @Operation(summary = "Hỏi lại trạng thái cuộc gọi / xin token mới", description = """
