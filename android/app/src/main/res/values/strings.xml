@@ -120,7 +120,7 @@
 
     <!-- Quên mật khẩu: đặt mật khẩu mới (Figma 62:251) -->
     <string name="forgot_reset_title">Đặt mật khẩu mới</string>
-    <string name="forgot_reset_subtitle">Mật khẩu mới phải khác mật khẩu cũ</string>
+    <string name="forgot_reset_subtitle">Chọn mật khẩu mới để đăng nhập lại</string>
     <string name="forgot_new_password_label">Mật khẩu mới</string>
     <string name="forgot_confirm_password_label">Nhập lại mật khẩu mới</string>
     <string name="forgot_password_hint">Password</string>
@@ -464,6 +464,7 @@
         (Figma 349:1495, 349:1531, 403:3104)
     -->
     <string name="call_title">Mời luyện</string>
+    <string name="call_missed_title">Cuộc gọi nhỡ</string>
     <string name="call_incoming_title">Cuộc gọi đến</string>
     <string name="call_incoming_text">%1$s đang gọi bạn...</string>
     <string name="call_accept">Trả lời</string>

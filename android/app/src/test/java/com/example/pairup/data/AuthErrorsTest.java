@@ -32,8 +32,10 @@ public class AuthErrorsTest {
     public void unverifiedEmailMessageTellsUserWhatToDo() {
         String message = AuthErrors.messageFor(error(AuthErrors.EMAIL_NOT_VERIFIED, "x"), 403);
 
-        assertTrue(message.contains("chưa được xác nhận"));
+        assertTrue(message.contains("chưa xác nhận"));
         assertTrue(message.contains("đăng ký lại"));
+        // Toast chỉ hiện được khoảng 2 dòng: câu dài hơn bị cắt "…" ở cuối (từng xảy ra với câu 92 ký tự)
+        assertTrue("câu dài " + message.length() + " ký tự, dễ bị cắt", message.length() <= 80);
     }
 
     @Test

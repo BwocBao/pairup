@@ -25,7 +25,7 @@ public final class AuthErrors {
             case "INVALID_CREDENTIALS":
                 return "Email hoặc mật khẩu không đúng.";
             case EMAIL_NOT_VERIFIED:
-                return "Email chưa được xác nhận. Hãy đăng ký lại bằng email này để nhận mã xác nhận mới.";
+                return "Email chưa xác nhận. Hãy đăng ký lại bằng email này để nhận mã mới.";
             case "ACCOUNT_BANNED":
                 return "Tài khoản này đã bị khóa.";
             case "INVALID_CURRENT_PASSWORD":

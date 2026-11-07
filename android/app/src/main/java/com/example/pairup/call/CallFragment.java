@@ -195,7 +195,9 @@ public class CallFragment extends Fragment {
                 message = ended.errorMessage == null ? getString(R.string.call_join_failed) : ended.errorMessage;
                 break;
         }
-        showWaiting(view, getString(R.string.call_title), message, false, false, R.string.call_close);
+        // Có người gọi mà mình chưa nhận: tiêu đề "Cuộc gọi nhỡ"; "Mời luyện" chỉ đúng khi chính mình là người mời
+        String title = getString(ended.endReason == CallState.EndReason.MISSED ? R.string.call_missed_title : R.string.call_title);
+        showWaiting(view, title, message, false, false, R.string.call_close);
         ((TextView) view.findViewById(R.id.tv_call_countdown)).setText(getString(R.string.call_countdown, 0));
         view.findViewById(R.id.tv_call_countdown).setVisibility(View.VISIBLE);
     }
