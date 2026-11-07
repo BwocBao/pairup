@@ -620,9 +620,11 @@ Hai người đã là bạn (`friendStatus == FRIENDS`, mục 6.7) và không ch
 | `type` | Khi nào | Trường dữ liệu (`data`, toàn chuỗi) | App làm gì |
 |---|---|---|---|
 | `CALL_INVITE` | Có người gọi (ưu tiên cao, hết hạn sau ≤ 60 giây) | `callId`, `conversationId`, `callerId`, `callerName`, `callerAvatar` (rỗng nếu chưa có), `expiresAt` | Dựng màn cuộc gọi đến + chuông (mục 10.1). **Trước khi hiện, nên gọi `GET /api/calls/{callId}`** xem còn `RINGING` không (tin có thể tới muộn) |
-| `CALL_CANCEL` | Người gọi hủy, hết 60 giây, hoặc bị chặn giữa chừng | `callId` | Tắt thông báo cuộc gọi đến và chuông của `callId` đó |
+| `CALL_CANCEL` | Cuộc gọi không còn đổ chuông: người gọi hủy, hết 60 giây, bị chặn giữa chừng, **hoặc người nhận đã nhận / từ chối trên một máy khác của họ** | `callId` | Tắt thông báo cuộc gọi đến và chuông của `callId` đó |
 
 App đang mở có thể nhận **cả** WebSocket lẫn FCM cho cùng một cuộc gọi: **chống trùng theo `callId`**.
+
+**Một tài khoản đăng nhập trên nhiều máy:** cuộc gọi đến đổ chuông trên **mọi** máy đã đăng ký mã thiết bị. Khi người nhận bấm Nhận hoặc Từ chối trên một máy, server gửi FCM `CALL_CANCEL` tới **mọi máy của người nhận** để các máy còn lại (kể cả app đang tắt) ngừng đổ chuông; máy đang mở app thì nhận thêm WS `ACCEPTED` hoặc `REJECTED`. **Chính máy vừa bấm cũng nhận `CALL_CANCEL`** (server không biết máy nào bấm): chỉ gỡ thông báo cuộc gọi đến theo `callId`, **không được** coi đó là cuộc gọi bị hủy hay tự kết thúc cuộc gọi đang diễn ra. Nếu hai máy bấm Nhận gần như cùng lúc, cả hai đều nhận `200` kèm thông tin vào phòng (Nhận lặp lại là hợp lệ), nên máy nào vào phòng sau sẽ thế chỗ máy kia trong Agora (cùng `uid`); app nên tắt popup ngay khi nhận `ACCEPTED` từ máy khác mà mình chưa bấm.
 
 **Đăng ký mã thiết bị (bắt buộc để nhận cuộc gọi khi app tắt):** `POST /api/notifications/register-token` với `{"fcmToken": "..."}` sau mỗi lần đăng nhập, mỗi lần mở app và trong `onNewToken`. Trước khi đăng xuất gọi `POST /api/notifications/unregister-token` để tài khoản cũ không còn nhận cuộc gọi trên máy này.
 
@@ -722,7 +724,9 @@ Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (m
 
 **`GET /api/history/matches`:** các buổi ghép ngẫu nhiên đã kết thúc, **mới nhất ở đầu**. Mỗi buổi có `peer` (tên, ảnh), `topic`, `startedAt`, `endedAt`, `durationSeconds` (có thể `null`), `endReason`, `myRating`, `conversationId` và `friendStatus` (`NONE`, `REQUEST_SENT`, `REQUEST_RECEIVED`, `FRIENDS`) để hiện nút "Kết bạn" hay "Mời luyện lại". **Phân trang:** trang đầu không truyền `before`; trang sau truyền `before` = `startedAt` của buổi **cuối** trang trước, chỉ khi `hasMore = true`. `limit` 1 đến 50 (mặc định 20). **Chỉ gồm buổi ghép ngẫu nhiên**: cuộc gọi với bạn bè và buổi luyện với AI không nằm ở đây.
 
-**`POST /api/feedback`:** body `{ "type": "SUGGESTION" | "BUG", "content": "...", "rating": 4, "areas": ["CALL", "NOTIFICATION"] }` (`rating` và `areas` tùy chọn). Nối với `FeedbackFragment`: tab Góp ý gửi `type = SUGGESTION` kèm số sao (`rating` 1 đến 5); tab Báo lỗi gửi `type = BUG` kèm các chip đã chọn (`areas`: `LOGIN`, `MATCHING`, `AI_TUTOR`, `CALL`, `NOTIFICATION`, chọn nhiều được). `content` 1 đến 2000 ký tự. Trả `201` kèm `id`; sai dữ liệu `400 VALIDATION_ERROR`; tối đa 5 lần mỗi giờ (`429`). **Chưa gửi được ảnh chụp màn hình** (chưa có API tải ảnh lên): phần "Ảnh chụp màn hình (nếu có)" tạm thời để đó.
+**`POST /api/feedback`:** body `{ "type": "SUGGESTION" | "BUG", "content": "...", "rating": 4, "areas": ["CALL", "NOTIFICATION"] }` (`rating` và `areas` tùy chọn). Nối với `FeedbackFragment`: tab Góp ý gửi `type = SUGGESTION` kèm số sao (`rating` 1 đến 5); tab Báo lỗi gửi `type = BUG` kèm các chip đã chọn (`areas`: `LOGIN`, `MATCHING`, `AI_TUTOR`, `CALL`, `NOTIFICATION`, chọn nhiều được). `content` 1 đến 2000 ký tự. Trả `201` kèm `id`; sai dữ liệu `400 VALIDATION_ERROR`; tối đa 5 lần mỗi giờ (`429`).
+
+**`POST /api/feedback/{id}/screenshot`** (phần "Ảnh chụp màn hình (nếu có)"): gọi **ngay sau** `POST /api/feedback` với `id` vừa nhận, chỉ khi người dùng có chọn ảnh. `multipart/form-data`, một phần tên đúng là `file` (cùng cách tải ảnh đại diện, mục 5.2, kể cả `ImageCompressor`), chỉ **JPEG hoặc PNG**, tối đa **2 MB**, mỗi cạnh từ 64 đến 4096 điểm ảnh. Ảnh chụp màn hình điện thoại để PNG nguyên bản thường quá 2 MB, nên **nén bằng `Bitmap.compress(JPEG, 80, ...)`** trước khi gửi. Server thu nhỏ cho cạnh dài tối đa 1600 điểm ảnh (giữ nguyên tỉ lệ, không cắt) và xóa EXIF. Trả `200` kèm `id` và `screenshotUrl`. Lỗi: `400 INVALID_IMAGE`, `404 NOT_FOUND` (không phải góp ý của bạn), `413 PAYLOAD_TOO_LARGE`, `429` (tối đa 10 ảnh mỗi giờ), `502 SCREENSHOT_UPLOAD_FAILED` (Cloudinary lỗi), `503 STORAGE_UNAVAILABLE`. **Gửi ảnh lỗi thì góp ý đã gửi vẫn còn** (chỉ thiếu ảnh): báo "đã gửi góp ý nhưng chưa đính kèm được ảnh" và cho thử lại ảnh; gửi lại ảnh cho cùng `id` là thay ảnh cũ. Nhóm phát triển xem ảnh ở web admin.
 
 ## 7. Các module chưa có backend 🚧
 
@@ -793,7 +797,7 @@ Việc **chỉ phía app** làm được, nên thử sớm (không cần backend
 | Tiến bộ (Tuần/Tháng/Tất cả), Chuỗi ngày luyện | ✅ `GET /api/progress`, `GET /api/users/me/level-history`, xem mục 6.11. "Thay đổi kỹ năng" chờ gia sư AI |
 | Thông báo | ✅ đã làm, xem mục 6.9 (`GET /api/notifications`, `PUT .../read`, `PUT .../read-all`) và mục 6.8 (đăng ký mã FCM) |
 | Nhắc luyện tập | **Trên máy**: WorkManager theo `Settings.reminder*` ✅ (mục 10.3) |
-| Báo lỗi, Gửi góp ý | ✅ `POST /api/feedback`, xem mục 6.11 (chưa gửi được ảnh chụp màn hình) |
+| Báo lỗi, Gửi góp ý | ✅ `POST /api/feedback` và `POST /api/feedback/{id}/screenshot` (ảnh chụp màn hình), xem mục 6.11 |
 | Báo cáo người dùng | ✅ `POST /api/reports`, xem mục 6.10 |
 | Điều khoản | Màn hình tĩnh (nội dung trong app hoặc liên kết web) |
 
@@ -863,7 +867,7 @@ Chức năng làm **độc lập hoàn toàn** (không cần backend): dịch ML
 | `type` | Khi nào | Trường dữ liệu (tất cả là chuỗi) | App làm gì |
 |---|---|---|---|
 | `CALL_INVITE` | Có người gọi video (ưu tiên cao) | `callId`, `conversationId`, `callerId`, `callerName`, `callerAvatar`, `expiresAt` | Dựng màn cuộc gọi đến (mục 6.8) |
-| `CALL_CANCEL` | Người gọi hủy hoặc hết 60 giây | `callId` | Tắt chuông và màn cuộc gọi đến |
+| `CALL_CANCEL` | Người gọi hủy, hết 60 giây, hoặc người nhận đã nhận / từ chối trên máy khác (máy vừa bấm cũng nhận, vô hại) | `callId` | Tắt chuông và màn cuộc gọi đến (chỉ gỡ thông báo, không hủy cuộc gọi đang diễn ra) |
 | `MESSAGE` | Có tin nhắn mới, **chỉ khi bạn không có kết nối WebSocket** | `conversationId`, `messageId`, `senderId`, `senderName`, `senderAvatar` (rỗng nếu không có ảnh), `preview` (đoạn đầu tin, tối đa 100 ký tự), `unreadCount` (số tin chưa đọc của cuộc trò chuyện này) | Hiện **MỘT** thông báo cho mỗi `conversationId` (dùng `conversationId` làm id thông báo, các tin sau **cập nhật** nó): `senderName` + `preview`, hoặc "`senderName`: `unreadCount` tin nhắn mới" khi `unreadCount` > 1. Bấm vào mở đúng cuộc trò chuyện |
 | `FRIEND_REQUEST` | Có người gửi lời mời kết bạn | `conversationId`, `userId`, `userName`, `userAvatar` | "`userName` muốn kết bạn với bạn"; bấm vào mở chat, có nút Chấp nhận / Từ chối (mục 6.7) |
 | `FRIEND_ACCEPTED` | Lời mời của bạn được chấp nhận | `conversationId`, `userId`, `userName`, `userAvatar` | "`userName` đã chấp nhận lời mời kết bạn"; bấm vào mở chat |

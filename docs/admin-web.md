@@ -32,14 +32,15 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 
 | Trang | Làm gì | API |
 |---|---|---|
-| Tổng quan | Số liệu tức thời (tự làm mới 30 giây), biểu đồ theo ngày, chất lượng ghép cặp, an toàn | `/metrics/overview`, `/daily`, `/matching`, `/safety` |
+| Tổng quan | Số liệu tức thời (tự làm mới 30 giây), biểu đồ theo ngày, chất lượng ghép cặp (kèm thời gian chờ ghép và tỉ lệ hủy tìm), an toàn | `/metrics/overview`, `/daily`, `/matching`, `/safety` |
+| Hệ thống | Sức khỏe máy chủ backend (tự làm mới 15 giây): thời gian chạy, bộ nhớ, CPU, luồng, PostgreSQL, Redis, WebSocket, yêu cầu HTTP | `/metrics/system` |
 | Người dùng | Tìm theo email, tên hoặc mã; lọc theo trạng thái, vai trò; tải thêm | `GET /users` |
 | Chi tiết người dùng | Hồ sơ, số liệu, thiết bị (trình duyệt, IP), phiên gần đây, **khóa và mở khóa** | `GET /users/{id}`, `POST /users/{id}/ban`, `/unban`, `GET /sessions?userId=` |
 | Báo cáo | Hàng chờ ưu tiên: người bị **nhiều người khác nhau** báo cáo nhất lên đầu, rồi điểm AI | `GET /reports` |
 | Chi tiết báo cáo | Đọc đoạn chat đến lúc báo cáo, **xác nhận vi phạm** (tùy chọn khóa luôn) hoặc **bỏ qua** | `GET /reports/{id}`, `POST /reports/{id}/resolve`, `/ignore` |
 | Phiên | Buổi ghép cặp và cuộc gọi bạn bè, mới nhất trước | `GET /sessions` |
 | Nhật ký | Mọi thao tác của admin (ai, làm gì, đối tượng, lý do, IP) | `GET /logs` |
-| Góp ý | Góp ý và báo lỗi từ app, lọc theo loại và khu vực | `GET /feedback` |
+| Góp ý | Góp ý và báo lỗi từ app, lọc theo loại và khu vực; có liên kết xem ảnh chụp màn hình nếu người dùng đính kèm | `GET /feedback` |
 
 ## Bảo mật
 
@@ -58,10 +59,10 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 ## Giới hạn hiện tại (nói thẳng)
 
 - "Đang online" đếm từ sổ WebSocket trong RAM của **một** máy chủ (đủ cho cách triển khai hiện tại, không đúng nếu chạy nhiều bản backend).
-- **Chưa đo thời gian chờ ghép và tỉ lệ hủy tìm** vì hệ thống chưa lưu sự kiện vào, ra hàng đợi.
+- **Thời gian chờ ghép và tỉ lệ hủy tìm** lấy từ bảng `match_queue_log` (migration V15, mỗi lần rời hàng đợi ghi một dòng với kết cục `MATCHED`, `CANCELLED`, `DISCONNECTED` hoặc `BANNED`), nên **chỉ có từ khi có bảng này**; người còn đang chờ chưa được tính. Thời gian chờ chỉ tính lượt được ghép. Tỉ lệ hủy = lượt tự hủy chia cho lượt đã kết thúc (ghép được, hủy, rớt mạng); lượt bị admin khóa lúc chờ không tính. Bảng này chưa có việc dọn dữ liệu cũ (mỗi lượt tìm một dòng nhỏ).
+- **Trang Hệ thống** chỉ cho biết tình trạng của MỘT máy chủ backend (máy đang trả lời) từ lúc nó khởi động; không có lịch sử hay cảnh báo. Khi Redis ngừng hẳn thì chính API này trả 500 (kiểm tra thu hồi token cần Redis), nên `Redis: Không trả lời` chỉ hiện trong lúc Redis chập chờn.
 - **Chưa có số liệu AI** (gia sư AI, độ trễ, lỗi) và **gợi ý AI cho báo cáo**: chờ Module 8. Các cột `sessionsAi`, `minutesAi`, `aiScore` hiện luôn trống hoặc 0.
 - Danh sách phiên và báo cáo phân trang theo số trang; người dùng, nhật ký, góp ý phân trang theo mã (tải thêm).
-- Chưa có trang "Sức khỏe hệ thống" (Actuator).
 
 ## Việc cần làm trước khi deploy thật
 
@@ -72,4 +73,4 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 ## Kiểm thử
 
 - Backend: `AdminAuthTest`, `AdminUserTest`, `AdminReportTest`, `AdminSessionTest`, `AdminLogFeedbackTest`, `AdminMetricsTest` (chạy trên PostgreSQL và Redis thật bằng Testcontainers, đi qua cả Spring Security).
-- Web: `npm test` (client API: token, làm mới dùng chung, lỗi; các trang đăng nhập, người dùng, chi tiết người dùng, chi tiết báo cáo, tổng quan; định tuyến và chặn trang khi chưa đăng nhập).
+- Web: `npm test` (client API: token, làm mới dùng chung, lỗi; các trang đăng nhập, người dùng, chi tiết người dùng, chi tiết báo cáo, tổng quan, hệ thống; định tuyến và chặn trang khi chưa đăng nhập).
