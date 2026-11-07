@@ -1,0 +1,51 @@
+import { api } from "./client";
+import type {
+  DailyPoint,
+  FeedbackPage,
+  LogPage,
+  MatchingMetrics,
+  Overview,
+  ReportDetail,
+  ReportPage,
+  ReportSummary,
+  SafetyMetrics,
+  SessionPage,
+  UserDetail,
+  UserPage,
+} from "./types";
+
+// Mỗi hàm tương ứng đúng một API của backend (xem Swagger, nhóm "9. Quản trị (admin)").
+
+export const usersApi = {
+  list: (p: { q?: string; status?: string; role?: string; before?: number; limit?: number }) => api.get<UserPage>("/api/admin/users", p),
+  detail: (id: number) => api.get<UserDetail>(`/api/admin/users/${id}`),
+  ban: (id: number, reason?: string) => api.post<UserDetail>(`/api/admin/users/${id}/ban`, reason ? { reason } : undefined),
+  unban: (id: number, reason?: string) => api.post<UserDetail>(`/api/admin/users/${id}/unban`, reason ? { reason } : undefined),
+};
+
+export const reportsApi = {
+  list: (p: { status?: string; reason?: string; page?: number; limit?: number }) => api.get<ReportPage>("/api/admin/reports", p),
+  detail: (id: number) => api.get<ReportDetail>(`/api/admin/reports/${id}`),
+  resolve: (id: number, body: { reason?: string; banUser?: boolean }) =>
+    api.post<ReportSummary>(`/api/admin/reports/${id}/resolve`, { reason: body.reason || undefined, banUser: body.banUser || undefined }),
+  ignore: (id: number, reason?: string) => api.post<ReportSummary>(`/api/admin/reports/${id}/ignore`, reason ? { reason } : undefined),
+};
+
+export const sessionsApi = {
+  list: (p: { kind?: string; status?: string; userId?: number; page?: number; limit?: number }) => api.get<SessionPage>("/api/admin/sessions", p),
+};
+
+export const logsApi = {
+  list: (p: { action?: string; before?: number; limit?: number }) => api.get<LogPage>("/api/admin/logs", p),
+};
+
+export const feedbackApi = {
+  list: (p: { type?: string; area?: string; before?: number; limit?: number }) => api.get<FeedbackPage>("/api/admin/feedback", p),
+};
+
+export const metricsApi = {
+  overview: () => api.get<Overview>("/api/admin/metrics/overview"),
+  daily: (days: number) => api.get<{ days: DailyPoint[] }>("/api/admin/metrics/daily", { days }),
+  matching: (days: number) => api.get<MatchingMetrics>("/api/admin/metrics/matching", { days }),
+  safety: (days: number) => api.get<SafetyMetrics>("/api/admin/metrics/safety", { days }),
+};

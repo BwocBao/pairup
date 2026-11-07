@@ -37,6 +37,12 @@
 #
 # TÙY CHỌN: gọi video: trong deploy/.env đặt AGORA_APP_ID và AGORA_APP_CERTIFICATE (bạn backend đưa riêng, KHÔNG commit, KHÔNG đăng lên nhóm chat công khai).
 # Không có thì API gọi video VÀ ghép cặp trả 503 CALL_NOT_CONFIGURED.
+#
+# WEB ADMIN (React): mở http://localhost:8081  (đổi cổng bằng ADMIN_WEB_PORT trong deploy/.env)
+#     Đăng nhập bằng   admin@pairup.test   mật khẩu: Admin1234    (tạo lúc backend khởi động từ ADMIN_EMAIL và ADMIN_PASSWORD)
+# Hai giá trị mặc định này CÔNG KHAI, chỉ để thử trên máy bạn. Môi trường thật phải đặt ADMIN_EMAIL, ADMIN_PASSWORD riêng (và ADMIN_COOKIE_SECURE=true khi có HTTPS).
+# Web admin và API cùng một địa chỉ (nginx chuyển tiếp /api tới backend) nên không cần cấu hình CORS. Đang sửa web thì chạy `npm run dev` trong admin-web
+# (cổng 5173, gọi backend ở http://localhost:8080; địa chỉ này đã được backend cho phép sẵn).
 name: pairup
 
 services:
@@ -93,6 +99,20 @@ services:
       # Gọi video (Agora). Không có thì bấm gọi trả 503 CALL_NOT_CONFIGURED; các chức năng khác vẫn chạy
       AGORA_APP_ID: ${AGORA_APP_ID:-}
       AGORA_APP_CERTIFICATE: ${AGORA_APP_CERTIFICATE:-}
+      # Web admin: tài khoản admin được tạo lúc khởi động (xem AdminAccountInitializer). Mặc định bên dưới chỉ để thử trên máy bạn.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@pairup.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin1234}
+      ADMIN_ALLOWED_ORIGINS: ${ADMIN_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081}
+      ADMIN_COOKIE_SECURE: ${ADMIN_COOKIE_SECURE:-false}
+    restart: unless-stopped
+
+  admin-web:
+    build:
+      context: ../admin-web
+    depends_on:
+      - backend
+    ports:
+      - "${ADMIN_WEB_PORT:-8081}:80"
     restart: unless-stopped
 
 volumes:

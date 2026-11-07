@@ -1,0 +1,255 @@
+// Kiểu dữ liệu khớp với các DTO của backend (package com.pairup.admin.*). Thời gian là chuỗi ISO-8601 (UTC).
+
+export interface AdminProfile {
+  id: number;
+  email: string;
+  displayName: string;
+}
+
+export interface AdminSession {
+  accessToken: string;
+  expiresIn: number;
+  admin: AdminProfile;
+}
+
+export interface ApiErrorBody {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+// ---------------------------------------------------------------- người dùng
+export type UserStatus = "ACTIVE" | "BANNED";
+export type UserRole = "USER" | "ADMIN";
+
+export interface UserSummary {
+  id: number;
+  email: string;
+  displayName: string;
+  avatarUrl: string | null;
+  level: string;
+  role: UserRole;
+  status: UserStatus;
+  emailVerified: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+
+export interface UserPage {
+  items: UserSummary[];
+  hasMore: boolean;
+}
+
+export interface UserStats {
+  totalSeconds: number;
+  matchSessions: number;
+  friends: number;
+  reportsReceived: number;
+  distinctReporters: number;
+  reportsSent: number;
+}
+
+export interface Device {
+  familyId: string;
+  deviceName: string | null;
+  deviceInfo: string | null;
+  ip: string | null;
+  lastActiveAt: string | null;
+  active: boolean;
+}
+
+export interface BanInfo {
+  adminId: number;
+  adminName: string;
+  reason: string | null;
+  bannedAt: string;
+}
+
+export interface UserDetail {
+  user: UserSummary;
+  goals: string[];
+  dailyGoalMinutes: number;
+  streakCurrent: number;
+  streakBest: number;
+  levelChangedAt: string | null;
+  stats: UserStats;
+  devices: Device[];
+  ban: BanInfo | null;
+}
+
+// ---------------------------------------------------------------- báo cáo
+export type ReportStatus = "PENDING" | "RESOLVED" | "IGNORED";
+export type ReportReason = "INSULT" | "HARASSMENT" | "SPAM" | "OTHER";
+
+export interface ReportParty {
+  id: number;
+  email: string;
+  displayName: string;
+  status: UserStatus;
+}
+
+export interface ReportSummary {
+  id: number;
+  status: ReportStatus;
+  reason: ReportReason;
+  description: string | null;
+  createdAt: string;
+  targetType: "SESSION" | "CONVERSATION";
+  targetId: string;
+  reporter: ReportParty;
+  reported: ReportParty;
+  distinctReporters: number;
+  aiStatus: "NONE" | "PENDING" | "DONE" | "FAILED";
+  aiLabel: string | null;
+  aiScore: number | null;
+  aiReason: string | null;
+  handledById: number | null;
+  handledByName: string | null;
+  handledAt: string | null;
+}
+
+export interface ReportPage {
+  items: ReportSummary[];
+  page: number;
+  hasMore: boolean;
+  total: number;
+}
+
+export interface ReportSessionInfo {
+  matchSessionId: string;
+  topic: string | null;
+  status: "ACTIVE" | "ENDED";
+  endReason: string | null;
+  startedAt: string;
+  endedAt: string | null;
+  durationSeconds: number | null;
+}
+
+export interface TranscriptMessage {
+  id: number;
+  senderId: number;
+  role: "REPORTER" | "REPORTED" | "OTHER";
+  content: string;
+  createdAt: string;
+}
+
+export interface RelatedReport {
+  id: number;
+  reporterId: number;
+  reporterName: string;
+  reason: ReportReason;
+  status: ReportStatus;
+  createdAt: string;
+}
+
+export interface ReportDetail {
+  report: ReportSummary;
+  session: ReportSessionInfo | null;
+  conversationId: number | null;
+  transcript: TranscriptMessage[];
+  transcriptTruncated: boolean;
+  related: RelatedReport[];
+}
+
+// ---------------------------------------------------------------- phiên, nhật ký, góp ý
+export interface Participant {
+  id: number;
+  email: string;
+  displayName: string;
+}
+
+export interface SessionItem {
+  id: string;
+  kind: "MATCH" | "DIRECT";
+  status: string;
+  endReason: string | null;
+  topic: string | null;
+  first: Participant;
+  second: Participant;
+  startedAt: string;
+  endedAt: string | null;
+  durationSeconds: number | null;
+}
+
+export interface SessionPage {
+  items: SessionItem[];
+  page: number;
+  hasMore: boolean;
+  total: number;
+}
+
+export type LogAction = "BAN_USER" | "UNBAN_USER" | "RESOLVE_REPORT" | "IGNORE_REPORT";
+
+export interface LogEntry {
+  id: number;
+  adminId: number;
+  adminName: string;
+  adminEmail: string;
+  action: LogAction;
+  targetType: "USER" | "REPORT";
+  targetId: string;
+  reason: string | null;
+  ip: string | null;
+  createdAt: string;
+}
+
+export interface LogPage {
+  items: LogEntry[];
+  hasMore: boolean;
+}
+
+export interface FeedbackItem {
+  id: number;
+  userId: number;
+  userEmail: string;
+  userName: string;
+  type: "SUGGESTION" | "BUG";
+  areas: string[];
+  rating: number | null;
+  content: string;
+  screenshotUrl: string | null;
+  createdAt: string;
+}
+
+export interface FeedbackPage {
+  items: FeedbackItem[];
+  hasMore: boolean;
+}
+
+// ---------------------------------------------------------------- số liệu
+export interface Overview {
+  onlineUsers: number;
+  activeSessions: number;
+  waitingUsers: number;
+  pendingReports: number;
+  totalUsers: number;
+  bannedUsers: number;
+}
+
+export interface DailyPoint {
+  date: string;
+  newUsers: number;
+  activeUsers: number;
+  sessionsHuman: number;
+  sessionsAi: number;
+  minutesHuman: number;
+  minutesAi: number;
+}
+
+export interface MatchingMetrics {
+  days: number;
+  sessions: number;
+  endedSessions: number;
+  successRate: number | null;
+  nextRate: number | null;
+  disconnectRate: number | null;
+  avgDurationSeconds: number | null;
+  positiveRatingRate: number | null;
+}
+
+export interface SafetyMetrics {
+  days: number;
+  reportsByReason: Record<ReportReason, number>;
+  reportsByStatus: Record<ReportStatus, number>;
+  bannedByDay: { date: string; count: number }[];
+}
