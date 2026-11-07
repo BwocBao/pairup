@@ -1,6 +1,7 @@
 package com.pairup.notification.service;
 
 import com.pairup.chat.dto.MessageResponse;
+import com.pairup.chat.entity.DirectMessage;
 import com.pairup.chat.repository.DirectMessageRepository;
 import com.pairup.chat.service.MessageSentEvent;
 import com.pairup.friend.service.FriendService.FriendRequested;
@@ -31,7 +32,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *  3. Người đó có ít nhất một máy đăng ký mã FCM (PushService tự bỏ qua nếu không có).
  *
  * LOẠI THÔNG BÁO (trường {@code type} trong tin dữ liệu; app tự dựng giao diện, xem docs/android-guide.md mục 6.9):
- *   MESSAGE        tin nhắn mới. Kèm tên người gửi, đoạn đầu tin và SỐ TIN CHƯA ĐỌC của cuộc trò chuyện đó: nhiều tin liên tiếp thì app chỉ cần
+ *   MESSAGE        tin nhắn mới (chữ hoặc ảnh: messageType TEXT hoặc IMAGE, tin ảnh có preview "Đã gửi một ảnh"). Kèm tên người gửi, đoạn đầu tin và SỐ TIN CHƯA ĐỌC của cuộc trò chuyện đó: nhiều tin liên tiếp thì app chỉ cần
  *                  cập nhật MỘT thông báo theo conversationId ("Linh: 3 tin nhắn mới"). Khóa gộp "msg-&lt;conversationId&gt;": máy tắt lâu rồi bật lại chỉ nhận
  *                  tin mới nhất của mỗi cuộc trò chuyện, không nhận cả loạt. Tin nhắn KHÔNG ghi vào danh sách Thông báo (đã có màn Tin nhắn).
  *   FRIEND_REQUEST lời mời kết bạn (gửi cho người được mời).
@@ -46,6 +47,8 @@ public class NotificationPushPublisher {
 
     /** Đoạn đầu tin nhắn đưa vào thông báo: đủ để đọc lướt, không đẩy cả tin dài ra màn hình khóa. */
     static final int PREVIEW_CHARS = 100;
+    /** Dòng xem trước của tin ảnh (tin ảnh không có chữ). */
+    static final String IMAGE_PREVIEW = "Đã gửi một ảnh";
 
     private final PushService push;
     private final WebSocketSessionRegistry registry;
@@ -78,7 +81,9 @@ public class NotificationPushPublisher {
             data.put("conversationId", String.valueOf(m.conversationId()));
             data.put("messageId", String.valueOf(m.id()));
             putPerson(data, "sender", m.senderId());
-            data.put("preview", preview(m.content()));
+            // tin ảnh không có chữ: hiện "Đã gửi một ảnh" thay cho chuỗi rỗng; messageType cho app biết đây là ảnh (TEXT hoặc IMAGE)
+            data.put("messageType", m.type());
+            data.put("preview", DirectMessage.IMAGE.equals(m.type()) ? IMAGE_PREVIEW : preview(m.content()));
             data.put("unreadCount", String.valueOf(unreadOf(m.conversationId(), to)));
             push.sendToUser(to, data, true, Duration.ofDays(1), "msg-" + m.conversationId());
         } catch (RuntimeException ex) {

@@ -38,6 +38,14 @@ public class DmEventPublisher {
         push(e.message().senderId(), DmEvent.ack(e.message()));
     }
 
+    /** Sửa hoặc thu hồi tin: báo cho CẢ HAI người (mọi thiết bị của họ), vì máy khác của người vừa bấm cũng phải cập nhật. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onMessageChanged(MessageChangedEvent e) {
+        DmEvent event = e.deleted() ? DmEvent.deleted(e.message()) : DmEvent.edited(e.message());
+        push(e.recipientId(), event);
+        push(e.senderId(), event);
+    }
+
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onMessagesRead(MessagesReadEvent e) {
         push(e.senderId(), DmEvent.read(e.conversationId(), e.readerId(), e.upToMessageId()));

@@ -47,4 +47,35 @@ public class DirectMessage {
 
     @Column(name = "read_at")
     private Instant readAt;
+
+    /** TEXT (tin chữ) hoặc IMAGE (tin ảnh: content rỗng, ảnh ở imageUrl). Thêm ở V16. */
+    @Column(nullable = false)
+    private String type = TEXT;
+
+    /** Đường dẫn ảnh (chỉ tin IMAGE còn nguyên hoặc được giữ lại làm bằng chứng). */
+    @Column(name = "image_url")
+    private String imageUrl;
+
+    /** Tên logic của ảnh trong ImageStorage, để xóa ảnh khi thu hồi tin. */
+    @Column(name = "image_name")
+    private String imageName;
+
+    /** Lúc sửa gần nhất; null = chưa sửa. */
+    @Column(name = "edited_at")
+    private Instant editedAt;
+
+    /** Nội dung trước lần sửa đầu tiên (chỉ admin đọc, làm bằng chứng). */
+    @Column(name = "original_content")
+    private String originalContent;
+
+    /** Lúc người gửi thu hồi; null = còn. Người dùng không thấy nội dung của tin đã thu hồi. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    public static final String TEXT = "TEXT";
+    public static final String IMAGE = "IMAGE";
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
 }
