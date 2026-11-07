@@ -8,6 +8,9 @@ import com.example.pairup.network.ApiModels.NotificationPage;
 import com.example.pairup.network.ApiModels.GoalToday;
 import com.example.pairup.network.ApiModels.EmailRequest;
 import com.example.pairup.network.ApiModels.FcmTokenRequest;
+import com.example.pairup.network.ApiModels.LevelHistory;
+import com.example.pairup.network.ApiModels.MatchHistoryPage;
+import com.example.pairup.network.ApiModels.ProgressResponse;
 import com.example.pairup.network.ApiModels.FeedbackRequest;
 import com.example.pairup.network.ApiModels.FeedbackResponse;
 import com.example.pairup.network.ApiModels.ScreenshotResponse;
@@ -215,4 +218,15 @@ public interface PairUpApi {
     @POST("api/feedback/{id}/screenshot")
     Call<ScreenshotResponse> attachFeedbackScreenshot(@Path("id") long id, @Part MultipartBody.Part file);
 
+    /** Tiến bộ: chuỗi ngày, tổng thời gian nói, biểu đồ {@code days} ngày gần nhất (1 đến 90) và tiến độ lên trình độ. */
+    @GET("api/progress")
+    Call<ProgressResponse> progress(@Query("days") int days);
+
+    /** Hành trình trình độ (A2, B1, B2 kèm ngày), cũ nhất ở đầu. */
+    @GET("api/users/me/level-history")
+    Call<LevelHistory> levelHistory();
+
+    /** Lịch sử các buổi luyện với người, mới nhất trước. {@code before} = {@code startedAt} của buổi cuối trang trước (null cho trang đầu); {@code limit} 1 đến 50. */
+    @GET("api/history/matches")
+    Call<MatchHistoryPage> matchHistory(@Query("before") String before, @Query("limit") int limit);
 }

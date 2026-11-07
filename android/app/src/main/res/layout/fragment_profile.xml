@@ -161,7 +161,7 @@
 
             <!--
                 Thẻ chuỗi ngày luyện tập - Figma 287:881.
-                Bấm vào thẻ sẽ mở màn chi tiết chuỗi (chưa có màn đích).
+                Bấm vào thẻ sẽ mở màn "Mục tiêu hôm nay" (chuỗi hiện tại, dài nhất, tiến độ hôm nay).
             -->
             <FrameLayout
                 android:id="@+id/card_streak"
@@ -203,8 +203,9 @@
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_profile_footprints" />
 
-                <!-- Hàng icon 7 ngày - Figma 287:903 -->
+                <!-- Hàng icon 7 ngày - Figma 287:903. ProfileFragment đặt lại icon từng ngày (thứ 2 đến chủ nhật của tuần này) theo dữ liệu thật. -->
                 <LinearLayout
+                    android:id="@+id/row_week_icons"
                     android:layout_width="match_parent"
                     android:layout_height="20dp"
                     android:layout_marginHorizontal="10dp"
@@ -412,7 +413,8 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/inter_bold"
                             android:letterSpacing="-0.02"
-                            android:text="@string/profile_stat_minutes"
+                            android:id="@+id/tv_stat_minutes"
+                            android:text="@string/progress_empty_value"
                             android:textColor="@color/white"
                             android:textSize="27sp" />
 
@@ -446,7 +448,8 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/inter_bold"
                             android:letterSpacing="-0.02"
-                            android:text="@string/profile_stat_sessions"
+                            android:id="@+id/tv_stat_reached"
+                            android:text="@string/progress_empty_value"
                             android:textColor="@color/white"
                             android:textSize="27sp" />
 
@@ -455,7 +458,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:fontFamily="@font/inter_regular"
-                            android:text="@string/profile_stat_sessions_label"
+                            android:text="@string/profile_stat_reached_label"
                             android:textColor="@color/register_subtitle"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -480,7 +483,8 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/inter_bold"
                             android:letterSpacing="-0.02"
-                            android:text="@string/profile_stat_score"
+                            android:id="@+id/tv_stat_streak"
+                            android:text="@string/progress_empty_value"
                             android:textColor="@color/white"
                             android:textSize="27sp" />
 
@@ -489,7 +493,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:fontFamily="@font/inter_regular"
-                            android:text="@string/profile_stat_score_label"
+                            android:text="@string/profile_stat_streak_label"
                             android:textColor="@color/register_subtitle"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -507,12 +511,25 @@
                 android:textColor="@color/register_subtitle"
                 android:textSize="17sp" />
 
+            <!-- Kỹ năng do gia sư AI chấm nên CHƯA có số thật: hiện dòng giải thích, thẻ bên dưới ẩn (giữ lại để dùng khi có gia sư AI) -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="30dp"
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/inter_regular"
+                android:text="@string/profile_skills_soon"
+                android:textColor="@color/register_subtitle"
+                android:textSize="14sp" />
+
             <!-- Thẻ kỹ năng - Figma 495:2400 -->
             <LinearLayout
+                android:id="@+id/card_skills"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="17dp"
                 android:layout_marginTop="15dp"
+                android:visibility="gone"
                 android:background="@drawable/bg_profile_skill"
                 android:orientation="vertical"
                 android:paddingHorizontal="19dp"

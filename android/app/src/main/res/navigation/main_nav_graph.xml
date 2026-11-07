@@ -94,7 +94,47 @@
             app:exitAnim="@anim/fade_out"
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
+
+        <!-- "Xem tiến bộ >" và thẻ "Lịch sử luyện tập" của màn Hồ sơ -->
+        <action
+            android:id="@+id/action_profile_to_progress"
+            app:destination="@id/progressFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_profile_to_history"
+            app:destination="@id/historyFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <!-- Thẻ chuỗi ngày: mở màn Mục tiêu hôm nay (có chuỗi ngày và các buổi đã luyện) -->
+        <action
+            android:id="@+id/action_profile_to_today_goal"
+            app:destination="@id/todayGoalFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
+
+    <!-- Màn Tiến bộ (Figma 287:1110, 287:1363, 299:1486), mở từ màn Hồ sơ -->
+    <fragment
+        android:id="@+id/progressFragment"
+        android:name="com.example.pairup.progress.ProgressFragment"
+        android:label="@string/progress_title"
+        tools:layout="@layout/fragment_progress" />
+
+    <!-- Màn Lịch sử luyện tập (Figma 309:1842, 304:1235), mở từ màn Hồ sơ -->
+    <fragment
+        android:id="@+id/historyFragment"
+        android:name="com.example.pairup.history.HistoryFragment"
+        android:label="@string/history_title"
+        tools:layout="@layout/fragment_history" />
 
     <!-- Màn Tìm chat, mở từ ô tìm kiếm ở tab Tin nhắn (Figma 365:1937) -->
     <fragment

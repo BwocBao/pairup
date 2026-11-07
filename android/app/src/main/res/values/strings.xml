@@ -165,12 +165,7 @@
     <string name="profile_streak_open">Xem chi tiết chuỗi ngày luyện tập</string>
     <string name="profile_week_title">TUẦN NÀY</string>
     <string name="profile_see_progress">Xem tiến bộ &gt;</string>
-    <string name="profile_stat_minutes">85’</string>
     <string name="profile_stat_minutes_label">Phút nói</string>
-    <string name="profile_stat_sessions">9</string>
-    <string name="profile_stat_sessions_label">Buổi luyện</string>
-    <string name="profile_stat_score">78</string>
-    <string name="profile_stat_score_label">Điểm TB</string>
     <string name="profile_skills_title">KỸ NĂNG TRUNG BÌNH</string>
     <string name="profile_skill_pronunciation">Phát âm</string>
     <string name="profile_skill_grammar">Ngữ pháp</string>
@@ -631,4 +626,59 @@
     <string name="goal_option_30_note">Thử thách</string>
     <string name="goal_sheet_note">Mục tiêu mới sẽ được áp dụng vào ngày mai</string>
     <string name="goal_sheet_save">Lưu</string>
+
+    <!-- Màn Tiến bộ (Figma 287:1110, 287:1363, 299:1486). Số liệu thật từ GET /api/progress. -->
+    <string name="progress_title">Tiến bộ</string>
+    <string name="progress_tab_week">Tuần</string>
+    <string name="progress_tab_month">Tháng</string>
+    <string name="progress_tab_all">Tất cả</string>
+    <string name="progress_total_week">Tổng phút nói 7 ngày qua</string>
+    <string name="progress_total_month">Tổng phút nói 30 ngày qua</string>
+    <string name="progress_total_all">Tổng phút nói từ trước tới nay</string>
+    <string name="progress_minutes_format">%1$d’</string>
+    <string name="progress_empty_value">—</string>
+    <string name="progress_goal_line">Mục tiêu %1$d’</string>
+    <string name="progress_chart_empty">Chưa có phút luyện nào trong khoảng này. Luyện một buổi để thấy biểu đồ nhé.</string>
+    <string name="progress_tile_reached">Ngày đạt mục tiêu</string>
+    <string name="progress_tile_reached_all">Ngày đạt mục tiêu (90 ngày)</string>
+    <string name="progress_tile_streak">Chuỗi hiện tại</string>
+    <string name="progress_tile_best">Chuỗi dài nhất</string>
+    <string name="progress_reached_format">%1$d/%2$d</string>
+    <string name="progress_change_up">▲ %1$d%%</string>
+    <string name="progress_change_down">▼ %1$d%%</string>
+    <string name="progress_level_title">Trình độ %1$s → %2$s · %3$d%%</string>
+    <string name="progress_level_top">Bạn đang ở trình độ cao nhất (%1$s)</string>
+    <string name="progress_level_minutes">Số phút nói: %1$d/%2$d phút</string>
+    <string name="progress_level_streak">Chuỗi ngày liên tiếp: %1$d/%2$d ngày</string>
+    <string name="progress_level_score">Điểm trung bình: %1$d/%2$d</string>
+    <string name="progress_level_score_soon">Điểm trung bình: sẽ có cùng gia sư AI</string>
+    <string name="progress_journey_title">HÀNH TRÌNH TRÌNH ĐỘ</string>
+    <string name="progress_journey_start">Bắt đầu ở %1$s%2$s</string>
+    <string name="progress_journey_step">%1$s → %2$s%3$s</string>
+    <string name="progress_skills_title">KỸ NĂNG SO VỚI TUẦN TRƯỚC</string>
+    <string name="progress_skills_soon">Sẽ có khi bạn luyện với gia sư AI (điểm phát âm, ngữ pháp, lưu loát do gia sư chấm).</string>
+
+    <!-- Màn Hồ sơ: ô "TUẦN NÀY" lấy số thật -->
+    <string name="profile_stat_reached_label">Ngày đạt mục tiêu</string>
+    <string name="profile_stat_reached_format">%1$d/%2$d</string>
+    <string name="profile_stat_streak_label">Chuỗi ngày</string>
+    <string name="profile_skills_soon">Sẽ có khi bạn luyện với gia sư AI.</string>
+
+    <!-- Màn Lịch sử luyện tập (Figma 309:1842, 304:1235) -->
+    <string name="history_title">Lịch sử luyện tập</string>
+    <string name="history_tab_ai">Với AI</string>
+    <string name="history_tab_people">Với người</string>
+    <string name="history_stat_sessions">Buổi luyện</string>
+    <string name="history_stat_minutes">Phút</string>
+    <string name="history_stat_friends">Bạn luyện</string>
+    <string name="history_more_suffix">%1$s+</string>
+    <string name="history_today">HÔM NAY</string>
+    <string name="history_yesterday">HÔM QUA</string>
+    <string name="history_ai_empty">Lịch sử luyện với gia sư AI sẽ có khi gia sư AI ra mắt.</string>
+    <string name="history_people_empty">Bạn chưa có buổi luyện nào với người.</string>
+    <string name="history_row_format">%1$d phút · %2$s%3$s</string>
+    <string name="history_row_no_call">Chưa vào phòng · %1$s%2$s</string>
+    <string name="history_rating_up">Bạn đã chấm 👍</string>
+    <string name="history_rating_down">Bạn đã chấm 👎</string>
+    <string name="history_load_error">Không tải được lịch sử luyện tập.</string>
 </resources>

@@ -2,6 +2,8 @@ package com.example.pairup.profile;
 
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -13,19 +15,24 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import com.example.pairup.R;
 import com.example.pairup.core.ui.AvatarImages;
+import com.example.pairup.network.ApiModels.ProgressResponse;
 import com.example.pairup.network.ApiModels.User;
+import com.example.pairup.progress.ProgressStats;
+import com.example.pairup.progress.ProgressViewModel;
 import com.google.android.material.imageview.ShapeableImageView;
 
 /**
  * Tab Hồ sơ - Figma 236:870.
- * Bấm icon bút chì -> Chỉnh sửa hồ sơ; bấm icon cài đặt -> Cài đặt; bấm ảnh -> đổi hoặc xóa ảnh đại diện.
+ * Bấm icon bút chì -> Chỉnh sửa hồ sơ; bấm icon cài đặt -> Cài đặt; bấm ảnh -> đổi hoặc xóa ảnh đại diện;
+ * "Xem tiến bộ" -> Tiến bộ; hàng "Lịch sử luyện tập" -> Lịch sử; thẻ chuỗi ngày -> Mục tiêu hôm nay.
  *
- * <p>Tên, email, trình độ, ảnh đại diện và số ngày luyện liên tiếp là dữ liệu thật từ server ({@link ProfileViewModel}).
- * Các thống kê tuần này, kỹ năng trung bình và lịch sử luyện tập vẫn là hình mẫu cho tới khi backend có API Tiến bộ.</p>
+ * <p>Mọi số đều là dữ liệu thật từ server: tên, email, trình độ, ảnh đại diện, chuỗi ngày ({@link ProfileViewModel}) và khối "TUẦN NÀY" cùng hàng icon 7 ngày
+ * ({@link ProgressViewModel}). Kỹ năng trung bình do gia sư AI chấm nên CHƯA có: màn chỉ ghi "sẽ có khi bạn luyện với gia sư AI".</p>
  */
 public class ProfileFragment extends Fragment {
 
     private ProfileViewModel viewModel;
+    private ProgressViewModel progressViewModel;
     private AvatarActions avatarActions;
 
     public ProfileFragment() {
@@ -36,6 +43,7 @@ public class ProfileFragment extends Fragment {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(ProfileViewModel.class);
+        progressViewModel = new ViewModelProvider(requireActivity()).get(ProgressViewModel.class);
         avatarActions = new AvatarActions(this, viewModel);
     }
 
@@ -51,17 +59,15 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.btn_settings).setOnClickListener(v ->
                 navController.navigate(R.id.action_profile_to_settings));
 
-        // TODO: mở màn "Tiến bộ" (chưa có destination trong nav graph).
-        view.findViewById(R.id.btn_see_progress).setOnClickListener(v -> {
-        });
+        view.findViewById(R.id.btn_see_progress).setOnClickListener(v ->
+                navController.navigate(R.id.action_profile_to_progress));
 
-        // TODO: mở màn "Lịch sử luyện tập" (chưa có destination trong nav graph).
-        view.findViewById(R.id.row_history).setOnClickListener(v -> {
-        });
+        view.findViewById(R.id.row_history).setOnClickListener(v ->
+                navController.navigate(R.id.action_profile_to_history));
 
-        // TODO: mở chi tiết chuỗi ngày luyện tập (chưa có destination trong nav graph).
-        view.findViewById(R.id.card_streak).setOnClickListener(v -> {
-        });
+        // Chi tiết chuỗi ngày: màn "Mục tiêu hôm nay" đã có sẵn (chuỗi hiện tại, dài nhất, tiến độ hôm nay)
+        view.findViewById(R.id.card_streak).setOnClickListener(v ->
+                navController.navigate(R.id.action_profile_to_today_goal));
 
         ShapeableImageView avatar = view.findViewById(R.id.iv_profile_avatar);
         avatar.setOnClickListener(v -> avatarActions.showMenu());
@@ -90,7 +96,55 @@ public class ProfileFragment extends Fragment {
             }
         });
 
+        progressViewModel.getProgress().observe(getViewLifecycleOwner(), data -> renderWeek(view, data));
+
         viewModel.refresh();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        progressViewModel.refresh();        // số tuần này đổi sau mỗi buổi luyện
+    }
+
+    /**
+     * Vẽ khối "TUẦN NÀY" và hàng icon 7 ngày từ {@code GET /api/progress}. Chưa tải xong (hoặc lỗi lần đầu) thì để dấu gạch và icon rỗng,
+     * không hiện số của lần trước hay số mẫu. Số theo TUẦN LỊCH (thứ hai đến hôm nay) cho khớp hàng icon bên trên.
+     */
+    private void renderWeek(View root, @Nullable ProgressResponse data) {
+        TextView minutes = root.findViewById(R.id.tv_stat_minutes);
+        TextView reached = root.findViewById(R.id.tv_stat_reached);
+        TextView streak = root.findViewById(R.id.tv_stat_streak);
+        ViewGroup icons = root.findViewById(R.id.row_week_icons);
+        if (data == null || data.chart == null) {
+            minutes.setText(R.string.progress_empty_value);
+            reached.setText(R.string.progress_empty_value);
+            streak.setText(R.string.progress_empty_value);
+            for (int i = 0; i < icons.getChildCount(); i++) {
+                ((ImageView) icons.getChildAt(i)).setImageResource(R.drawable.ic_profile_circle_empty);
+            }
+            return;
+        }
+        minutes.setText(getString(R.string.progress_minutes_format, ProgressStats.minutesOf(ProgressStats.weekToDateSeconds(data.chart))));
+        reached.setText(getString(R.string.profile_stat_reached_format, ProgressStats.weekToDateReached(data.chart), ProgressStats.WEEK_DAYS));
+        streak.setText(String.valueOf(data.streak == null ? 0 : data.streak.current));
+
+        ProgressStats.DayMark[] marks = ProgressStats.weekMarks(data.chart);
+        for (int i = 0; i < icons.getChildCount() && i < marks.length; i++) {
+            int icon;
+            switch (marks[i]) {
+                case REACHED:
+                    icon = R.drawable.ic_profile_check_circle;
+                    break;
+                case FLAME:
+                    icon = R.drawable.ic_profile_flame_small;
+                    break;
+                default:
+                    icon = R.drawable.ic_profile_circle_empty;
+                    break;
+            }
+            ((ImageView) icons.getChildAt(i)).setImageResource(icon);
+        }
     }
 
     /** Vẽ phần thông tin cá nhân từ hồ sơ thật; chưa tải xong thì để tạm tên và email trống (không hiện dữ liệu của người khác). */

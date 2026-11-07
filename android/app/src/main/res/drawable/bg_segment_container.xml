@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Khung của thanh chọn tab dạng viên thuốc (Tuần / Tháng / Tất cả ở màn Tiến bộ, Với AI / Với người ở màn Lịch sử): nền #473E8A bo tròn hết cỡ. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/register_card_fill" />
+    <corners android:radius="24dp" />
+</shape>

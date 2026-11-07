@@ -406,4 +406,88 @@ public final class ApiModels {
         public String screenshotUrl;
     }
 
+    // ------------------------------------------------------------------ tiến bộ, lịch sử luyện tập, hành trình trình độ
+
+    /** GET /api/progress?days=N: chuỗi ngày, mục tiêu hôm nay, tổng thời gian nói, biểu đồ N ngày và tiến độ lên trình độ kế tiếp. */
+    public static class ProgressResponse {
+        public Streak streak;
+        public ProgressToday today;
+        public ProgressTotals totals;
+        public List<ProgressDay> chart;       // cũ nhất ở đầu, đủ N ngày kết thúc ở hôm nay
+        public LevelProgress level;
+    }
+
+    public static class ProgressToday {
+        public String date;
+        public String state;                  // NOT_STARTED, IN_PROGRESS, ACHIEVED
+        public int goalMinutes;
+        public long doneSeconds;
+    }
+
+    /** Tổng số GIÂY nói. allAi và allHuman tách theo loại buổi luyện. */
+    public static class ProgressTotals {
+        public long weekSeconds;
+        public long monthSeconds;
+        public long allSeconds;
+        public long allAiSeconds;
+        public long allHumanSeconds;
+    }
+
+    public static class ProgressDay {
+        public String date;                   // yyyy-MM-dd, giờ Việt Nam
+        public int secondsAi;
+        public int secondsHuman;
+        public boolean goalReached;
+    }
+
+    /** Tiến độ lên trình độ kế tiếp; nextLevel null khi đã ở C2. {@code score.available = false} cho tới khi có gia sư AI chấm điểm. */
+    public static class LevelProgress {
+        public String currentLevel;
+        public String nextLevel;
+        public String since;
+        public int percent;
+        public LevelCondition minutes;
+        public LevelCondition streak;
+        public LevelCondition score;
+    }
+
+    public static class LevelCondition {
+        public int required;
+        public int current;
+        public int percent;
+        public boolean available;
+    }
+
+    /** GET /api/users/me/level-history: các bước trình độ, cũ nhất ở đầu. */
+    public static class LevelHistory {
+        public String currentLevel;
+        public String changedAt;
+        public List<LevelHistoryEntry> entries;
+    }
+
+    public static class LevelHistoryEntry {
+        public String fromLevel;              // null ở bước đăng ký (INITIAL)
+        public String toLevel;
+        public String reason;                 // INITIAL hoặc AUTO
+        public String createdAt;
+    }
+
+    /** GET /api/history/matches: các buổi luyện với người (ghép ngẫu nhiên) đã kết thúc, mới nhất trước. */
+    public static class MatchHistoryPage {
+        public List<MatchHistoryItem> items;
+        public boolean hasMore;
+    }
+
+    public static class MatchHistoryItem {
+        public String sessionId;
+        public Peer peer;
+        public String topic;                  // null nếu hai người không có chủ đề trùng
+        public String startedAt;
+        public String endedAt;
+        public Integer durationSeconds;       // null nếu chưa vào phòng gọi
+        public String endReason;              // END, NEXT, DISCONNECT, BANNED
+        public Long conversationId;
+        public String friendStatus;           // NONE, REQUEST_SENT, REQUEST_RECEIVED, FRIENDS
+        public Integer myRating;              // 1 (👍), -1 (👎) hoặc null nếu chưa đánh giá
+    }
 }

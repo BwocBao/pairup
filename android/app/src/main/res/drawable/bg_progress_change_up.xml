@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nhãn "% so với tuần trước" ở màn Tiến bộ: nền xanh lá bo tròn (Figma 287:1110). Khi giảm, ProgressFragment đổi nền sang đỏ bằng backgroundTintList. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#1FB86A" />
+    <corners android:radius="14dp" />
+</shape>
