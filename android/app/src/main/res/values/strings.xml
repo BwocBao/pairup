@@ -268,6 +268,8 @@
     <string name="schedule_reminder_title">Nhắc tôi trước 10 phút</string>
     <string name="schedule_book">Đặt lịch</string>
     <string name="schedule_booked">Đã đặt lịch luyện lúc %1$s ngày %2$s</string>
+    <string name="schedule_booked_reminder">Đã đặt lịch luyện lúc %1$s ngày %2$s. Máy sẽ nhắc bạn trước 10 phút.</string>
+    <string name="schedule_past">Giờ hẹn đã qua, hãy chọn ngày hoặc giờ khác</string>
     <string name="schedule_time_picker_title">Chọn giờ luyện</string>
 
     <!-- Chỉnh sửa hồ sơ (Figma 245:1311) -->
@@ -312,6 +314,15 @@
     <string name="reminder_tip">Bật nhắc để giữ chuỗi ngày. Người luyện đều mỗi ngày tiến bộ nhanh hơn</string>
     <string name="reminder_save">Lưu</string>
     <string name="reminder_saved">Đã lưu nhắc luyện tập</string>
+    <string name="reminder_need_permission">Hãy bật thông báo cho PairUp trong Cài đặt của máy để nhận nhắc.</string>
+    <string name="reminder_channel_name">Nhắc luyện tập</string>
+    <string name="reminder_daily_title">Đến giờ luyện nói rồi!</string>
+    <string name="reminder_daily_text">Luyện một buổi để giữ chuỗi ngày của bạn.</string>
+    <string name="reminder_unknown_peer">bạn luyện</string>
+    <string name="reminder_appointment_title">Sắp tới giờ luyện cùng %1$s</string>
+    <string name="reminder_appointment_text">Còn %1$d phút nữa (lúc %2$s). Vào PairUp nhé!</string>
+    <string name="reminder_appointment_title_now">Đã tới giờ luyện cùng %1$s</string>
+    <string name="reminder_appointment_text_now">Vào PairUp luyện thôi!</string>
     <string name="reminder_time_default">20 : 00</string>
     <!-- Bottom sheet chọn giờ (Figma 252:1770) -->
     <string name="time_picker_title">Chọn giờ nhắc</string>

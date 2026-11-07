@@ -420,8 +420,10 @@ public class ChatFragment extends Fragment {
                         .show(getChildFragmentManager(), BlockUserDialogFragment.TAG);
                 break;
             case ChatOptionsBottomSheetFragment.ACTION_SCHEDULE:
+                Bundle schedule = new Bundle();
+                schedule.putString(SchedulePracticeFragment.ARG_PEER_NAME, conversationName);     // để thông báo nhắc ghi tên người luyện cùng
                 NavHostFragment.findNavController(this)
-                        .navigate(R.id.action_chat_to_schedule);
+                        .navigate(R.id.action_chat_to_schedule, schedule);
                 break;
             default:
                 break;

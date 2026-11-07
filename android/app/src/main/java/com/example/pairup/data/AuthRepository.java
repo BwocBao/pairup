@@ -1,6 +1,7 @@
 package com.example.pairup.data;
 
 import com.example.pairup.core.DeviceNames;
+import com.example.pairup.core.reminder.ReminderScheduler;
 import com.example.pairup.network.ApiClient;
 import com.example.pairup.call.CallController;
 import com.example.pairup.push.PushTokens;
@@ -186,6 +187,7 @@ public final class AuthRepository {
                 ChatRealtime.stopIfInitialized();
                 PushTokens.onLoggedOut();
                 CallController.onLoggedOut();
+                ReminderScheduler.onLoggedOut();
                 postSuccess(callback, null);
             }
         }));
@@ -197,6 +199,7 @@ public final class AuthRepository {
         ChatRealtime.stopIfInitialized();
         PushTokens.onLoggedOut();
         CallController.onLoggedOut();
+        ReminderScheduler.onLoggedOut();
     }
 
     // ------------------------------------------------------------------ nội bộ

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import com.example.pairup.core.SettingsPrefs;
+import com.example.pairup.core.reminder.ReminderScheduler;
 import com.example.pairup.network.ApiModels.Settings;
 import com.example.pairup.network.ApiModels.UpdateSettingsRequest;
 
@@ -20,11 +21,13 @@ import com.example.pairup.network.ApiModels.UpdateSettingsRequest;
  */
 public final class SettingsSync {
 
+    private final Context appContext;
     private final SharedPreferences prefs;
     private final ProfileRepository repository;
 
     public SettingsSync(Context context, ProfileRepository repository) {
-        this.prefs = SettingsPrefs.get(context.getApplicationContext());
+        this.appContext = context.getApplicationContext();
+        this.prefs = SettingsPrefs.get(appContext);
         this.repository = repository;
     }
 
@@ -34,6 +37,7 @@ public final class SettingsSync {
             @Override
             public void onSuccess(Settings data) {
                 apply(prefs, data);
+                ReminderScheduler.rescheduleAll(appContext);     // giờ nhắc có thể đã đổi từ máy khác
             }
 
             @Override
@@ -49,6 +53,7 @@ public final class SettingsSync {
             @Override
             public void onSuccess(Settings data) {
                 apply(prefs, data);
+                ReminderScheduler.rescheduleAll(appContext);     // bật, tắt, đổi giờ hay đổi ngày nhắc thì đặt lại báo thức ngay
                 callback.onSuccess(data);
             }
 

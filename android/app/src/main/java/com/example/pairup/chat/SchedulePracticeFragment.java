@@ -18,6 +18,7 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
+import com.example.pairup.core.reminder.ReminderScheduler;
 import com.example.pairup.core.ui.TimePickerBottomSheetFragment;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
@@ -31,10 +32,13 @@ import java.util.Locale;
  * chọn ngày trên lịch tháng, chạm ô giờ để mở {@link TimePickerBottomSheetFragment}
  * (giống màn Nhắc luyện tập), bật/tắt nhắc trước 10 phút rồi bấm "Đặt lịch".</p>
  *
- * <p>Hiện chỉ báo trên máy; TODO: gọi API đặt lịch và thêm thẻ lịch hẹn vào đoạn chat
- * khi backend sẵn sàng.</p>
+ * <p>Lịch hẹn CHỈ nằm trên máy này (server chưa có API hẹn lịch, người kia không nhận được gì và đoạn chat không có thẻ lịch): bật "Nhắc tôi trước 10 phút" thì
+ * {@link ReminderScheduler} đặt báo thức, tới giờ máy hiện thông báo nhắc. Giờ hẹn đã qua thì không đặt được.</p>
  */
 public class SchedulePracticeFragment extends Fragment {
+
+    /** Đối số: tên người sẽ luyện cùng, để ghi vào thông báo nhắc. */
+    public static final String ARG_PEER_NAME = "peerName";
 
     private static final int DEFAULT_HOUR = 20;
     private static final int DEFAULT_MINUTE = 0;
@@ -47,6 +51,8 @@ public class SchedulePracticeFragment extends Fragment {
     private TextView monthLabel;
     private TextView timeLabel;
     private TextView reminderStatus;
+    private MaterialSwitch reminderSwitch;
+    private String peerName = "";
 
     /** Tháng đang hiển thị (luôn là ngày 1) và ngày đang chọn. */
     private Calendar shownMonth;
@@ -79,7 +85,10 @@ public class SchedulePracticeFragment extends Fragment {
         view.findViewById(R.id.btn_next_month).setOnClickListener(v -> shiftMonth(1));
         view.findViewById(R.id.card_time).setOnClickListener(v -> openTimePicker());
 
-        MaterialSwitch reminderSwitch = view.findViewById(R.id.switch_reminder);
+        Bundle args = getArguments();
+        peerName = args == null ? "" : args.getString(ARG_PEER_NAME, "");
+
+        reminderSwitch = view.findViewById(R.id.switch_reminder);
         reminderSwitch.setOnCheckedChangeListener((button, checked) ->
                 reminderStatus.setText(checked ? R.string.reminder_on : R.string.reminder_off));
 
@@ -196,9 +205,23 @@ public class SchedulePracticeFragment extends Fragment {
                 selectedDay.get(Calendar.MONTH) + 1);
         String time = String.format(Locale.getDefault(), "%02d : %02d", hour, minute);
 
-        // TODO: gọi API đặt lịch, thêm thẻ lịch hẹn vào đoạn chat và gửi thông báo cho đối phương.
-        Toast.makeText(requireContext(),
-                getString(R.string.schedule_booked, time, date), Toast.LENGTH_SHORT).show();
+        Calendar appointment = (Calendar) selectedDay.clone();
+        appointment.set(Calendar.HOUR_OF_DAY, hour);
+        appointment.set(Calendar.MINUTE, minute);
+        appointment.set(Calendar.SECOND, 0);
+        appointment.set(Calendar.MILLISECOND, 0);
+        if (appointment.getTimeInMillis() <= System.currentTimeMillis()) {
+            Toast.makeText(requireContext(), R.string.schedule_past, Toast.LENGTH_SHORT).show();
+            return;                                    // ở lại màn để chọn lại ngày hoặc giờ
+        }
+
+        boolean remind = reminderSwitch.isChecked();
+        boolean scheduled = ReminderScheduler.addAppointment(requireContext(), appointment.getTimeInMillis(), peerName, remind);
+        String message = getString(scheduled ? R.string.schedule_booked_reminder : R.string.schedule_booked, time, date);
+        if (scheduled && !ReminderScheduler.canNotify(requireContext())) {
+            message = getString(R.string.reminder_need_permission);     // đã đặt nhưng máy đang chặn thông báo của app
+        }
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
         navController.navigateUp();
     }
 

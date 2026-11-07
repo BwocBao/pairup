@@ -14,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
 import com.example.pairup.core.SettingsPrefs;
+import com.example.pairup.core.reminder.ReminderScheduler;
 import com.example.pairup.data.AuthRepository;
 import com.example.pairup.data.ProfileRepository;
 import com.example.pairup.data.SettingsSync;
@@ -30,8 +31,8 @@ import java.util.Locale;
  * <p>Bật/tắt nhắc, chọn giờ nhắc qua bottom sheet và chọn các thứ trong tuần.
  * Khi công tắc tắt, hai nhóm "GIỜ NHẮC" và "NHẮC VÀO CÁC NGÀY" bị làm mờ và không chạm được.</p>
  *
- * <p>Lịch nhắc lưu trên server ({@link SettingsSync}); {@link SettingsPrefs} là bản sao trên máy. Việc đặt thông báo nhắc theo lịch
- * (WorkManager) chưa làm.</p>
+ * <p>Lịch nhắc lưu trên server ({@link SettingsSync}); {@link SettingsPrefs} là bản sao trên máy. Lưu xong, {@link SettingsSync} gọi
+ * {@link ReminderScheduler} đặt báo thức trên máy: tới giờ và đúng thứ đã chọn thì máy hiện thông báo nhắc (không cần server).</p>
  */
 public class ReminderFragment extends Fragment {
 
@@ -173,6 +174,10 @@ public class ReminderFragment extends Fragment {
                     return;
                 }
                 Toast.makeText(requireContext(), R.string.reminder_saved, Toast.LENGTH_SHORT).show();
+                if (switchReminder.isChecked() && !ReminderScheduler.canNotify(requireContext())) {
+                    // đã lưu và đã đặt báo thức, nhưng máy đang chặn thông báo của app nên sẽ không thấy gì: nói rõ để người dùng bật lại
+                    Toast.makeText(requireContext(), R.string.reminder_need_permission, Toast.LENGTH_LONG).show();
+                }
                 navController.navigateUp();
             }
 
