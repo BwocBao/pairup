@@ -94,6 +94,11 @@ public class WebSocketSessionRegistry {
         return connections.size();
     }
 
+    /** Số NGƯỜI khác nhau đang có kết nối đã CONNECT (một người nhiều máy chỉ tính một). Chỉ đếm trên máy chủ này, đủ cho một máy chủ. */
+    public long onlineUsers() {
+        return connections.values().stream().mapToLong(Connection::userId).distinct().count();
+    }
+
     // ==============================================================================
     // PHẦN 2: XỬ LÝ SỰ KIỆN ĐUỔI KHÁCH KHẨN CẤP (Revoked)
     // ==============================================================================

@@ -1,0 +1,234 @@
+package com.pairup.admin;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+import static org.awaitility.Awaitility.await;
+
+import com.pairup.support.AdminTestBase;
+import com.pairup.support.Json;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/** Số liệu trang tổng quan của admin: tức thời, theo ngày, ghép cặp, an toàn. */
+class AdminMetricsTest extends AdminTestBase {
+
+    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    private LocalDate today() {
+        return LocalDate.now(ZONE);
+    }
+
+    private void activity(Account user, LocalDate day, int secondsHuman, int secondsAi, int sessionsHuman, int sessionsAi) {
+        jdbc.update("insert into daily_activity (user_id, activity_date, goal_minutes, seconds_ai, seconds_human, sessions_ai, sessions_human) values (?, ?, 10, ?, ?, ?, ?)",
+                userId(user.email()), java.sql.Date.valueOf(day), secondsAi, secondsHuman, sessionsAi, sessionsHuman);
+    }
+
+    // ------------------------------------------------------------------ overview
+
+    @Test
+    @DisplayName("Tổng quan tức thời: online (mỗi người một lần dù nhiều máy), phiên đang chạy, người chờ ghép, báo cáo chờ, tổng và bị khóa")
+    void overview() throws Exception {
+        var admin = newAdmin();
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        var waiting = newVerifiedAccount();
+        var reporter = newVerifiedAccount();
+        wsConnect(a.accessToken());
+        wsConnect(a.accessToken());                       // cùng một người, máy thứ hai
+        wsConnect(b.accessToken());
+        await().atMost(Duration.ofSeconds(5)).until(() -> wsRegistry.size() == 3);
+        matchSession(a, b, "ACTIVE", null, null, null, ago(1), 0, null);
+        matchSession(a, b, "ENDED", "END", null, null, ago(3), 60, null);
+        directCall(a, b, "ACCEPTED", ago(1), 0);
+        directCall(waiting, reporter, "RINGING", ago(1), null);
+        assertThat(api.post("/api/match/join", null, waiting.accessToken()).<String>at("$.status")).isEqualTo("WAITING");
+        long r1 = api.post("/api/reports", Json.of("conversationId", openConv(reporter, a), "reason", "SPAM"), reporter.accessToken()).<Number>at("$.id").longValue();
+        api.post("/api/reports", Json.of("conversationId", openConv(reporter, b), "reason", "SPAM"), reporter.accessToken());
+        api.post("/api/reports", Json.of("conversationId", openConv(reporter, waiting), "reason", "OTHER"), reporter.accessToken());
+        assertThat(adminPost(admin, "/reports/" + r1 + "/ignore", null).status()).isEqualTo(200);
+        jdbc.update("update users set status = 'BANNED' where email = ?", waiting.email());
+
+        var r = adminGet(admin, "/metrics/overview");
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.<Number>at("$.onlineUsers").longValue()).as("a (2 máy) và b").isEqualTo(2);
+        assertThat(r.<Number>at("$.activeSessions").longValue()).as("1 buổi ghép ACTIVE + 1 cuộc gọi ACCEPTED, không tính ENDED hay RINGING").isEqualTo(2);
+        assertThat(r.<Number>at("$.waitingUsers").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.pendingReports").longValue()).isEqualTo(2);
+        assertThat(r.<Number>at("$.totalUsers").longValue()).isEqualTo(5);
+        assertThat(r.<Number>at("$.bannedUsers").longValue()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Hệ thống trống: mọi số liệu tức thời bằng 0 (trừ tổng số tài khoản là chính admin)")
+    void overviewEmpty() {
+        var admin = newAdmin();
+
+        var r = adminGet(admin, "/metrics/overview");
+
+        assertThat(r.<Number>at("$.onlineUsers").longValue()).isZero();
+        assertThat(r.<Number>at("$.activeSessions").longValue()).isZero();
+        assertThat(r.<Number>at("$.waitingUsers").longValue()).isZero();
+        assertThat(r.<Number>at("$.pendingReports").longValue()).isZero();
+        assertThat(r.<Number>at("$.totalUsers").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.bannedUsers").longValue()).isZero();
+    }
+
+    // ------------------------------------------------------------------ daily
+
+    @Test
+    @DisplayName("Theo ngày: đủ mọi ngày (ngày trống toàn 0), cũ đến mới, phần tử cuối là hôm nay; cộng đúng người hoạt động, buổi và phút")
+    void daily() {
+        var admin = newAdmin();
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        LocalDate d = today();
+        jdbc.update("update users set created_at = ? where email = ?", Timestamp.from(d.minusDays(2).atTime(12, 0).atZone(ZONE).toInstant()), a.email());
+        activity(a, d.minusDays(2), 600, 0, 2, 0);       // 10 phút
+        activity(b, d.minusDays(2), 90, 0, 1, 0);        // 1,5 phút
+        activity(a, d, 300, 120, 1, 1);                  // 5 phút người, 2 phút AI
+        activity(b, d, 0, 0, 0, 0);                      // dòng có nhưng không luyện: không tính hoạt động
+
+        var r = adminGet(admin, "/metrics/daily?days=4");
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.<List<String>>at("$.days[*].date")).containsExactly(d.minusDays(3).toString(), d.minusDays(2).toString(), d.minusDays(1).toString(), d.toString());
+        assertThat(r.<Number>at("$.days[0].newUsers").longValue()).isZero();
+        assertThat(r.<Number>at("$.days[0].activeUsers").longValue()).isZero();
+        assertThat(r.<Number>at("$.days[1].newUsers").longValue()).as("a được đặt tạo cách đây 2 ngày").isEqualTo(1);
+        assertThat(r.<Number>at("$.days[1].activeUsers").longValue()).isEqualTo(2);
+        assertThat(r.<Number>at("$.days[1].sessionsHuman").longValue()).isEqualTo(3);
+        assertThat(r.<Number>at("$.days[1].minutesHuman").doubleValue()).isCloseTo(11.5, within(0.001));
+        assertThat(r.<Number>at("$.days[2].sessionsHuman").longValue()).isZero();
+        assertThat(r.<Number>at("$.days[3].newUsers").longValue()).as("admin, b (a đã lùi ngày)").isEqualTo(2);
+        assertThat(r.<Number>at("$.days[3].activeUsers").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.days[3].sessionsAi").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.days[3].minutesAi").doubleValue()).isCloseTo(2.0, within(0.001));
+        assertThat(r.<Number>at("$.days[3].minutesHuman").doubleValue()).isCloseTo(5.0, within(0.001));
+    }
+
+    @Test
+    @DisplayName("Theo ngày: mặc định 7 ngày; days từ 1 đến 90, ngoài khoảng thì 400")
+    void dailyRange() {
+        var admin = newAdmin();
+
+        assertThat(adminGet(admin, "/metrics/daily").<List<Object>>at("$.days")).hasSize(7);
+        assertThat(adminGet(admin, "/metrics/daily?days=1").<List<Object>>at("$.days")).hasSize(1);
+        assertThat(adminGet(admin, "/metrics/daily?days=90").<List<Object>>at("$.days")).hasSize(90);
+        for (String bad : new String[] {"0", "91", "-3", "abc"}) {
+            assertThat(adminGet(admin, "/metrics/daily?days=" + bad).status()).as(bad).isEqualTo(400);
+        }
+        assertThat(adminGet(admin, "/metrics/daily?days=0").code()).isEqualTo("VALIDATION_ERROR");
+    }
+
+    // ------------------------------------------------------------------ matching
+
+    @Test
+    @DisplayName("Ghép cặp: tỉ lệ thành công (nói từ 60 giây), Next, rớt mạng, thời lượng trung bình, đánh giá tốt; chỉ tính buổi trong khoảng ngày")
+    void matching() {
+        var admin = newAdmin();
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        matchSession(a, b, "ENDED", "END", 1, 1, ago(2), 600, null);         // thành công, 2 đánh giá tốt
+        matchSession(a, b, "ENDED", "NEXT", null, null, ago(3), 20, null);   // Next, quá ngắn
+        matchSession(a, b, "ENDED", "NEXT", -1, null, ago(4), 30, null);     // Next, 1 đánh giá xấu
+        matchSession(a, b, "ENDED", "DISCONNECT", null, null, ago(5), 90, null);   // rớt mạng, thành công
+        matchSession(a, b, "ACTIVE", null, null, null, ago(1), 0, null);     // đang diễn ra: tính vào tổng, không tính vào tỉ lệ
+        matchSession(a, b, "ENDED", "END", 1, 1, ago(24 * 10), 900, null);   // ngoài khoảng 7 ngày
+
+        var r = adminGet(admin, "/metrics/matching");
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.<Integer>at("$.days")).isEqualTo(7);
+        assertThat(r.<Number>at("$.sessions").longValue()).isEqualTo(5);
+        assertThat(r.<Number>at("$.endedSessions").longValue()).isEqualTo(4);
+        assertThat(r.<Number>at("$.successRate").doubleValue()).isEqualTo(0.5);
+        assertThat(r.<Number>at("$.nextRate").doubleValue()).isEqualTo(0.5);
+        assertThat(r.<Number>at("$.disconnectRate").doubleValue()).isEqualTo(0.25);
+        assertThat(r.<Number>at("$.avgDurationSeconds").doubleValue()).isEqualTo(185.0);
+        assertThat(r.<Number>at("$.positiveRatingRate").doubleValue()).isCloseTo(0.667, within(0.001));
+        assertThat(adminGet(admin, "/metrics/matching?days=30").<Number>at("$.sessions").longValue()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("Ghép cặp chưa có buổi nào: tổng bằng 0 và các tỉ lệ là null (không chia cho 0); days sai thì 400")
+    void matchingEmpty() {
+        var admin = newAdmin();
+
+        var r = adminGet(admin, "/metrics/matching");
+
+        assertThat(r.<Number>at("$.sessions").longValue()).isZero();
+        assertThat(r.<Object>at("$.successRate")).isNull();
+        assertThat(r.<Object>at("$.nextRate")).isNull();
+        assertThat(r.<Object>at("$.disconnectRate")).isNull();
+        assertThat(r.<Object>at("$.avgDurationSeconds")).isNull();
+        assertThat(r.<Object>at("$.positiveRatingRate")).isNull();
+        assertThat(adminGet(admin, "/metrics/matching?days=0").status()).isEqualTo(400);
+        assertThat(adminGet(admin, "/metrics/matching?days=91").status()).isEqualTo(400);
+    }
+
+    // ------------------------------------------------------------------ safety
+
+    @Test
+    @DisplayName("An toàn: báo cáo theo lý do và trạng thái (đủ khóa kể cả 0, bỏ báo cáo ngoài khoảng), số lần khóa mỗi ngày đủ mọi ngày")
+    void safety() {
+        var admin = newAdmin();
+        var victim1 = newVerifiedAccount();
+        var victim2 = newVerifiedAccount();
+        var reporter = newVerifiedAccount();
+        var other = newVerifiedAccount();
+        long r1 = api.post("/api/reports", Json.of("conversationId", openConv(reporter, victim1), "reason", "INSULT"), reporter.accessToken()).<Number>at("$.id").longValue();
+        api.post("/api/reports", Json.of("conversationId", openConv(reporter, victim2), "reason", "INSULT"), reporter.accessToken());
+        api.post("/api/reports", Json.of("conversationId", openConv(other, victim1), "reason", "SPAM"), other.accessToken());
+        long old = api.post("/api/reports", Json.of("conversationId", openConv(other, victim2), "reason", "OTHER"), other.accessToken()).<Number>at("$.id").longValue();
+        jdbc.update("update report set created_at = ? where id = ?", Timestamp.from(Instant.now().minus(Duration.ofDays(40))), old);
+        assertThat(adminPost(admin, "/reports/" + r1 + "/resolve", null).status()).isEqualTo(200);
+        adminPost(admin, "/users/" + userId(victim1.email()) + "/ban", null);
+        adminPost(admin, "/users/" + userId(victim2.email()) + "/ban", null);
+        jdbc.update("update admin_action_log set created_at = ? where target_id = ?", Timestamp.from(Instant.now().minus(Duration.ofDays(2))), String.valueOf(userId(victim2.email())));
+
+        var r = adminGet(admin, "/metrics/safety");
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.<Integer>at("$.days")).isEqualTo(30);
+        assertThat(r.<Map<String, Object>>at("$.reportsByReason")).containsOnlyKeys("INSULT", "HARASSMENT", "SPAM", "OTHER")
+                .containsEntry("INSULT", 2).containsEntry("SPAM", 1).containsEntry("HARASSMENT", 0).containsEntry("OTHER", 0);
+        assertThat(r.<Map<String, Object>>at("$.reportsByStatus")).containsEntry("PENDING", 2).containsEntry("RESOLVED", 1).containsEntry("IGNORED", 0);
+        assertThat(r.<List<Object>>at("$.bannedByDay")).hasSize(30);
+        assertThat(r.<String>at("$.bannedByDay[29].date")).isEqualTo(today().toString());
+        assertThat(r.<Number>at("$.bannedByDay[29].count").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.bannedByDay[27].count").longValue()).as("2 ngày trước").isEqualTo(1);
+        assertThat(r.<Number>at("$.bannedByDay[28].count").longValue()).isZero();
+        assertThat(adminGet(admin, "/metrics/safety?days=1").<List<Object>>at("$.bannedByDay")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An toàn: days ngoài 1 đến 90 thì 400")
+    void safetyRange() {
+        var admin = newAdmin();
+
+        assertThat(adminGet(admin, "/metrics/safety?days=0").status()).isEqualTo(400);
+        assertThat(adminGet(admin, "/metrics/safety?days=91").status()).isEqualTo(400);
+        assertThat(adminGet(admin, "/metrics/safety?days=90").status()).isEqualTo(200);
+    }
+
+    // ------------------------------------------------------------------ phân quyền
+
+    @Test
+    @DisplayName("Chưa đăng nhập 401, người dùng thường 403 ở mọi API số liệu")
+    void authorization() {
+        var user = newVerifiedAccount();
+
+        for (String path : new String[] {"overview", "daily", "matching", "safety"}) {
+            assertThat(api.get("/api/admin/metrics/" + path).status()).as(path).isEqualTo(401);
+            assertThat(api.get("/api/admin/metrics/" + path, user.accessToken()).status()).as(path).isEqualTo(403);
+        }
+    }
+}
