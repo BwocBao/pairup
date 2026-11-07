@@ -69,7 +69,7 @@ public class HelpFragment extends Fragment {
             card.setOnClickListener(v -> toggleFaq(card));
         }
 
-        // TODO: chưa có kênh gửi góp ý/API -> mở màn Gửi góp ý (Figma 266:1559).
+        // Mở màn Gửi góp ý / Báo lỗi (Figma 266:1559); màn đó gửi thật lên server (xem FeedbackFragment).
         view.findViewById(R.id.card_feedback).setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.action_help_to_feedback));
     }

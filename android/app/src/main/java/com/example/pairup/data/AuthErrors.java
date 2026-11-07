@@ -34,6 +34,15 @@ public final class AuthErrors {
                 return "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.";
             case "ALREADY_REPORTED":
                 return "Bạn đã báo cáo người này rồi.";
+            case "INVALID_IMAGE":
+                return "Ảnh không hợp lệ. Hãy chọn ảnh JPEG hoặc PNG khác.";
+            case "PAYLOAD_TOO_LARGE":
+                return "Ảnh quá lớn. Hãy chọn ảnh nhỏ hơn 2 MB.";
+            case "SCREENSHOT_UPLOAD_FAILED":
+            case "IMAGE_UPLOAD_FAILED":
+                return "Không tải được ảnh lên. Vui lòng thử lại sau.";
+            case "STORAGE_UNAVAILABLE":
+                return "Máy chủ chưa bật chức năng gửi ảnh.";
             case "VALIDATION_ERROR":
                 return firstDetailOr(error, "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.");
             default:

@@ -8,6 +8,9 @@ import com.example.pairup.network.ApiModels.NotificationPage;
 import com.example.pairup.network.ApiModels.GoalToday;
 import com.example.pairup.network.ApiModels.EmailRequest;
 import com.example.pairup.network.ApiModels.FcmTokenRequest;
+import com.example.pairup.network.ApiModels.FeedbackRequest;
+import com.example.pairup.network.ApiModels.FeedbackResponse;
+import com.example.pairup.network.ApiModels.ScreenshotResponse;
 import com.example.pairup.network.ApiModels.LoginRequest;
 import com.example.pairup.network.ApiModels.MarkReadRequest;
 import com.example.pairup.network.ApiModels.MarkReadResponse;
@@ -203,4 +206,13 @@ public interface PairUpApi {
     /** Trạng thái hiện tại của một cuộc gọi (kèm {@code agora} mới nếu đang ACCEPTED: dùng để gia hạn token). */
     @GET("api/calls/{callId}")
     Call<CallInfo> call(@Path("callId") String callId);
+    /** Gửi góp ý hoặc báo lỗi (201). Tối đa 5 lần mỗi giờ; quá thì 429. */
+    @POST("api/feedback")
+    Call<FeedbackResponse> sendFeedback(@Body FeedbackRequest request);
+
+    /** Đính kèm ảnh chụp màn hình (phần multipart tên "file", JPEG hoặc PNG tối đa 2 MB) vào góp ý vừa gửi; chỉ chủ góp ý làm được. Gửi lại là thay ảnh. */
+    @Multipart
+    @POST("api/feedback/{id}/screenshot")
+    Call<ScreenshotResponse> attachFeedbackScreenshot(@Path("id") long id, @Part MultipartBody.Part file);
+
 }

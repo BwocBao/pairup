@@ -408,6 +408,10 @@
     <string name="feedback_problem_ai">Gia sư AI</string>
     <string name="feedback_problem_notification">Thông báo</string>
     <string name="feedback_attach">Ảnh chụp màn hình (nếu có)</string>
+    <string name="feedback_attach_selected">Đã chọn 1 ảnh (chạm để đổi)</string>
+    <string name="feedback_attach_remove">Bỏ ảnh</string>
+    <string name="feedback_sending">Đang gửi…</string>
+    <string name="feedback_image_failed">Đã gửi nhưng chưa đính kèm được ảnh: %1$s</string>
     <string name="feedback_send">Gửi góp ý</string>
     <string name="feedback_send_bug">Gửi báo lỗi</string>
     <string name="feedback_star_desc">Số sao đánh giá</string>

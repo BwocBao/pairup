@@ -1,17 +1,25 @@
 package com.example.pairup.profile.support;
 
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import com.example.pairup.R;
+import com.example.pairup.network.ApiModels.FeedbackRequest;
 
 /**
  * Màn Gửi góp ý / Báo lỗi - Figma 266:1559 (tab Góp ý) và 321:1620 (tab Báo lỗi).
@@ -20,8 +28,11 @@ import com.example.pairup.R;
  * chọn "Báo lỗi" hiện nhóm chip "Lỗi xảy ra ở đâu?" + mô tả lỗi + hàng đính kèm ảnh.</p>
  *
  * <p>Nút "Gửi góp ý" là thiết kế thêm (frame Figma mới chỉ có "Gửi báo lỗi"), dùng cùng
- * style gradient để hai tab đồng nhất. Gửi xong hiện dialog xác nhận rồi quay lại màn
- * Trợ giúp; chưa có backend nên chưa đẩy dữ liệu đi đâu.</p>
+ * style gradient để hai tab đồng nhất.</p>
+ *
+ * <p>Gửi thật qua {@link FeedbackViewModel}: {@code POST /api/feedback}, rồi nếu tab Báo lỗi có chọn ảnh thì
+ * {@code POST /api/feedback/{id}/screenshot}. Góp ý không mất khi ảnh lỗi (báo riêng một dòng). Gửi xong hiện hộp thoại cảm ơn rồi quay lại
+ * màn Trợ giúp; gửi lỗi (mạng, quá 5 lần mỗi giờ) thì giữ nguyên biểu mẫu.</p>
  */
 public class FeedbackFragment extends Fragment {
 
@@ -36,9 +47,28 @@ public class FeedbackFragment extends Fragment {
     private EditText etBugContent;
 
     private ImageView[] stars;
+    private View[] chips;
+    private TextView tvAttach;
+    private View tvAttachRemove;
+    private View btnSendFeedback;
+    private View btnSendBug;
 
-    /** Số sao đang chọn (1..5); TODO: gửi kèm khi có API. */
+    private FeedbackViewModel viewModel;
+
+    /** Số sao đang chọn (1..5), gửi kèm khi là góp ý. */
     private int rating = STAR_COUNT;
+
+    /** Ảnh chụp màn hình đã chọn ở tab Báo lỗi (null nếu chưa chọn). Bộ chọn ảnh của hệ thống nên không cần xin quyền đọc ảnh. */
+    @Nullable
+    private Uri screenshot;
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> picker =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) {                       // đóng bộ chọn mà không chọn gì thì giữ nguyên
+                    screenshot = uri;
+                    showAttachment();
+                }
+            });
 
     public FeedbackFragment() {
         super(R.layout.fragment_feedback);
@@ -75,18 +105,60 @@ public class FeedbackFragment extends Fragment {
         }
         setRating(rating);
 
+        // Thứ tự PHẢI khớp FeedbackForm.AREA_CODES: Đăng nhập, Ghép cặp, Âm thanh/Cuộc gọi, Gia sư AI, Thông báo.
         int[] chipIds = {
                 R.id.chip_login, R.id.chip_match, R.id.chip_call,
                 R.id.chip_ai, R.id.chip_notification,
         };
-        for (int chipId : chipIds) {
-            View chip = view.findViewById(chipId);
+        chips = new View[chipIds.length];
+        for (int i = 0; i < chipIds.length; i++) {
+            View chip = view.findViewById(chipIds[i]);
+            chips[i] = chip;
             // Chip chọn nhiều: mỗi lần chạm bật/tắt, màu lấy từ state_selected của drawable.
             chip.setOnClickListener(v -> chip.setSelected(!chip.isSelected()));
         }
 
-        view.findViewById(R.id.btn_send_feedback).setOnClickListener(v -> send(false));
-        view.findViewById(R.id.btn_send_bug).setOnClickListener(v -> send(true));
+        tvAttach = view.findViewById(R.id.tv_attach);
+        tvAttachRemove = view.findViewById(R.id.tv_attach_remove);
+        view.findViewById(R.id.row_attach).setOnClickListener(v -> picker.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                .build()));
+        tvAttachRemove.setOnClickListener(v -> {
+            screenshot = null;
+            showAttachment();
+        });
+        showAttachment();
+
+        btnSendFeedback = view.findViewById(R.id.btn_send_feedback);
+        btnSendBug = view.findViewById(R.id.btn_send_bug);
+        btnSendFeedback.setOnClickListener(v -> send(false));
+        btnSendBug.setOnClickListener(v -> send(true));
+
+        viewModel = new ViewModelProvider(this).get(FeedbackViewModel.class);
+        viewModel.getSending().observe(getViewLifecycleOwner(), sending -> {
+            boolean busy = Boolean.TRUE.equals(sending);
+            btnSendFeedback.setEnabled(!busy);
+            btnSendBug.setEnabled(!busy);
+            btnSendFeedback.setAlpha(busy ? 0.5f : 1f);
+            btnSendBug.setAlpha(busy ? 0.5f : 1f);
+        });
+        viewModel.getError().observe(getViewLifecycleOwner(), event -> {
+            String message = event == null ? null : event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
+        });
+        viewModel.getDone().observe(getViewLifecycleOwner(), event -> {
+            FeedbackViewModel.Result result = event == null ? null : event.getContentIfNotHandled();
+            if (result == null) {
+                return;
+            }
+            if (result.outcome == FeedbackViewModel.Outcome.SENT_WITHOUT_IMAGE) {
+                // Góp ý đã tới server; chỉ ảnh bị mất: nói rõ thay vì làm người dùng tưởng cả góp ý hỏng
+                Toast.makeText(requireContext(), getString(R.string.feedback_image_failed, result.imageProblem), Toast.LENGTH_LONG).show();
+            }
+            showSuccessDialog(btnTypeBug.isSelected());
+        });
 
         // Dialog xác nhận đã đóng -> quay về màn Trợ giúp.
         getParentFragmentManager().setFragmentResultListener(
@@ -120,15 +192,25 @@ public class FeedbackFragment extends Fragment {
 
     private void send(boolean bugReport) {
         EditText input = bugReport ? etBugContent : etFeedbackContent;
-        String content = input.getText().toString().trim();
-        if (content.isEmpty()) {
+        boolean[] selected = new boolean[chips.length];
+        for (int i = 0; i < chips.length; i++) {
+            selected[i] = chips[i].isSelected();
+        }
+        FeedbackRequest request = FeedbackForm.toRequest(bugReport, input.getText().toString(), rating, selected);
+        if (request == null) {
             input.setError(getString(R.string.feedback_content_required));
             input.requestFocus();
             return;
         }
+        // Ảnh chỉ có ở tab Báo lỗi (hàng đính kèm nằm trong nhóm đó)
+        viewModel.submit(requireContext().getContentResolver(), request, bugReport ? screenshot : null);
+    }
 
-        // TODO: gọi API gửi góp ý / báo lỗi (kèm rating và các chip đã chọn) khi có backend.
-        showSuccessDialog(bugReport);
+    /** Hàng đính kèm: chưa chọn thì hiện lời mời chọn; đã chọn thì báo "đã chọn 1 ảnh" kèm nút Bỏ ảnh. */
+    private void showAttachment() {
+        boolean has = screenshot != null;
+        tvAttach.setText(has ? R.string.feedback_attach_selected : R.string.feedback_attach);
+        tvAttachRemove.setVisibility(has ? View.VISIBLE : View.GONE);
     }
 
     private void showSuccessDialog(boolean bugReport) {

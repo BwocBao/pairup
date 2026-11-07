@@ -332,7 +332,7 @@
                     android:textColorHint="@color/feedback_hint"
                     android:textSize="14sp" />
 
-                <!-- TODO: chưa có API upload ảnh -> chỉ dựng UI theo Figma 321:1652. -->
+                <!-- Hàng đính kèm ảnh chụp màn hình (Figma 321:1652). Chạm để chọn hoặc đổi ảnh; "Bỏ ảnh" hiện khi đã chọn. Ảnh gửi bằng POST /api/feedback/{id}/screenshot. -->
                 <LinearLayout
                     android:id="@+id/row_attach"
                     android:layout_width="match_parent"
@@ -358,6 +358,7 @@
                     </FrameLayout>
 
                     <TextView
+                        android:id="@+id/tv_attach"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
@@ -366,6 +367,19 @@
                         android:text="@string/feedback_attach"
                         android:textColor="@color/white"
                         android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tv_attach_remove"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:fontFamily="@font/inter_bold"
+                        android:padding="8dp"
+                        android:text="@string/feedback_attach_remove"
+                        android:textColor="@color/feedback_star_active"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatButton

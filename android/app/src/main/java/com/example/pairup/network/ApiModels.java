@@ -381,4 +381,29 @@ public final class ApiModels {
             this.content = content;
         }
     }
+
+    // ------------------------------------------------------------------ góp ý, báo lỗi
+
+    /**
+     * Góp ý hoặc báo lỗi gửi tới POST /api/feedback. {@code type} là SUGGESTION hoặc BUG; {@code content} 1 đến 2000 ký tự; {@code rating} (1 đến 5) chỉ của tab Góp ý;
+     * {@code areas} (LOGIN, MATCHING, AI_TUTOR, CALL, NOTIFICATION) chỉ của tab Báo lỗi. Trường null thì không gửi.
+     */
+    public static class FeedbackRequest {
+        public String type;
+        public String content;
+        public Integer rating;
+        public List<String> areas;
+    }
+
+    /** Kết quả gửi góp ý: mã góp ý, dùng để đính kèm ảnh chụp màn hình ngay sau đó. */
+    public static class FeedbackResponse {
+        public long id;
+    }
+
+    /** Kết quả đính kèm ảnh chụp màn hình vào một góp ý. */
+    public static class ScreenshotResponse {
+        public long id;
+        public String screenshotUrl;
+    }
+
 }
