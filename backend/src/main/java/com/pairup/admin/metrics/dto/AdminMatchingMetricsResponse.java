@@ -20,5 +20,14 @@ public record AdminMatchingMetricsResponse(
         @Schema(description = "Thời lượng nói chuyện trung bình (giây) của các buổi đã kết thúc có vào phòng gọi. Null nếu chưa có.", nullable = true, example = "185.5")
         Double avgDurationSeconds,
         @Schema(description = "Tỉ lệ đánh giá tốt: số đánh giá +1 chia cho tổng số đánh giá (+1 và -1) của người dùng. Null nếu chưa ai đánh giá.", nullable = true, example = "0.8")
-        Double positiveRatingRate) {
+        Double positiveRatingRate,
+        @Schema(description = "Số lượt TÌM BẠN đã kết thúc trong khoảng (tính theo lúc rời hàng đợi): được ghép, tự hủy hoặc mất kết nối khi chờ. Mỗi người trong một cặp tính một lượt. Không tính lượt bị admin khóa lúc đang chờ, và không tính người còn đang chờ.",
+                example = "240")
+        long searches,
+        @Schema(description = "Thời gian CHỜ GHÉP trung bình (giây) của các lượt tìm đã được ghép, tính từ lúc vào hàng đợi đến lúc được ghép. Null nếu chưa có lượt nào được ghép.", nullable = true, example = "12.4")
+        Double avgWaitSeconds,
+        @Schema(description = "Thời gian chờ ghép p95 (giây): 95% lượt được ghép chờ không quá mức này. Null nếu chưa có lượt nào được ghép.", nullable = true, example = "41.0")
+        Double p95WaitSeconds,
+        @Schema(description = "Tỉ lệ HỦY TÌM: số lượt tự bấm hủy chia cho số lượt tìm đã kết thúc (`searches`). Null nếu chưa có lượt nào.", nullable = true, example = "0.18")
+        Double cancelRate) {
 }

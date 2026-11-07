@@ -157,6 +157,55 @@ class AdminMetricsTest extends AdminTestBase {
         assertThat(adminGet(admin, "/metrics/matching?days=30").<Number>at("$.sessions").longValue()).isEqualTo(6);
     }
 
+    /** Một lượt rời hàng đợi, dựng thẳng bằng SQL: đã chờ {@code waitSeconds} giây và rời cách đây {@code leftHoursAgo} giờ. */
+    private void queueExit(Account who, String outcome, int waitSeconds, long leftHoursAgo) {
+        java.time.Instant left = ago(leftHoursAgo);
+        jdbc.update("insert into match_queue_log (user_id, enqueued_at, left_at, outcome) values (?, ?, ?, ?)",
+                userId(who.email()), java.sql.Timestamp.from(left.minusSeconds(waitSeconds)), java.sql.Timestamp.from(left), outcome);
+    }
+
+    @Test
+    @DisplayName("Hàng đợi: thời gian chờ (trung bình, p95) chỉ tính lượt được ghép; tỉ lệ hủy = hủy / mọi lượt đã kết thúc; lượt bị khóa và lượt ngoài khoảng không tính")
+    void matchingQueue() {
+        var admin = newAdmin();
+        var u = newVerifiedAccount();
+        for (int wait : new int[] {10, 20, 30, 40, 50}) {
+            queueExit(u, "MATCHED", wait, 2);        // chờ 10..50 giây rồi được ghép: trung bình 30, p95 = 40 + 0,8 x (50 - 40) = 48
+        }
+        queueExit(u, "CANCELLED", 100, 3);           // hủy sau 100 giây: KHÔNG được kéo thời gian chờ ghép lên
+        queueExit(u, "CANCELLED", 5, 3);
+        queueExit(u, "DISCONNECTED", 200, 4);        // rớt mạng khi chờ: tính vào số lượt, không tính vào thời gian chờ
+        queueExit(u, "BANNED", 999, 5);              // bị khóa: không tính vào đâu cả
+        queueExit(u, "MATCHED", 900, 24 * 10);       // 10 ngày trước: ngoài khoảng 7 ngày
+
+        var r = adminGet(admin, "/metrics/matching");
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.<Number>at("$.searches").longValue()).as("5 ghép + 2 hủy + 1 rớt mạng").isEqualTo(8);
+        assertThat(r.<Number>at("$.avgWaitSeconds").doubleValue()).isEqualTo(30.0);
+        assertThat(r.<Number>at("$.p95WaitSeconds").doubleValue()).isEqualTo(48.0);
+        assertThat(r.<Number>at("$.cancelRate").doubleValue()).isEqualTo(0.25);
+        // mở rộng ra 30 ngày thì lượt 10 ngày trước vào cuộc: 9 lượt, chờ trung bình (150 + 900) / 6 = 175
+        var wide = adminGet(admin, "/metrics/matching?days=30");
+        assertThat(wide.<Number>at("$.searches").longValue()).isEqualTo(9);
+        assertThat(wide.<Number>at("$.avgWaitSeconds").doubleValue()).isEqualTo(175.0);
+    }
+
+    @Test
+    @DisplayName("Hàng đợi: chỉ có lượt hủy (chưa ai được ghép) thì tỉ lệ hủy là 1 và thời gian chờ là null")
+    void matchingQueueOnlyCancelled() {
+        var admin = newAdmin();
+        var u = newVerifiedAccount();
+        queueExit(u, "CANCELLED", 12, 1);
+
+        var r = adminGet(admin, "/metrics/matching");
+
+        assertThat(r.<Number>at("$.searches").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.cancelRate").doubleValue()).isEqualTo(1.0);
+        assertThat(r.<Object>at("$.avgWaitSeconds")).isNull();
+        assertThat(r.<Object>at("$.p95WaitSeconds")).isNull();
+    }
+
     @Test
     @DisplayName("Ghép cặp chưa có buổi nào: tổng bằng 0 và các tỉ lệ là null (không chia cho 0); days sai thì 400")
     void matchingEmpty() {
@@ -164,6 +213,10 @@ class AdminMetricsTest extends AdminTestBase {
 
         var r = adminGet(admin, "/metrics/matching");
 
+        assertThat(r.<Number>at("$.searches").longValue()).isZero();
+        assertThat(r.<Object>at("$.avgWaitSeconds")).isNull();
+        assertThat(r.<Object>at("$.p95WaitSeconds")).isNull();
+        assertThat(r.<Object>at("$.cancelRate")).isNull();
         assertThat(r.<Number>at("$.sessions").longValue()).isZero();
         assertThat(r.<Object>at("$.successRate")).isNull();
         assertThat(r.<Object>at("$.nextRate")).isNull();
@@ -219,6 +272,57 @@ class AdminMetricsTest extends AdminTestBase {
         assertThat(adminGet(admin, "/metrics/safety?days=90").status()).isEqualTo(200);
     }
 
+    // ------------------------------------------------------------------ sức khỏe máy chủ
+
+    @Test
+    @DisplayName("Sức khỏe máy chủ: PostgreSQL và Redis trả lời, bộ nhớ và luồng có giá trị thật, đếm đúng kết nối WebSocket và người online, đếm yêu cầu HTTP")
+    void system() throws Exception {
+        var admin = newAdmin();
+        var u = newVerifiedAccount();
+        wsConnect(u.accessToken());
+        wsConnect(u.accessToken());                       // một người hai máy: hai kết nối, một người online
+        long id = userId(u.email());
+        await().atMost(Duration.ofSeconds(10)).until(() -> wsRegistry.countOf(id) == 2);
+        adminGet(admin, "/metrics/overview");             // thêm vài yêu cầu để bộ đếm HTTP có số liệu chắc chắn
+
+        var r = adminGet(admin, "/metrics/system");
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.<Number>at("$.uptimeSeconds").longValue()).isGreaterThanOrEqualTo(0);
+        assertThat(r.<Number>at("$.memory.heapUsedMb").longValue()).isPositive();
+        assertThat(r.<Number>at("$.memory.heapMaxMb").longValue()).isGreaterThanOrEqualTo(r.<Number>at("$.memory.heapUsedMb").longValue());
+        assertThat(r.<Number>at("$.liveThreads").intValue()).isPositive();
+        assertThat(r.<Boolean>at("$.database.ok")).isTrue();
+        assertThat(r.<Number>at("$.database.pingMillis").longValue()).isBetween(0L, 5000L);
+        assertThat(r.<Boolean>at("$.redis.ok")).isTrue();
+        assertThat(r.<Number>at("$.redis.pingMillis").longValue()).isBetween(0L, 5000L);
+        assertThat(r.<Number>at("$.realtime.connections").longValue()).isEqualTo(2);
+        assertThat(r.<Number>at("$.realtime.onlineUsers").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.http.requests").longValue()).as("đã có ít nhất vài yêu cầu (đăng ký, đăng nhập, số liệu)").isGreaterThanOrEqualTo(3);
+        assertThat(r.<Number>at("$.http.avgMillis").doubleValue()).isGreaterThanOrEqualTo(0);
+        assertThat(r.<Number>at("$.http.serverErrors").longValue()).isGreaterThanOrEqualTo(0);
+        // CPU: có thể null trên hệ điều hành không cho đọc, nhưng nếu có thì nằm trong 0 đến 1
+        Object cpu = r.<Object>at("$.processCpu");
+        if (cpu != null) {
+            assertThat(((Number) cpu).doubleValue()).isBetween(0.0, 1.0);
+        }
+    }
+
+    @Test
+    @DisplayName("Sức khỏe máy chủ: bể kết nối cơ sở dữ liệu báo đủ ba số khi bộ đo có (không thì null, không phải 0)")
+    void systemPool() {
+        var admin = newAdmin();
+
+        var r = adminGet(admin, "/metrics/system");
+
+        Object max = r.<Object>at("$.database.poolMax");
+        if (max != null) {
+            assertThat(((Number) max).intValue()).isPositive();
+            assertThat(((Number) r.<Object>at("$.database.poolActive")).intValue()).isBetween(0, ((Number) max).intValue());
+            assertThat(((Number) r.<Object>at("$.database.poolIdle")).intValue()).isBetween(0, ((Number) max).intValue());
+        }
+    }
+
     // ------------------------------------------------------------------ phân quyền
 
     @Test
@@ -226,7 +330,7 @@ class AdminMetricsTest extends AdminTestBase {
     void authorization() {
         var user = newVerifiedAccount();
 
-        for (String path : new String[] {"overview", "daily", "matching", "safety"}) {
+        for (String path : new String[] {"overview", "daily", "matching", "safety", "system"}) {
             assertThat(api.get("/api/admin/metrics/" + path).status()).as(path).isEqualTo(401);
             assertThat(api.get("/api/admin/metrics/" + path, user.accessToken()).status()).as(path).isEqualTo(403);
         }

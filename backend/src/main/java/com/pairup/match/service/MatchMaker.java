@@ -78,7 +78,7 @@ public class MatchMaker {
             } else {
                 Instant since = offlineSince.computeIfAbsent(userId, id -> now);
                 if (Duration.between(since, now).compareTo(queueOfflineGrace) >= 0) {
-                    if (queueService.leave(userId)) {
+                    if (queueService.leave(userId, MatchQueueService.Exit.DISCONNECTED)) {
                         log.info("Người dùng {} mất kết nối quá lâu khi đang chờ ghép, đã rút khỏi hàng đợi", userId);
                     }
                     offlineSince.remove(userId);

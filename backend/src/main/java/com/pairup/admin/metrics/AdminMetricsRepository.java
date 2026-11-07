@@ -27,6 +27,10 @@ public class AdminMetricsRepository {
     public record MatchingCounts(long sessions, long ended, long meaningful, long next, long disconnect, Double avgDuration, long ratingsUp, long ratingsDown) {
     }
 
+    /** Thô của hàng đợi ghép cặp (từ match_queue_log): số lượt theo kết cục, thời gian chờ của các lượt được ghép. Chưa chia thành tỉ lệ. */
+    public record QueueCounts(long matched, long cancelled, long disconnected, Double avgWait, Double p95Wait) {
+    }
+
     private final NamedParameterJdbcTemplate jdbc;
 
     public AdminMetricsRepository(NamedParameterJdbcTemplate jdbc) {
@@ -82,6 +86,27 @@ public class AdminMetricsRepository {
                 (rs, i) -> new MatchingCounts(rs.getLong("sessions"), rs.getLong("ended"), rs.getLong("meaningful"), rs.getLong("next_count"),
                         rs.getLong("disconnect_count"), (Double) (rs.getObject("avg_duration") == null ? null : rs.getDouble("avg_duration")),
                         rs.getLong("ratings_up"), rs.getLong("ratings_down")));
+    }
+
+    /**
+     * Các lượt rời hàng đợi từ {@code since} (theo lúc rời). Thời gian chờ chỉ tính cho lượt được ghép (MATCHED): lượt hủy hay rớt mạng
+     * chờ bao lâu là chuyện khác (người ta bỏ cuộc), trộn vào sẽ làm thời gian chờ ghép trông tốt hơn thực tế. Lượt bị khóa (BANNED) không tính vào đâu cả.
+     * Thời gian chờ âm (hai đồng hồ lệch nhau khi chạy nhiều máy) được đưa về 0.
+     */
+    public QueueCounts queue(Instant since) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FILTER (WHERE outcome = 'MATCHED') AS matched,
+                       COUNT(*) FILTER (WHERE outcome = 'CANCELLED') AS cancelled,
+                       COUNT(*) FILTER (WHERE outcome = 'DISCONNECTED') AS disconnected,
+                       AVG(GREATEST(EXTRACT(EPOCH FROM left_at - enqueued_at), 0)) FILTER (WHERE outcome = 'MATCHED') AS avg_wait,
+                       PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY GREATEST(EXTRACT(EPOCH FROM left_at - enqueued_at), 0))
+                           FILTER (WHERE outcome = 'MATCHED') AS p95_wait
+                FROM match_queue_log
+                WHERE left_at >= :since
+                """, new MapSqlParameterSource("since", java.sql.Timestamp.from(since)),
+                (rs, i) -> new QueueCounts(rs.getLong("matched"), rs.getLong("cancelled"), rs.getLong("disconnected"),
+                        (Double) (rs.getObject("avg_wait") == null ? null : rs.getDouble("avg_wait")),
+                        (Double) (rs.getObject("p95_wait") == null ? null : rs.getDouble("p95_wait"))));
     }
 
     /** Số báo cáo gửi từ {@code since}, nhóm theo một cột ({@code reason} hoặc {@code status}); chỉ trả những giá trị có dòng. */

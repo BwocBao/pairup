@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * GIỚI HẠN cần nói thẳng:
  *  - "Đang online" đếm từ sổ WebSocket trong RAM của máy chủ này (đúng khi chạy một máy chủ, như triển khai hiện tại).
- *  - Thời gian chờ ghép và tỉ lệ hủy tìm CHƯA đo được vì hệ thống không lưu sự kiện vào/ra hàng đợi (chỉ lưu người đang chờ); thêm khi có bảng sự kiện.
+ *  - Thời gian chờ ghép và tỉ lệ hủy tìm lấy từ nhật ký hàng đợi match_queue_log (V15), nên chỉ có từ khi bảng này tồn tại; người còn đang chờ chưa được tính.
  *  - Số liệu AI (buổi với AI, độ trễ, lỗi) chờ Module 8; các cột sessionsAi, minutesAi hiện luôn bằng 0.
  */
 @Service
@@ -62,10 +62,19 @@ public class AdminMetricsService {
     @Transactional(readOnly = true)
     public AdminMatchingMetricsResponse matching(Integer days) {
         int n = checkDays(days, DEFAULT_DAYS);
-        var c = repository.matching(Instant.now().minus(Duration.ofDays(n)), MEANINGFUL_SECONDS);
+        Instant since = Instant.now().minus(Duration.ofDays(n));
+        var c = repository.matching(since, MEANINGFUL_SECONDS);
+        var q = repository.queue(since);
         long rated = c.ratingsUp() + c.ratingsDown();
+        long searches = q.matched() + q.cancelled() + q.disconnected();   // lượt bị khóa lúc chờ không tính (không phải hành vi của người dùng)
         return new AdminMatchingMetricsResponse(n, c.sessions(), c.ended(), rate(c.meaningful(), c.ended()), rate(c.next(), c.ended()),
-                rate(c.disconnect(), c.ended()), c.avgDuration() == null ? null : Math.round(c.avgDuration() * 10) / 10.0, rate(c.ratingsUp(), rated));
+                rate(c.disconnect(), c.ended()), oneDecimal(c.avgDuration()), rate(c.ratingsUp(), rated),
+                searches, oneDecimal(q.avgWait()), oneDecimal(q.p95Wait()), rate(q.cancelled(), searches));
+    }
+
+    /** Làm tròn một chữ số thập phân; null giữ nguyên. */
+    private static Double oneDecimal(Double value) {
+        return value == null ? null : Math.round(value * 10) / 10.0;
     }
 
     @Transactional(readOnly = true)

@@ -36,7 +36,7 @@ public class MatchService {
 
     /** HỦY TÌM. Hủy khi không chờ cũng không lỗi. Nếu trong lúc đó đã được ghép thì trả trạng thái MATCHED để app vào phòng, không bỏ sót. */
     public MatchStateResponse leave(Long me) {
-        queueService.leave(me);
+        queueService.leave(me, MatchQueueService.Exit.CANCELLED);
         return sessionService.state(me);
     }
 

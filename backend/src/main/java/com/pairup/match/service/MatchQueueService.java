@@ -67,9 +67,25 @@ public class MatchQueueService {
         return Joined.WAITING;
     }
 
-    /** Rút khỏi hàng đợi (hủy tìm). Trả true nếu đang chờ và đã rút, false nếu không ở trong hàng đợi (hủy lặp lại vô hại). */
+    /**
+     * Vì sao một người rời hàng đợi mà KHÔNG phải do được ghép (ghép xong do MatchPairer ghi, kết cục MATCHED). Tên giá trị được lưu thẳng vào
+     * match_queue_log.outcome nên đừng đổi tên.
+     */
+    public enum Exit {
+        /** Tự bấm hủy tìm. */
+        CANCELLED,
+        /** Mất kết nối quá lâu khi đang chờ, server rút khỏi hàng đợi (xem MatchMaker.sweep). */
+        DISCONNECTED,
+        /** Bị admin khóa khi đang chờ. */
+        BANNED
+    }
+
+    /**
+     * Rút khỏi hàng đợi và ghi nhật ký lý do ({@code why}). Trả true nếu đang chờ và đã rút, false nếu không ở trong hàng đợi
+     * (rút lặp lại vô hại, và không ghi thêm dòng nhật ký nào).
+     */
     @Transactional
-    public boolean leave(Long me) {
-        return queue.dequeue(me) == 1;
+    public boolean leave(Long me, Exit why) {
+        return queue.dequeue(me, why.name(), Instant.now().truncatedTo(ChronoUnit.MICROS)) == 1;
     }
 }

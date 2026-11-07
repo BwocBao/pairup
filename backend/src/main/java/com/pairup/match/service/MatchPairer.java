@@ -70,7 +70,7 @@ public class MatchPairer {
         callSessions.openForMatch(UUID.randomUUID(), sessionId, channel, now);
         // cuộc trò chuyện của hai người có NGAY BÂY GIỜ: chat trong lúc gọi chính là chat riêng này (ẩn khỏi danh sách tới khi có tin, xem V11)
         Long conversationId = conversationService.openBetween(a, b);
-        queue.dequeueBoth(a, b);
+        queue.dequeueBoth(a, b, now);   // ghi luôn nhật ký hàng đợi (kết cục MATCHED) để đo thời gian chờ
         events.publishEvent(new MatchEvents.Found(sessionId, a, b, topic, conversationId, now, tokens.issue(channel, a), tokens.issue(channel, b)));
         return true;
     }

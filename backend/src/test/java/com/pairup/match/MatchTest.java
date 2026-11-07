@@ -1038,6 +1038,102 @@ class MatchTest extends ChatTestBase {
         assertThat(status(current(a))).isEqualTo("WAITING");
     }
 
+    // ------------------------------------------------------------------ nhật ký hàng đợi (match_queue_log)
+
+    private List<String> queueLog(Account who) {
+        return jdbc.queryForList("select outcome from match_queue_log where user_id = ? order by id", String.class, userId(who.email()));
+    }
+
+    @Test
+    @DisplayName("Nhật ký hàng đợi: ghép xong thì CẢ HAI người có một dòng MATCHED; người đang chờ chưa có dòng nào")
+    void queueLogMatched() throws Exception {
+        var a = account("B1");
+        var b = account("B1");
+        online(a, b);
+        assertThat(status(join(a))).isEqualTo("WAITING");
+        assertThat(queueLog(a)).as("còn đang chờ thì chưa có kết cục").isEmpty();
+        Thread.sleep(300);   // chờ một chút để thời gian chờ có giá trị dương
+
+        assertThat(status(join(b))).isEqualTo("MATCHED");
+
+        assertThat(queueLog(a)).containsExactly("MATCHED");
+        assertThat(queueLog(b)).containsExactly("MATCHED");
+        // a vào trước nên chờ lâu hơn b; thời gian chờ của a tối thiểu bằng khoảng nghỉ ở trên, và dòng nhật ký nhớ đúng lúc vào hàng đợi
+        double waitA = jdbc.queryForObject("select extract(epoch from left_at - enqueued_at) from match_queue_log where user_id = ?", Double.class, userId(a.email()));
+        double waitB = jdbc.queryForObject("select extract(epoch from left_at - enqueued_at) from match_queue_log where user_id = ?", Double.class, userId(b.email()));
+        assertThat(waitA).isGreaterThanOrEqualTo(0.3).isLessThan(30);
+        assertThat(waitB).isGreaterThanOrEqualTo(0).isLessThan(waitA);
+    }
+
+    @Test
+    @DisplayName("Nhật ký hàng đợi: tự hủy tìm ghi CANCELLED đúng một dòng; hủy lặp lại và hủy khi không chờ không ghi thêm")
+    void queueLogCancelled() {
+        var a = account("B1");
+        var idle = account("B1");
+        assertThat(status(join(a))).isEqualTo("WAITING");
+
+        assertThat(status(leave(a))).isEqualTo("IDLE");
+        assertThat(status(leave(a))).isEqualTo("IDLE");        // hủy lần hai: vô hại
+        assertThat(status(leave(idle))).isEqualTo("IDLE");     // chưa từng tìm mà bấm hủy
+
+        assertThat(queueLog(a)).containsExactly("CANCELLED");
+        assertThat(queueLog(idle)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Nhật ký hàng đợi: nhiều lệnh hủy cùng lúc chỉ ghi MỘT dòng (xóa dòng hàng đợi và ghi nhật ký là một câu lệnh)")
+    void queueLogConcurrentCancel() throws Exception {
+        var a = account("B1");
+        assertThat(status(join(a))).isEqualTo("WAITING");
+
+        ExecutorService pool = Executors.newFixedThreadPool(8);
+        try {
+            CountDownLatch go = new CountDownLatch(1);
+            List<Future<Api.Resp>> calls = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                calls.add(pool.submit(() -> {
+                    go.await();
+                    return leave(a);
+                }));
+            }
+            go.countDown();
+            for (var f : calls) {
+                assertThat(f.get().status()).isEqualTo(200);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(queueLog(a)).containsExactly("CANCELLED");
+    }
+
+    @Test
+    @DisplayName("Nhật ký hàng đợi: Next rồi tìm tiếp thì lượt cũ đã là MATCHED, lượt mới đang chờ chưa có dòng")
+    void queueLogAfterNext() throws Exception {
+        var a = account("B1");
+        var b = account("B1");
+        online(a, b);
+        String s = pairUp(a, b);
+
+        assertThat(status(next(a, s))).isEqualTo("WAITING");
+
+        assertThat(queueLog(a)).as("lượt ghép đầu đã ghi, lượt đang chờ sau Next chưa có kết cục").containsExactly("MATCHED");
+        assertThat(queueLog(b)).containsExactly("MATCHED");
+    }
+
+    @Test
+    @DisplayName("Nhật ký hàng đợi: mất kết nối quá lâu khi đang chờ bị rút và ghi DISCONNECTED")
+    void queueLogDisconnected() throws Exception {
+        var a = account("B1");
+        var sa = socket(a);
+        assertThat(status(join(a))).isEqualTo("WAITING");
+
+        sa.ws.close();
+
+        await().atMost(Duration.ofSeconds(20)).until(() -> queueRows() == 0);
+        assertThat(queueLog(a)).containsExactly("DISCONNECTED");
+    }
+
     // ------------------------------------------------------------------ chạy đua
 
     @Test

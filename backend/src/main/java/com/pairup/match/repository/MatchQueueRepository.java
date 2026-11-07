@@ -29,15 +29,24 @@ public interface MatchQueueRepository extends JpaRepository<MatchQueueEntry, Lon
                 @Param("lower") boolean lower, @Param("higher") boolean higher, @Param("topicsCsv") String topicsCsv,
                 @Param("now") Instant now);
 
-    /** Rút một người khỏi hàng đợi (hủy tìm). Trả 1 nếu họ đang ở trong hàng đợi, 0 nếu không. */
+    /**
+     * Rút một người khỏi hàng đợi và GHI NHẬT KÝ (match_queue_log) trong cùng một câu lệnh: xóa dòng, lấy lại thời điểm họ vào hàng đợi, rồi chèn dòng nhật ký.
+     * Một câu duy nhất nên không thể có chuyện đã xóa mà chưa ghi (hoặc ngược lại); hai lệnh rút cùng lúc thì chỉ một lệnh xóa được dòng và chỉ một dòng nhật ký.
+     * {@code outcome} là CANCELLED, DISCONNECTED hoặc BANNED (xem {@code MatchQueueService.Exit}); {@code now} lấy cùng đồng hồ với lúc vào hàng đợi
+     * (đồng hồ của app) để thời gian chờ không bị lệch. Trả 1 nếu họ đang ở trong hàng đợi, 0 nếu không.
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(value = "DELETE FROM match_queue WHERE user_id = :userId", nativeQuery = true)
-    int dequeue(@Param("userId") Long userId);
+    @Query(value = "WITH gone AS (DELETE FROM match_queue WHERE user_id = :userId RETURNING user_id, enqueued_at) "
+            + "INSERT INTO match_queue_log (user_id, enqueued_at, left_at, outcome) "
+            + "SELECT user_id, enqueued_at, :now, CAST(:outcome AS varchar) FROM gone", nativeQuery = true)
+    int dequeue(@Param("userId") Long userId, @Param("outcome") String outcome, @Param("now") Instant now);
 
-    /** Xóa hai người vừa được ghép. */
+    /** Xóa hai người vừa được ghép và ghi nhật ký kết cục MATCHED cho cả hai (cùng cách với {@link #dequeue}). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(value = "DELETE FROM match_queue WHERE user_id IN (:a, :b)", nativeQuery = true)
-    int dequeueBoth(@Param("a") Long a, @Param("b") Long b);
+    @Query(value = "WITH gone AS (DELETE FROM match_queue WHERE user_id IN (:a, :b) RETURNING user_id, enqueued_at) "
+            + "INSERT INTO match_queue_log (user_id, enqueued_at, left_at, outcome) "
+            + "SELECT user_id, enqueued_at, :now, 'MATCHED' FROM gone", nativeQuery = true)
+    int dequeueBoth(@Param("a") Long a, @Param("b") Long b, @Param("now") Instant now);
 
     Optional<MatchQueueEntry> findByUserId(Long userId);
 

@@ -108,7 +108,7 @@ public class AdminUserService {
         }
         if (users.changeStatus(userId, "BANNED") == 1) {
             refreshTokens.revokeAllOfUser(userId);
-            matchQueue.leave(userId);
+            matchQueue.leave(userId, MatchQueueService.Exit.BANNED);
             matchSessions.findActiveOf(userId).ifPresent(s -> matchSessionService.end(userId, s.getId(), MatchSessionService.BANNED));
             calls.onUserBanned(userId);
             audit.record(adminId, AdminAuditService.BAN_USER, "USER", String.valueOf(userId), why);

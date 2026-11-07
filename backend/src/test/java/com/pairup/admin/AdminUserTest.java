@@ -308,6 +308,8 @@ class AdminUserTest extends AdminTestBase {
         adminPost(admin, "/users/" + id + "/ban", null);
 
         assertThat(jdbc.queryForObject("select count(*) from match_queue where user_id = ?", Integer.class, id)).isZero();
+        // và ghi nhật ký hàng đợi với kết cục BANNED (không tính vào tỉ lệ hủy tìm)
+        assertThat(jdbc.queryForList("select outcome from match_queue_log where user_id = ?", String.class, id)).containsExactly("BANNED");
     }
 
     @Test

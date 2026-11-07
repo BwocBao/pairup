@@ -4,6 +4,7 @@ import com.pairup.admin.metrics.dto.AdminDailyMetricsResponse;
 import com.pairup.admin.metrics.dto.AdminMatchingMetricsResponse;
 import com.pairup.admin.metrics.dto.AdminOverviewResponse;
 import com.pairup.admin.metrics.dto.AdminSafetyMetricsResponse;
+import com.pairup.admin.metrics.dto.AdminSystemResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -20,9 +21,26 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminMetricsController {
 
     private final AdminMetricsService service;
+    private final AdminSystemService system;
 
-    public AdminMetricsController(AdminMetricsService service) {
+    public AdminMetricsController(AdminMetricsService service, AdminSystemService system) {
         this.service = service;
+        this.system = system;
+    }
+
+    @Operation(summary = "Sức khỏe máy chủ", description = """
+            **Khi nào gọi:** trang Hệ thống của web admin, làm mới định kỳ (ví dụ mỗi 15 đến 30 giây). Cần `Authorization: Bearer` của tài khoản ADMIN.
+
+            **Kết quả** (của MỘT máy chủ backend đang trả lời, tính từ lúc nó khởi động): thời gian đã chạy, bộ nhớ heap, CPU của tiến trình và của máy, số luồng,
+            PostgreSQL (có trả lời `SELECT 1` không, mất bao lâu, bể kết nối), Redis (PING), số kết nối WebSocket và số người online, và thống kê yêu cầu HTTP (tổng số, số lỗi 5xx, thời gian trung bình và chậm nhất).
+            Số nào không đọc được thì `null`. Lệnh thử PostgreSQL hay Redis lỗi thì `ok = false`, API vẫn trả 200.
+            """)
+    @ApiResponse(responseCode = "200", description = "Tình trạng máy chủ.")
+    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
+    @ApiResponse(responseCode = "403", description = "Tài khoản không phải ADMIN.")
+    @GetMapping("/system")
+    public AdminSystemResponse system() {
+        return system.system();
     }
 
     @Operation(summary = "Số liệu tức thời", description = """
@@ -60,7 +78,10 @@ public class AdminMetricsController {
             **Kết quả** (các buổi bắt đầu trong `days` ngày gần nhất, mặc định 7): tổng số buổi, tỉ lệ thành công (buổi nói được từ 60 giây trở lên), tỉ lệ bấm Next, tỉ lệ rớt mạng,
             thời lượng trung bình và tỉ lệ đánh giá tốt. Tỉ lệ là số từ 0 đến 1, `null` khi chưa có mẫu.
 
-            **Chưa có:** thời gian chờ ghép và tỉ lệ hủy tìm, vì hệ thống chưa lưu sự kiện vào và ra hàng đợi.
+            **Hàng đợi** (các lượt tìm bạn đã kết thúc trong `days` ngày gần nhất, tính theo lúc rời hàng đợi, lấy từ nhật ký hàng đợi `match_queue_log`):
+            `searches` (số lượt: được ghép, tự hủy hoặc mất kết nối khi chờ), `avgWaitSeconds` và `p95WaitSeconds` (thời gian chờ của các lượt ĐƯỢC GHÉP),
+            `cancelRate` (số lượt tự hủy chia cho `searches`). Lượt bị admin khóa lúc đang chờ và người còn đang chờ không được tính.
+            Dữ liệu hàng đợi chỉ có từ khi hệ thống bắt đầu ghi nhật ký này (migration V15), buổi ghép cũ hơn không có thời gian chờ.
             """)
     @ApiResponse(responseCode = "200", description = "Các chỉ số ghép cặp.")
     @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: `days` ngoài 1 đến 90.")
