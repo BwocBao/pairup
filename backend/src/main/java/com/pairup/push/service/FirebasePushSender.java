@@ -76,14 +76,28 @@ public class FirebasePushSender implements PushSender {
                 FirebaseMessagingException e = r.getException();
                 // UNREGISTERED = app đã gỡ hoặc mã đã đổi: mã này không bao giờ dùng lại được nên xóa. Lỗi khác (mạng, hạn mức) thì giữ mã.
                 if (e != null && e.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED) {
+                    log.info("Firebase báo mã máy hết hiệu lực (UNREGISTERED) khi gửi {}, xóa mã khỏi CSDL", data.get("type"));
                     dead.add(tokens.get(i));
                 } else {
-                    log.warn("Firebase từ chối thông báo {}: {}", data.get("type"), e == null ? "không rõ" : e.getMessage());
+                    log.warn("Firebase từ chối thông báo {}: {} (nguyên nhân gốc: {})", data.get("type"),
+                            e == null ? "không rõ" : e.getMessage(), rootCause(e));
                 }
             }
         } catch (FirebaseMessagingException | RuntimeException e) {
-            log.warn("Không gửi được thông báo đẩy {} tới {} máy: {}", data.get("type"), tokens.size(), e.toString());
+            log.warn("Không gửi được thông báo đẩy {} tới {} máy: {} (nguyên nhân gốc: {})", data.get("type"), tokens.size(), e.toString(), rootCause(e));
         }
         return dead;
+    }
+
+    /** Nguyên nhân sâu nhất của lỗi (loại lỗi + nội dung): thông điệp bên ngoài của Firebase SDK thường chỉ ghi "Unknown error" nên khó đoán (mạng, chứng chỉ, xác thực...). */
+    private static String rootCause(Throwable e) {
+        if (e == null) {
+            return "không có";
+        }
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        return root.getClass().getName() + ": " + root.getMessage();
     }
 }
