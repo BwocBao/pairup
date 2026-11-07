@@ -1,13 +1,11 @@
 package com.example.pairup.push;
 
-import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -16,9 +14,9 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
 
 import com.example.pairup.R;
+import com.example.pairup.core.NotificationPermission;
 import com.example.pairup.chat.ChatFragment;
 import com.example.pairup.main.MainActivity;
 
@@ -169,8 +167,8 @@ public final class PushNotifier {
     }
 
     private void notify(String tag, int id, Notification notification) {
-        // Android 13 trở lên: chưa được cấp quyền thông báo thì hệ thống bỏ qua, không cần báo lỗi
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+        // Android 13 trở lên: chưa được cấp quyền thông báo thì hệ thống bỏ qua, không cần báo lỗi. Bản cũ hơn không có quyền này (xem NotificationPermission)
+        if (!NotificationPermission.isGranted(context)) {
             return;
         }
         NotificationManagerCompat.from(context).notify(tag, id, notification);

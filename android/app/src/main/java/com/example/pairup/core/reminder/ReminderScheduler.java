@@ -1,21 +1,19 @@
 package com.example.pairup.core.reminder;
 
-import android.Manifest;
 import android.app.AlarmManager;
 import android.app.Application;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
+import com.example.pairup.core.NotificationPermission;
 import com.example.pairup.core.SettingsPrefs;
 import com.example.pairup.network.ApiClient;
 import java.time.ZoneId;
@@ -232,13 +230,9 @@ public final class ReminderScheduler {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_APPOINTMENTS, array.toString()).apply();
     }
 
-    /**
-     * Có hiện được thông báo không. Android 13 trở lên cần quyền POST_NOTIFICATIONS (người dùng có thể đã từ chối); bản cũ hơn không có quyền này
-     * nên mặc định được (đừng kiểm quyền đó trên bản cũ: nó luôn báo "chưa cấp").
-     */
+    /** Có hiện được thông báo không (xem {@link NotificationPermission}: Android 13 trở lên theo lựa chọn của người dùng, bản cũ hơn luôn được). */
     public static boolean canNotify(@NonNull Context context) {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
-                || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        return NotificationPermission.isGranted(context);
     }
 
     /** Dùng cho {@link ReminderReceiver}: lấy tên người đã lưu kèm intent (có thể rỗng). */
