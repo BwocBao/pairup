@@ -4,6 +4,7 @@ import com.pairup.auth.entity.RefreshToken;
 import com.pairup.auth.repository.RefreshTokenRepository;
 import com.pairup.common.error.ApiException;
 import com.pairup.common.security.TokenRevocationService;
+import com.pairup.common.web.ClientInfo;
 import com.pairup.user.entity.User;
 import com.pairup.user.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
@@ -73,9 +74,27 @@ public class RefreshTokenService {
      */
     @Transactional
     public String issue(Long userId, UUID familyId, String deviceName) {
+        return issue(userId, familyId, deviceName, ClientInfo.NONE);
+    }
+
+    /** Như trên, kèm User-Agent và IP của yêu cầu đăng nhập (chỉ admin xem, giúp điều tra khi tài khoản bị lạm dụng). */
+    @Transactional
+    public String issue(Long userId, UUID familyId, String deviceName, ClientInfo client) {
         String raw = newRawToken();
-        tokens.save(build(userId, familyId, raw, deviceName, Instant.now()));
+        RefreshToken token = build(userId, familyId, raw, deviceName, Instant.now());
+        token.setDeviceInfo(client.userAgent());
+        token.setIp(client.ip());
+        tokens.save(token);
         return raw;
+    }
+
+    /**
+     * Thu hồi cả họ (thiết bị) của một refresh token cho trước theo CHUỖI GỐC (đăng xuất khi chỉ có token, không có access token còn hạn:
+     * web admin đăng xuất bằng cookie). Chuỗi không tồn tại thì bỏ qua, không lỗi (đăng xuất lặp lại vô hại).
+     */
+    @Transactional
+    public void revokeByRawToken(String rawToken) {
+        tokens.findByTokenHash(hash(rawToken)).ifPresent(t -> revokeFamily(t.getFamilyId()));
     }
 
     /**
@@ -137,7 +156,10 @@ public class RefreshTokenService {
         // Không cần gọi save cho "old": nó đang được Hibernate theo dõi trong giao dịch, sửa xong là tự ghi xuống
         // CSDL khi giao dịch kết thúc.
         String newRaw = newRawToken();
-        RefreshToken next = tokens.save(build(user.getId(), old.getFamilyId(), newRaw, old.getDeviceName(), now));
+        RefreshToken replacement = build(user.getId(), old.getFamilyId(), newRaw, old.getDeviceName(), now);
+        replacement.setDeviceInfo(old.getDeviceInfo());              // cùng thiết bị: giữ thông tin lúc đăng nhập
+        replacement.setIp(old.getIp());
+        RefreshToken next = tokens.save(replacement);
         if (old.getUsedAt() == null) {
             old.setUsedAt(now);
         }

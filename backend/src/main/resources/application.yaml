@@ -145,6 +145,13 @@ pairup:
       api-key: ${CLOUDINARY_API_KEY:}
       api-secret: ${CLOUDINARY_API_SECRET:}   # KHÔNG ghi trực tiếp vào file, KHÔNG commit, KHÔNG dán vào chat
       folder: ${CLOUDINARY_FOLDER:pairup-dev} # thư mục gốc; máy dev và máy chạy thật dùng tên khác nhau để khỏi ghi đè ảnh nhau
+  # Web admin (xem AdminAuthController, AdminAccountInitializer). Tài khoản admin tạo từ biến môi trường lúc khởi động, KHÔNG đặt trong migration.
+  admin:
+    email: ${ADMIN_EMAIL:}                    # để trống = không tạo admin
+    password: ${ADMIN_PASSWORD:}              # chỉ dùng khi tạo mới; 8 đến 72 ký tự, có chữ hoa, chữ thường, chữ số
+    allowed-origins: ${ADMIN_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}   # địa chỉ web admin được gọi API (CORS), cách nhau bằng dấu phẩy
+    cookie-secure: ${ADMIN_COOKIE_SECURE:false}   # true khi chạy HTTPS thật: cookie refresh chỉ gửi qua HTTPS
+    cookie-max-age: PT12H                     # cookie refresh sống bấy lâu kể từ lần đăng nhập hoặc làm mới gần nhất
   # Dữ liệu demo (xem DemoDataSeeder): tài khoản mật khẩu CÔNG KHAI, chỉ bật khi thử với bạn. PHẢI để false khi chạy thật.
   demo:
     seed-enabled: ${DEMO_SEED:false}

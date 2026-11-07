@@ -17,8 +17,22 @@ import java.util.Map;
  */
 public final class Api {
 
-    /** Kết quả một yêu cầu: mã HTTP + nội dung. */
-    public record Resp(int status, String body) {
+    /** Kết quả một yêu cầu: mã HTTP, nội dung và header phản hồi (đọc cookie, CORS...). */
+    public record Resp(int status, String body, java.net.http.HttpHeaders headers) {
+
+        public Resp(int status, String body) {
+            this(status, body, java.net.http.HttpHeaders.of(Map.of(), (a, b) -> true));
+        }
+
+        /** Giá trị đầu tiên của một header phản hồi (không phân biệt hoa thường); null nếu không có. */
+        public String header(String name) {
+            return headers.firstValue(name).orElse(null);
+        }
+
+        /** Mọi giá trị của một header phản hồi (ví dụ nhiều dòng Set-Cookie). */
+        public java.util.List<String> headerValues(String name) {
+            return headers.allValues(name);
+        }
 
         /** Đọc một giá trị trong JSON theo JsonPath, ví dụ at("$.user.email"). */
         public <T> T at(String jsonPath) {
@@ -99,7 +113,7 @@ public final class Api {
         }
         try {
             HttpResponse<String> r = http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            return new Resp(r.statusCode(), r.body());
+            return new Resp(r.statusCode(), r.body(), r.headers());
         } catch (IOException e) {
             throw new IllegalStateException("Tải tệp thất bại: " + path, e);
         } catch (InterruptedException e) {
@@ -125,7 +139,7 @@ public final class Api {
         headers.forEach(b::header);
         try {
             HttpResponse<String> r = http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            return new Resp(r.statusCode(), r.body());
+            return new Resp(r.statusCode(), r.body(), r.headers());
         } catch (IOException e) {
             throw new IllegalStateException("Gửi yêu cầu thất bại: " + method + " " + path, e);
         } catch (InterruptedException e) {

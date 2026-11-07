@@ -52,6 +52,13 @@ public class RefreshToken {
     @Column(name = "device_name")
     private String deviceName;
 
+    /** User-Agent của yêu cầu đăng nhập (rút gọn 255 ký tự) và địa chỉ IP lúc đó. Chỉ admin xem (V14); các token xoay vòng cùng họ giữ nguyên hai giá trị này. */
+    @Column(name = "device_info")
+    private String deviceInfo;
+
+    @Column(name = "ip")
+    private String ip;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 

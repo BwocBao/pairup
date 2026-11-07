@@ -21,6 +21,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** "existsByEmail" -> kiểm tra có dòng nào có email này không (nhanh hơn tải cả đối tượng). */
     boolean existsByEmail(String email);
 
+    /** Ghi lần đăng nhập thành công gần nhất (giờ hiện tại). Một câu UPDATE riêng, xem User.lastLoginAt. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE users SET last_login_at = now() WHERE id = :userId", nativeQuery = true)
+    int touchLastLogin(@Param("userId") Long userId);
+
+    /** Đổi trạng thái tài khoản (ACTIVE hoặc BANNED) bằng một câu UPDATE có điều kiện; trả 1 nếu trạng thái thật sự đổi, 0 nếu đã đúng như vậy. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE users SET status = :status WHERE id = :userId AND status <> :status", nativeQuery = true)
+    int changeStatus(@Param("userId") Long userId, @Param("status") String status);
+
     /**
      * Xóa các tài khoản CHƯA xác nhận email và tạo trước {@code cutoff} (dùng cho việc dọn định kỳ).
      * Một câu DELETE duy nhất. Các bảng con (email_code, refresh_token, user_preference) được CSDL tự xóa theo

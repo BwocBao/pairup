@@ -139,8 +139,17 @@ public class AuthService {
      *    sang màn nhập mã, và cho bấm "Gửi lại mã" nếu cần.
      * 6. Mở phiên mới (SessionIssuer): tạo một "họ" (familyId) = một thiết bị mới, cấp refresh token đầu tiên của
      *    họ đó và access token JWT (15 phút) mang theo familyId, trả cả hai token cho app.
+     * Các bước 0 đến 5 nằm ở {@link #authenticate}, dùng chung với đăng nhập của web admin.
      */
     public AuthResponse login(LoginRequest req, String ip) {
+        return sessions.start(authenticate(req, ip), req.deviceName());
+    }
+
+    /**
+     * Kiểm tra email và mật khẩu (các bước 0 đến 5 của {@link #login}: giới hạn tần suất, so mật khẩu chống đo thời gian, chặn tài khoản bị khóa
+     * và chưa xác nhận email) và trả người dùng, CHƯA mở phiên. Web admin dùng để kiểm tra thêm quyền ADMIN trước khi mở phiên.
+     */
+    public User authenticate(LoginRequest req, String ip) {
         String email = req.email().trim().toLowerCase(Locale.ROOT);
         rateLimiter.check("rl:login:ip:" + ip, loginPerIp, Duration.ofMinutes(15));
         rateLimiter.check("rl:login:email:" + email, loginPerEmail, Duration.ofMinutes(15));
@@ -173,8 +182,7 @@ public class AuthService {
                     "Email chưa được xác nhận, vui lòng nhập mã đã gửi tới email của bạn");
         }
 
-        // Đến đây là đăng nhập thành công: mở một phiên mới (một thiết bị, một "họ" mới).
-        return sessions.start(user, req.deviceName());
+        return user;
     }
 
     /**

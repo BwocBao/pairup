@@ -107,4 +107,11 @@ public class User {
      */
     @Column(name = "level_changed_at", nullable = false)
     private Instant levelChangedAt = Instant.now();
+
+    /**
+     * Lần mở phiên đăng nhập thành công gần nhất (null nếu chưa lần nào). CHỈ ĐỌC từ entity: ghi bằng câu UPDATE riêng (UserRepository.touchLastLogin)
+     * để lưu hồ sơ không bao giờ ghi đè giá trị này bằng giá trị cũ đang giữ trong bộ nhớ.
+     */
+    @Column(name = "last_login_at", insertable = false, updatable = false)
+    private Instant lastLoginAt;
 }

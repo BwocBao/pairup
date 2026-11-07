@@ -1,9 +1,13 @@
 package com.pairup.common.security;
 
+import java.time.Duration;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -11,6 +15,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * Cấu hình bảo mật: đường nào mở tự do, đường nào cần đăng nhập, cách báo lỗi.
@@ -26,6 +33,25 @@ public class SecurityConfig {
     }
 
     /**
+     * CORS cho web admin: trang admin chạy ở địa chỉ KHÁC backend (ví dụ http://localhost:5173 gọi http://localhost:8080), nên trình duyệt chỉ cho gọi nếu
+     * backend cho phép đúng địa chỉ đó. Chỉ áp dụng cho /api/admin/** và chỉ cho đúng các địa chỉ khai báo ở {@code pairup.admin.allowed-origins}
+     * (ADMIN_ALLOWED_ORIGINS, cách nhau bằng dấu phẩy), kèm cho phép gửi cookie (refresh token). App Android không dùng CORS.
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${pairup.admin.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}") List<String> allowedOrigins) {
+        CorsConfiguration admin = new CorsConfiguration();
+        admin.setAllowedOrigins(allowedOrigins.stream().map(String::trim).filter(o -> !o.isEmpty()).toList());
+        admin.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        admin.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        admin.setAllowCredentials(true);
+        admin.setMaxAge(Duration.ofHours(1));
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/admin/**", admin);
+        return source;
+    }
+
+    /**
      * Quy tắc truy cập:
      * - Mở tự do (permitAll): register, login, refresh, actuator/health, Swagger.
      * - Mọi đường khác: phải có access token hợp lệ.
@@ -38,9 +64,16 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http, JwtService jwtService,
                                            TokenRevocationService revocation) throws Exception {
         http
-                .csrf(csrf -> csrf.disable())                       // API dùng token, không dùng cookie phiên
+                // API dùng token trong header nên tắt CSRF. Ngoại lệ DUY NHẤT dùng cookie là refresh token của web admin (/api/admin/auth/refresh và /logout):
+                // cookie đó đặt SameSite=Strict nên trình duyệt không gửi kèm yêu cầu xuất phát từ trang khác (xem AdminAuthController).
+                .csrf(csrf -> csrf.disable())
+                .cors(Customizer.withDefaults())                    // CORS chỉ áp dụng cho /api/admin/** (xem corsConfigurationSource)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Web admin: ba API xác thực mở tự do (đăng nhập, làm mới bằng cookie, đăng xuất); mọi API admin còn lại chỉ ROLE_ADMIN vào được
+                        // (người dùng thường nhận 403, chưa đăng nhập nhận 401).
+                        .requestMatchers(HttpMethod.POST, "/api/admin/auth/login", "/api/admin/auth/refresh", "/api/admin/auth/logout").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // Các API người dùng gọi KHI CHƯA đăng nhập: đăng ký, đăng nhập, làm mới token, xác nhận email,
                         // gửi lại mã, và ba bước quên mật khẩu.
                         .requestMatchers(HttpMethod.POST,
