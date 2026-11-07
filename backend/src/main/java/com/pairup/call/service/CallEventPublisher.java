@@ -30,8 +30,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *
  * AI NHẬN GÌ
  *   INVITE     -> người được gọi (WebSocket + FCM CALL_INVITE)
- *   ACCEPTED   -> người gọi (kèm token vào phòng) và người được gọi (không kèm token; máy khác của họ biết để tắt chuông)
- *   REJECTED, CANCELLED, EXPIRED, ENDED -> cả hai người; CANCELLED và EXPIRED còn đi FCM CALL_CANCEL tới người được gọi
+ *   ACCEPTED   -> người gọi (kèm token vào phòng) và người được gọi (không kèm token; máy khác của họ đang mở app biết để tắt chuông)
+ *   REJECTED, CANCELLED, EXPIRED, ENDED -> cả hai người
+ *   FCM CALL_CANCEL tới người được gọi khi cuộc gọi không còn đổ chuông vì: CANCELLED, EXPIRED, REJECTED (từ chối trên một máy) hoặc ACCEPTED (nhận trên một máy).
+ *   Hai trường hợp sau dành cho người dùng đăng nhập trên NHIỀU máy: máy còn lại đang tắt app (chỉ nhận FCM) sẽ không bị đổ chuông tiếp.
  *
  * Người nhận offline thì không nhận được WebSocket; app lấy lại trạng thái bằng GET /api/calls/{id}. Lỗi đẩy chỉ ghi log, không làm hỏng cuộc gọi.
  */
@@ -72,15 +74,25 @@ public class CallEventPublisher {
         ws(e.callerId(), new CallEvent("ACCEPTED", e.callId(), e.conversationId(), peer(e.calleeId()), null, null,
                 RtcCredentialsResponse.of(e.callerCredentials())));
         ws(e.calleeId(), new CallEvent("ACCEPTED", e.callId(), e.conversationId(), peer(e.callerId()), null, null, null));
+        stopRinging(e.calleeId(), e.callId());   // người nhận có thể có máy thứ hai (app tắt) vẫn đang đổ chuông
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onClosed(Closed e) {
         ws(e.callerId(), new CallEvent(e.type(), e.callId(), e.conversationId(), peer(e.calleeId()), null, e.durationSeconds(), null));
         ws(e.calleeId(), new CallEvent(e.type(), e.callId(), e.conversationId(), peer(e.callerId()), null, e.durationSeconds(), null));
-        if ("CANCELLED".equals(e.type()) || "EXPIRED".equals(e.type())) {
-            push.sendToUser(e.calleeId(), Map.of("type", "CALL_CANCEL", "callId", e.callId().toString()), true, Duration.ofSeconds(60));
+        // CANCELLED, EXPIRED: cuộc gọi mất. REJECTED: người nhận từ chối trên một máy, máy kia của họ không được đổ chuông tiếp. ENDED thì đã nhận từ trước.
+        if ("CANCELLED".equals(e.type()) || "EXPIRED".equals(e.type()) || "REJECTED".equals(e.type())) {
+            stopRinging(e.calleeId(), e.callId());
         }
+    }
+
+    /**
+     * Báo mọi máy đăng ký của người được gọi TẮT CHUÔNG cuộc {@code callId} (FCM CALL_CANCEL, app chỉ gỡ thông báo cuộc gọi đến theo callId).
+     * Máy vừa nhận hoặc từ chối cũng nhận tin này (server không biết máy nào đã bấm) nhưng vô hại: thông báo đó đã gỡ rồi. Không có máy đăng ký thì không làm gì.
+     */
+    private void stopRinging(Long calleeId, UUID callId) {
+        push.sendToUser(calleeId, Map.of("type", "CALL_CANCEL", "callId", callId.toString()), true, Duration.ofSeconds(60));
     }
 
     /** Thông tin hiển thị của người dùng {@code id} (tên, ảnh); người đã bị xóa thì hiện "Người dùng". */

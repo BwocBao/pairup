@@ -419,7 +419,7 @@ class CallTest extends ChatTestBase {
     // ------------------------------------------------------------------ từ chối
 
     @Test
-    @DisplayName("Từ chối: REJECTED, người gọi nhận sự kiện REJECTED, KHÔNG ghi cuộc gọi lỡ, không thông báo đẩy huỷ; từ chối lặp lại vô hại")
+    @DisplayName("Từ chối: REJECTED, người gọi nhận sự kiện REJECTED, KHÔNG ghi cuộc gọi lỡ, gỡ chuông trên máy người nhận đúng một lần; từ chối lặp lại vô hại")
     void rejectNotifiesCallerWithoutMissedCall() throws Exception {
         var a = newVerifiedAccount();
         var b = newVerifiedAccount();
@@ -440,9 +440,62 @@ class CallTest extends ChatTestBase {
         assertThat(act(b, callId, "reject").status()).isEqualTo(200);
         assertThat(wsA.none("REJECTED")).isTrue();
         awaitPushIdle();
-        assertThat(push.to("tok-b-reject", "CALL_CANCEL")).isEmpty();
+        // máy của người nhận được báo tắt chuông đúng MỘT lần (từ chối lặp lại ở trên không đẩy thêm); người gọi không nhận gì
+        assertThat(push.to("tok-b-reject", "CALL_CANCEL")).hasSize(1);
+        assertThat(push.to("tok-b-reject", "CALL_CANCEL").get(0).data().get("callId")).isEqualTo(callId);
         // sau khi từ chối, người gọi gọi lại được ngay
         assertThat(call(a, conv).status()).isEqualTo(201);
+    }
+
+    // ------------------------------------------------------------------ nhiều máy của người nhận
+
+    @Test
+    @DisplayName("Người nhận có hai máy (app tắt): nhận cuộc gọi trên một máy thì CẢ HAI máy được báo tắt chuông, người gọi thì không; nhận lặp lại hay kết thúc không báo thêm")
+    void answeringOnOneDeviceStopsRingingOnTheOthers() {
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        long conv = friends(a, b);
+        register(a, "tok-a-multi");
+        register(b, "tok-b-phone");
+        register(b, "tok-b-tablet");
+        String callId = startCall(a, conv);
+        await().atMost(WAIT).untilAsserted(() -> {
+            assertThat(push.to("tok-b-phone", "CALL_INVITE")).hasSize(1);   // cả hai máy đang đổ chuông
+            assertThat(push.to("tok-b-tablet", "CALL_INVITE")).hasSize(1);
+        });
+
+        assertThat(act(b, callId, "accept").status()).isEqualTo(200);      // nhận trên một máy
+
+        await().atMost(WAIT).untilAsserted(() -> {
+            assertThat(push.to("tok-b-phone", "CALL_CANCEL")).hasSize(1);
+            assertThat(push.to("tok-b-tablet", "CALL_CANCEL")).hasSize(1);
+        });
+        assertThat(push.to("tok-b-tablet", "CALL_CANCEL").get(0).data().get("callId")).isEqualTo(callId);
+        assertThat(push.to("tok-a-multi", "CALL_CANCEL")).as("người gọi đang gọi, không được gỡ gì").isEmpty();
+
+        assertThat(act(b, callId, "accept").status()).as("nhận lặp lại (máy kia bấm chậm một nhịp) vẫn trả kết quả").isEqualTo(200);
+        assertThat(act(a, callId, "end").status()).isEqualTo(200);
+        awaitPushIdle();
+        assertThat(push.to("tok-b-tablet", "CALL_CANCEL")).as("không đẩy thêm khi nhận lặp lại hay khi kết thúc cuộc gọi").hasSize(1);
+        assertThat(push.to("tok-b-phone", "CALL_CANCEL")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Người nhận có hai máy: từ chối trên một máy thì cả hai máy được báo tắt chuông")
+    void rejectingOnOneDeviceStopsRingingOnTheOthers() {
+        var a = newVerifiedAccount();
+        var b = newVerifiedAccount();
+        long conv = friends(a, b);
+        register(b, "tok-b-one");
+        register(b, "tok-b-two");
+        String callId = startCall(a, conv);
+
+        assertThat(act(b, callId, "reject").status()).isEqualTo(200);
+
+        await().atMost(WAIT).untilAsserted(() -> {
+            assertThat(push.to("tok-b-one", "CALL_CANCEL")).hasSize(1);
+            assertThat(push.to("tok-b-two", "CALL_CANCEL")).hasSize(1);
+        });
     }
 
     // ------------------------------------------------------------------ hủy và kết thúc
