@@ -21,4 +21,17 @@ public record ErrorResponse(
         @Schema(description = "Chỉ có khi code = VALIDATION_ERROR: bản đồ tên trường -> lý do sai, để tô đỏ đúng ô nhập. Còn lại là null.",
                 example = "{\"password\": \"Mật khẩu tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số\"}", nullable = true)
         Map<String, String> details) {
+
+    /**
+     * Mã và thông báo của lỗi hệ thống không lường trước (500). Để chung một chỗ vì có HAI nơi tạo ra lỗi này:
+     * GlobalExceptionHandler (lỗi trong controller, service) và JwtAuthFilter (Redis chết lúc tra thu hồi token,
+     * xảy ra ở bộ lọc nên không đi qua GlobalExceptionHandler).
+     */
+    public static final String INTERNAL_ERROR_CODE = "INTERNAL_ERROR";
+    public static final String INTERNAL_ERROR_MESSAGE = "Lỗi hệ thống, vui lòng thử lại sau";
+
+    /** Lỗi hệ thống chung, không lộ chi tiết nội bộ. */
+    public static ErrorResponse internalError() {
+        return new ErrorResponse(INTERNAL_ERROR_CODE, INTERNAL_ERROR_MESSAGE, null);
+    }
 }

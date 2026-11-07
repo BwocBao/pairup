@@ -18,7 +18,8 @@ public class GlobalExceptionHandler {
     /**
      * Mọi lỗi KHÔNG lường trước (Redis chết, lỗi lập trình...) trong controller/service: ghi log đầy đủ để
      * chúng ta xem, nhưng chỉ trả cho client một thông báo chung, không lộ chi tiết nội bộ.
-     * (Lỗi xảy ra ở bộ lọc, trước controller, không qua đây mà đi vào trang /error, xem SecurityConfig.)
+     * (Lỗi xảy ra ở bộ lọc, trước controller, không qua đây. Riêng lỗi Redis ở JwtAuthFilter đã được bộ lọc tự
+     * trả đúng định dạng này; lỗi lạ khác ở bộ lọc vẫn đi vào trang /error, xem SecurityConfig.)
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
@@ -30,8 +31,7 @@ public class GlobalExceptionHandler {
                     .body(new ErrorResponse("HTTP_" + status.value(), "Yêu cầu không hợp lệ", null));
         }
         log.error("Lỗi không xử lý được", e);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse("INTERNAL_ERROR", "Lỗi hệ thống, vui lòng thử lại sau", null));
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ErrorResponse.internalError());
     }
 
     /**

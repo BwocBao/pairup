@@ -52,9 +52,12 @@ class RedisOutageTest extends IntegrationTest {
             assertThat(protectedCall.status()).as("không được biến thành 401 hay 200").isEqualTo(500);
             assertThat(login.status()).isEqualTo(500);
             assertThat(register.status()).isEqualTo(500);
-            // Lỗi ở controller (đăng nhập/đăng ký) đi qua GlobalExceptionHandler nên có mã INTERNAL_ERROR.
-            // Lỗi ở bộ lọc JWT (yêu cầu cần đăng nhập) nằm ngoài tầm của handler đó nên là JSON mặc định của
-            // Spring Boot (không có "code"). Cả hai đều không được lộ chi tiết nội bộ.
+            // Cả ba cùng một định dạng lỗi {code, message, details}: lỗi ở controller (đăng nhập/đăng ký) đi qua
+            // GlobalExceptionHandler, còn lỗi ở bộ lọc JWT (yêu cầu cần đăng nhập) do chính bộ lọc trả (trước đây là
+            // JSON mặc định của Spring Boot, không có "code", app khó xử lý thống nhất).
+            assertThat(protectedCall.<String>at("$.code")).isEqualTo("INTERNAL_ERROR");
+            assertThat(protectedCall.<String>at("$.message")).isEqualTo("Lỗi hệ thống, vui lòng thử lại sau");
+            assertThat(protectedCall.headers().firstValue("Content-Type").orElse("")).contains("application/json");
             assertThat(login.<String>at("$.code")).isEqualTo("INTERNAL_ERROR");
             assertThat(register.<String>at("$.code")).isEqualTo("INTERNAL_ERROR");
             for (var r : java.util.List.of(protectedCall, login, register)) {
