@@ -129,8 +129,18 @@ export interface TranscriptMessage {
   id: number;
   senderId: number;
   role: "REPORTER" | "REPORTED" | "OTHER";
+  /** Nội dung hiện tại (bản đã sửa nếu có). Rỗng với tin ảnh, và với tin đã thu hồi mà người gửi đã xóa thật trước khi bị báo cáo. */
   content: string;
   createdAt: string;
+  type: "TEXT" | "IMAGE";
+  /** Đường dẫn ảnh của tin IMAGE; null nếu là tin chữ hoặc ảnh đã bị xóa thật. */
+  imageUrl: string | null;
+  /** Lúc người gửi sửa gần nhất; null nếu chưa sửa. */
+  editedAt: string | null;
+  /** Nội dung gốc trước lần sửa đầu tiên (chỉ admin thấy); null nếu chưa sửa. */
+  originalContent: string | null;
+  /** Người gửi đã thu hồi tin. Nội dung vẫn hiện nếu người kia đã báo cáo trước khi thu hồi. */
+  deleted: boolean;
 }
 
 export interface RelatedReport {

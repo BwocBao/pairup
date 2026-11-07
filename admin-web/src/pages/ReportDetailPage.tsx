@@ -130,8 +130,27 @@ export default function ReportDetailPage() {
               <li key={m.id} className={`msg msg-${m.role.toLowerCase()}`}>
                 <div className="msg-meta">
                   {m.role === "REPORTED" ? "Người bị báo cáo" : "Người báo cáo"} · {formatDateTime(m.createdAt)}
+                  {m.editedAt && <Badge tone="warn">Đã chỉnh sửa {formatDateTime(m.editedAt)}</Badge>}
+                  {m.deleted && <Badge tone="bad">Người gửi đã thu hồi</Badge>}
                 </div>
-                <div className="msg-text">{m.content}</div>
+                {m.type === "IMAGE" ? (
+                  m.imageUrl ? (
+                    <a href={m.imageUrl} target="_blank" rel="noreferrer noopener">
+                      <img className="msg-image" src={m.imageUrl} alt="Ảnh trong đoạn chat" loading="lazy" />
+                    </a>
+                  ) : (
+                    <div className="msg-text muted">[Ảnh đã bị người gửi xóa trước khi có báo cáo]</div>
+                  )
+                ) : m.content ? (
+                  <div className="msg-text">{m.content}</div>
+                ) : (
+                  <div className="msg-text muted">[Nội dung đã bị người gửi xóa trước khi có báo cáo]</div>
+                )}
+                {m.originalContent !== null && (
+                  <div className="msg-original small muted">
+                    Bản gốc trước khi sửa: <span className="msg-original-text">{m.originalContent}</span>
+                  </div>
+                )}
               </li>
             ))}
           </ol>

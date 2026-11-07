@@ -13,7 +13,24 @@ vi.mock("../api/endpoints", () => ({
   reportsApi: { detail: (id: number) => detail(id), resolve: (...a: unknown[]) => resolve(...a), ignore: (...a: unknown[]) => ignore(...a) },
 }));
 
-function report(over: Partial<ReportDetail["report"]> = {}): ReportDetail {
+/** Một tin chữ bình thường (chưa sửa, chưa thu hồi); truyền {@code over} để đổi từng trường. */
+function msg(over: Partial<ReportDetail["transcript"][number]> = {}): ReportDetail["transcript"][number] {
+  return {
+    id: 1,
+    senderId: 2,
+    role: "REPORTED",
+    content: "tin xúc phạm",
+    createdAt: "2026-11-06T14:00:00Z",
+    type: "TEXT",
+    imageUrl: null,
+    editedAt: null,
+    originalContent: null,
+    deleted: false,
+    ...over,
+  };
+}
+
+function report(over: Partial<ReportDetail["report"]> = {}, transcript?: ReportDetail["transcript"]): ReportDetail {
   return {
     report: {
       id: 12,
@@ -37,10 +54,7 @@ function report(over: Partial<ReportDetail["report"]> = {}): ReportDetail {
     },
     session: null,
     conversationId: 7,
-    transcript: [
-      { id: 1, senderId: 2, role: "REPORTED", content: "tin xúc phạm", createdAt: "2026-11-06T14:00:00Z" },
-      { id: 2, senderId: 1, role: "REPORTER", content: "đừng nhắn nữa", createdAt: "2026-11-06T14:01:00Z" },
-    ],
+    transcript: transcript ?? [msg(), msg({ id: 2, senderId: 1, role: "REPORTER", content: "đừng nhắn nữa", createdAt: "2026-11-06T14:01:00Z" })],
     transcriptTruncated: false,
     related: [],
   };
@@ -73,6 +87,41 @@ describe("ReportDetailPage", () => {
     expect(screen.getByRole("button", { name: "Xác nhận vi phạm" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Bỏ qua" })).toBeInTheDocument();
     expect(screen.getByText(/Chưa có gợi ý AI/)).toBeInTheDocument();
+  });
+
+  it("tin đã sửa hiện nhãn đã chỉnh sửa kèm BẢN GỐC; tin thu hồi mà còn nội dung hiện nhãn thu hồi và vẫn đọc được", async () => {
+    detail.mockResolvedValue(
+      report({}, [
+        msg({ id: 1, content: "Have a nice day", editedAt: "2026-11-06T14:05:00Z", originalContent: "You are an idiot" }),
+        msg({ id: 2, content: "Send me money", deleted: true }),
+      ]),
+    );
+    renderPage();
+
+    expect(await screen.findByText("Have a nice day")).toBeInTheDocument();
+    expect(screen.getByText(/Đã chỉnh sửa/)).toBeInTheDocument();
+    expect(screen.getByText(/Bản gốc trước khi sửa/)).toHaveTextContent("You are an idiot");
+    expect(screen.getByText("Send me money")).toBeInTheDocument();
+    expect(screen.getByText("Người gửi đã thu hồi")).toBeInTheDocument();
+  });
+
+  it("tin ảnh hiện ảnh có liên kết mở ảnh gốc; ảnh hoặc chữ đã bị xóa thật trước khi có báo cáo hiện dòng giải thích, không hiện ô trống", async () => {
+    detail.mockResolvedValue(
+      report({}, [
+        msg({ id: 1, type: "IMAGE", content: "", imageUrl: "https://res.cloudinary.com/demo/chat/7/a.jpg" }),
+        msg({ id: 2, type: "IMAGE", content: "", imageUrl: null, deleted: true }),
+        msg({ id: 3, content: "", deleted: true }),
+      ]),
+    );
+    renderPage();
+
+    const image = await screen.findByAltText("Ảnh trong đoạn chat");
+    expect(image).toHaveAttribute("src", "https://res.cloudinary.com/demo/chat/7/a.jpg");
+    expect(image.closest("a")).toHaveAttribute("href", "https://res.cloudinary.com/demo/chat/7/a.jpg");
+    expect(image.closest("a")).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(screen.getByText(/Ảnh đã bị người gửi xóa trước khi có báo cáo/)).toBeInTheDocument();
+    expect(screen.getByText(/Nội dung đã bị người gửi xóa trước khi có báo cáo/)).toBeInTheDocument();
+    expect(screen.getAllByText("Người gửi đã thu hồi")).toHaveLength(2);
   });
 
   it("báo cáo đã xử lý: không còn nút xử lý, hiện ai xử lý", async () => {
