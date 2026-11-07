@@ -111,11 +111,21 @@ export default function DashboardPage() {
               <dd>{formatDuration(m.avgDurationSeconds)}</dd>
               <dt>Đánh giá tốt</dt>
               <dd>{formatPercent(m.positiveRatingRate)}</dd>
+              <dt>Lượt tìm bạn đã kết thúc</dt>
+              <dd>{m.searches}</dd>
+              <dt>Chờ ghép trung bình</dt>
+              <dd>{formatDuration(m.avgWaitSeconds)}</dd>
+              <dt>Chờ ghép p95 (95% lượt chờ không quá)</dt>
+              <dd>{formatDuration(m.p95WaitSeconds)}</dd>
+              <dt>Tỉ lệ hủy tìm</dt>
+              <dd>{formatPercent(m.cancelRate)}</dd>
             </dl>
           ) : (
             <Loading />
           )}
-          <p className="muted small">Chưa đo được thời gian chờ ghép và tỉ lệ hủy tìm (hệ thống chưa lưu sự kiện hàng đợi).</p>
+          <p className="muted small">
+            Thời gian chờ chỉ tính các lượt được ghép. Số liệu hàng đợi chỉ có từ khi hệ thống bắt đầu ghi nhật ký hàng đợi; người còn đang chờ chưa được tính.
+          </p>
         </section>
 
         <section className="card">

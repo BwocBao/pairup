@@ -245,6 +245,26 @@ export interface MatchingMetrics {
   disconnectRate: number | null;
   avgDurationSeconds: number | null;
   positiveRatingRate: number | null;
+  /** Số lượt tìm bạn đã kết thúc (ghép được, tự hủy hoặc rớt mạng khi chờ). */
+  searches: number;
+  /** Thời gian chờ ghép (giây) của các lượt được ghép; null khi chưa có lượt nào. */
+  avgWaitSeconds: number | null;
+  p95WaitSeconds: number | null;
+  /** Số lượt tự hủy chia cho `searches` (0 đến 1); null khi chưa có lượt nào. */
+  cancelRate: number | null;
+}
+
+/** Sức khỏe của máy chủ backend đang trả lời (một máy chủ, từ lúc khởi động). Số không đọc được là null. */
+export interface SystemMetrics {
+  uptimeSeconds: number;
+  memory: { heapUsedMb: number; heapMaxMb: number | null };
+  processCpu: number | null;
+  systemCpu: number | null;
+  liveThreads: number;
+  database: { ok: boolean; pingMillis: number | null; poolActive: number | null; poolIdle: number | null; poolMax: number | null };
+  redis: { ok: boolean; pingMillis: number | null };
+  realtime: { connections: number; onlineUsers: number };
+  http: { requests: number; serverErrors: number; avgMillis: number | null; maxMillis: number | null };
 }
 
 export interface SafetyMetrics {

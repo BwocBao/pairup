@@ -8,6 +8,7 @@ const NAV: [string, string][] = [
   ["/sessions", "Phiên"],
   ["/logs", "Nhật ký"],
   ["/feedback", "Góp ý"],
+  ["/system", "Hệ thống"],
 ];
 
 /** Khung chung: thanh bên điều hướng, tên admin và nút đăng xuất. */

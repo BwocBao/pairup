@@ -14,6 +14,7 @@ vi.mock("./pages/ReportDetailPage", () => ({ default: () => <h1>TRANG-CHI-TIẾT
 vi.mock("./pages/SessionsPage", () => ({ default: () => <h1>TRANG-PHIÊN</h1> }));
 vi.mock("./pages/LogsPage", () => ({ default: () => <h1>TRANG-NHẬT-KÝ</h1> }));
 vi.mock("./pages/FeedbackPage", () => ({ default: () => <h1>TRANG-GÓP-Ý</h1> }));
+vi.mock("./pages/SystemPage", () => ({ default: () => <h1>TRANG-HỆ-THỐNG</h1> }));
 
 function renderAt(path: string) {
   return render(
@@ -52,7 +53,7 @@ describe("App", () => {
     expect(screen.getByText("TRANG-NGƯỜI-DÙNG")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Điều hướng chính" })).toBeInTheDocument();
     expect(screen.getByText("Quản trị viên")).toBeInTheDocument();
-    for (const name of ["Tổng quan", "Người dùng", "Báo cáo", "Phiên", "Nhật ký", "Góp ý"]) {
+    for (const name of ["Tổng quan", "Người dùng", "Báo cáo", "Phiên", "Nhật ký", "Góp ý", "Hệ thống"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
   });
@@ -65,6 +66,7 @@ describe("App", () => {
     ["/sessions", "TRANG-PHIÊN"],
     ["/logs", "TRANG-NHẬT-KÝ"],
     ["/feedback", "TRANG-GÓP-Ý"],
+    ["/system", "TRANG-HỆ-THỐNG"],
     ["/duong-dan-la", "TRANG-TỔNG-QUAN"],
   ])("đường dẫn %s hiện %s", (path, heading) => {
     renderAt(path);

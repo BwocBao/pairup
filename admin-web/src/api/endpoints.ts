@@ -10,6 +10,7 @@ import type {
   ReportSummary,
   SafetyMetrics,
   SessionPage,
+  SystemMetrics,
   UserDetail,
   UserPage,
 } from "./types";
@@ -48,4 +49,5 @@ export const metricsApi = {
   daily: (days: number) => api.get<{ days: DailyPoint[] }>("/api/admin/metrics/daily", { days }),
   matching: (days: number) => api.get<MatchingMetrics>("/api/admin/metrics/matching", { days }),
   safety: (days: number) => api.get<SafetyMetrics>("/api/admin/metrics/safety", { days }),
+  system: () => api.get<SystemMetrics>("/api/admin/metrics/system"),
 };

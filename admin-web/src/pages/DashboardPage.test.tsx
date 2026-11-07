@@ -28,6 +28,10 @@ describe("DashboardPage", () => {
       disconnectRate: null,
       avgDurationSeconds: 185,
       positiveRatingRate: null,
+      searches: 240,
+      avgWaitSeconds: 12.4,
+      p95WaitSeconds: 75,
+      cancelRate: 0.175,
     });
     safety.mockReset().mockResolvedValue({
       days: 14,
@@ -50,6 +54,28 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("62,5%")).toBeInTheDocument();
     expect(screen.getByText("3 phút 5 giây")).toBeInTheDocument();
     expect(screen.getAllByText("-").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("hiện số liệu hàng đợi: lượt tìm, thời gian chờ ghép trung bình và p95 đổi sang giây hoặc phút, tỉ lệ hủy tìm", async () => {
+    render(<DashboardPage />);
+
+    expect(await screen.findByText("Lượt tìm bạn đã kết thúc")).toBeInTheDocument();
+    expect(screen.getByText("240")).toBeInTheDocument();
+    expect(screen.getByText("12 giây")).toBeInTheDocument();          // 12,4 giây làm tròn
+    expect(screen.getByText("1 phút 15 giây")).toBeInTheDocument();    // p95 = 75 giây
+    expect(screen.getByText("17,5%")).toBeInTheDocument();
+  });
+
+  it("chưa có lượt tìm nào: thời gian chờ và tỉ lệ hủy hiện dấu gạch, không hiện 0", async () => {
+    matching.mockReset().mockResolvedValue({
+      days: 14, sessions: 0, endedSessions: 0, successRate: null, nextRate: null, disconnectRate: null, avgDurationSeconds: null,
+      positiveRatingRate: null, searches: 0, avgWaitSeconds: null, p95WaitSeconds: null, cancelRate: null,
+    });
+    render(<DashboardPage />);
+
+    expect(await screen.findByText("Lượt tìm bạn đã kết thúc")).toBeInTheDocument();
+    // 4 tỉ lệ ghép cặp + trung bình thời lượng + chờ trung bình + p95 + tỉ lệ hủy đều trống
+    expect(screen.getAllByText("-").length).toBeGreaterThanOrEqual(8);
   });
 
   it("mặc định xem 14 ngày và gọi các API số liệu theo khoảng đó", async () => {
