@@ -128,6 +128,9 @@ pairup:
     queue-offline-grace: PT10S    # người đang chờ mà mất kết nối WebSocket quá lâu thì bị rút khỏi hàng đợi
     session-offline-grace: PT30S  # người trong buổi mất kết nối quá lâu thì buổi kết thúc (lý do DISCONNECT)
     allow-rematch: ${MATCH_ALLOW_REMATCH:false}   # true = cho ghép lại người đã từng luyện chung (chỉ để thử/demo khi còn ít người dùng)
+    queue-log-retention: P100D    # nhật ký hàng đợi (match_queue_log) cũ hơn bấy nhiêu ngày bị xóa; phải >= 90 ngày (mức xem tối đa của dashboard admin)
+    queue-log-cleanup-interval: PT6H
+    queue-log-cleanup-initial-delay: PT3M
   # Màn Thông báo
   notification:
     retention: P90D               # thông báo cũ hơn bấy nhiêu ngày bị xóa (xem NotificationCleanupJob)

@@ -48,6 +48,14 @@ public interface MatchQueueRepository extends JpaRepository<MatchQueueEntry, Lon
             + "SELECT user_id, enqueued_at, :now, 'MATCHED' FROM gone", nativeQuery = true)
     int dequeueBoth(@Param("a") Long a, @Param("b") Long b, @Param("now") Instant now);
 
+    /**
+     * Xóa nhật ký hàng đợi (match_queue_log) của các lượt đã rời TRƯỚC {@code before} (việc dọn định kỳ, xem MatchQueueLogCleanupJob). Trả số dòng đã xóa.
+     * Nằm ở repository này vì bảng nhật ký không có entity riêng (chỉ ghi bằng SQL ở {@link #dequeue}, đọc bằng JDBC ở số liệu admin).
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "DELETE FROM match_queue_log WHERE left_at < :before", nativeQuery = true)
+    int deleteLogsLeftBefore(@Param("before") Instant before);
+
     Optional<MatchQueueEntry> findByUserId(Long userId);
 
     boolean existsByUserId(Long userId);

@@ -48,7 +48,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
                 "pairup.match.session-offline-grace=PT3S",
                 "pairup.match.allow-rematch=true",
                 "pairup.cleanup.initial-delay=PT24H",
-                "pairup.notification.cleanup-initial-delay=PT24H"     // như trên: NotificationPushTest gọi tay purge()
+                "pairup.notification.cleanup-initial-delay=PT24H",    // như trên: NotificationPushTest gọi tay purge()
+                "pairup.match.queue-log-cleanup-initial-delay=PT24H"  // như trên: MatchQueueLogCleanupTest gọi tay purge()
         })
 @Import({ContainersConfig.class, IntegrationTest.MailTestConfig.class})
 public abstract class IntegrationTest {
