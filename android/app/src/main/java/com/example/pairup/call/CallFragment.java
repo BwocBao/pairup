@@ -207,10 +207,22 @@ public class CallFragment extends Fragment {
         view.findViewById(R.id.iv_call_backdrop).setVisibility(View.GONE);
         stopBackdropAnimation();
 
-        ((TextView) view.findViewById(R.id.tv_call_remote_name)).setText(connected.peerName);
+        // Người kia báo tắt mic: ghi ngay trên nhãn tên (họ vẫn thấy hình nên không có dấu hiệu nào khác)
+        ((TextView) view.findViewById(R.id.tv_call_remote_name)).setText(
+                connected.isPeerMicOff() ? getString(R.string.call_peer_name_mic_off, connected.peerName) : connected.peerName);
+        // Giữa khung của người kia: chờ họ vào phòng, hoặc họ đã tắt camera (SDK giữ nguyên khung hình cuối nên phải ẩn khung và ghi rõ)
         TextView waiting = view.findViewById(R.id.tv_call_remote_waiting);
-        waiting.setText(getString(R.string.call_waiting_peer, connected.peerName));
-        waiting.setVisibility(connected.remoteJoined ? View.GONE : View.VISIBLE);
+        boolean peerCameraOff = connected.remoteJoined && connected.isPeerCameraOff();
+        if (!connected.remoteJoined) {
+            waiting.setText(getString(R.string.call_waiting_peer, connected.peerName));
+        } else if (peerCameraOff) {
+            waiting.setText(getString(R.string.call_peer_camera_off, connected.peerName));
+        }
+        waiting.setVisibility(!connected.remoteJoined || peerCameraOff ? View.VISIBLE : View.GONE);
+        FrameLayout remote = view.findViewById(R.id.fl_call_remote);
+        for (int i = 0; i < remote.getChildCount(); i++) {
+            remote.getChildAt(i).setVisibility(peerCameraOff ? View.INVISIBLE : View.VISIBLE);
+        }
         ((ImageButton) view.findViewById(R.id.btn_call_mic)).setImageResource(connected.micOn ? R.drawable.ic_call_mic : R.drawable.ic_call_mic_off);
         ((ImageButton) view.findViewById(R.id.btn_call_camera)).setImageResource(connected.cameraOn ? R.drawable.ic_call_camera : R.drawable.ic_call_camera_off);
 

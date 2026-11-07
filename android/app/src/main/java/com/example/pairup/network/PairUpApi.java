@@ -209,6 +209,11 @@ public interface PairUpApi {
     /** Trạng thái hiện tại của một cuộc gọi (kèm {@code agora} mới nếu đang ACCEPTED: dùng để gia hạn token). */
     @GET("api/calls/{callId}")
     Call<CallInfo> call(@Path("callId") String callId);
+
+    /** Báo bật hoặc tắt mic, camera khi đang gọi (204). 409 CALL_NOT_ACCEPTED nếu cuộc gọi chưa được nhận hoặc đã kết thúc. Người kia nhận sự kiện PEER_MEDIA. */
+    @PUT("api/calls/{callId}/status")
+    Call<Void> callMediaStatus(@Path("callId") String callId, @Body com.example.pairup.network.ApiModels.MediaStatusRequest body);
+
     /** Gửi góp ý hoặc báo lỗi (201). Tối đa 5 lần mỗi giờ; quá thì 429. */
     @POST("api/feedback")
     Call<FeedbackResponse> sendFeedback(@Body FeedbackRequest request);

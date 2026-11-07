@@ -55,6 +55,19 @@ public final class CallState {
     public boolean cameraOn = true;
     /** Người kia đã vào phòng Agora (nhìn thấy / nghe thấy được). */
     public boolean remoteJoined;
+    /** Mic, camera của NGƯỜI KIA theo lời họ báo qua server: true bật, false tắt, null chưa báo (giao diện coi như đang bật). */
+    @Nullable
+    public Boolean peerMic;
+    @Nullable
+    public Boolean peerCamera;
+
+    public boolean isPeerMicOff() {
+        return Boolean.FALSE.equals(peerMic);
+    }
+
+    public boolean isPeerCameraOff() {
+        return Boolean.FALSE.equals(peerCamera);
+    }
 
     /** Cuộc gọi còn đang diễn ra (đổ chuông hoặc đang nói chuyện). */
     public boolean isActive() {
@@ -83,6 +96,8 @@ public final class CallState {
         this.micOn = true;
         this.cameraOn = true;
         this.remoteJoined = false;
+        this.peerMic = null;
+        this.peerCamera = null;
     }
 
     /** Kết thúc cuộc gọi với lý do cho giao diện. */
@@ -92,6 +107,8 @@ public final class CallState {
         this.errorMessage = message;
         this.credentials = null;
         this.remoteJoined = false;
+        this.peerMic = null;
+        this.peerCamera = null;
     }
 
     @NonNull
@@ -111,6 +128,8 @@ public final class CallState {
         c.micOn = micOn;
         c.cameraOn = cameraOn;
         c.remoteJoined = remoteJoined;
+        c.peerMic = peerMic;
+        c.peerCamera = peerCamera;
         return c;
     }
 }

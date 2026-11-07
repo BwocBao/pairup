@@ -247,6 +247,88 @@ public class CallSignalsTest {
         assertNotNull(copy.credentials);
     }
 
+    private static CallEvent peerMedia(String callId, Boolean mic, Boolean camera) {
+        CallEvent e = event(CallSignals.PEER_MEDIA, callId);
+        e.mic = mic;
+        e.camera = camera;
+        return e;
+    }
+
+    @Test
+    public void peerMediaUpdatesBothFlagsWhileConnected() {
+        CallState s = connected("c1");
+
+        assertTrue(CallSignals.apply(s, peerMedia("c1", false, true), NOW));
+        assertTrue(s.isPeerMicOff());
+        assertFalse(s.isPeerCameraOff());
+
+        // sự kiện mang trạng thái ĐẦY ĐỦ: bật lại mic, tắt camera ghi đè cả hai
+        assertTrue(CallSignals.apply(s, peerMedia("c1", true, false), NOW));
+        assertFalse(s.isPeerMicOff());
+        assertTrue(s.isPeerCameraOff());
+        assertEquals(CallState.Phase.CONNECTED, s.phase);   // chỉ đổi cờ, không đổi giai đoạn
+    }
+
+    @Test
+    public void repeatedPeerMediaEventDoesNotRedraw() {
+        CallState s = connected("c1");
+        assertTrue(CallSignals.apply(s, peerMedia("c1", false, true), NOW));
+
+        assertFalse(CallSignals.apply(s, peerMedia("c1", false, true), NOW));
+    }
+
+    @Test
+    public void unknownPeerMediaCountsAsOn() {
+        CallState s = connected("c1");
+
+        assertFalse(s.isPeerMicOff());            // null = người kia chưa báo
+        assertFalse(s.isPeerCameraOff());
+        assertTrue(CallSignals.apply(s, peerMedia("c1", false, null), NOW));
+        assertTrue(s.isPeerMicOff());
+        assertFalse(s.isPeerCameraOff());
+    }
+
+    @Test
+    public void peerMediaIgnoredWhenNotConnectedOrForAnotherCall() {
+        CallState ringing = outgoing("c1");
+        assertFalse(CallSignals.apply(ringing, peerMedia("c1", false, false), NOW));
+        assertFalse(ringing.isPeerMicOff());
+
+        CallState s = connected("c1");
+        assertFalse(CallSignals.apply(s, peerMedia("khac", false, false), NOW));
+        assertFalse(s.isPeerMicOff());
+
+        CallState idle = new CallState();
+        assertFalse(CallSignals.apply(idle, peerMedia("c1", false, false), NOW));
+    }
+
+    @Test
+    public void newCallForgetsThePreviousPeerMedia() {
+        CallState s = connected("c1");
+        CallSignals.apply(s, peerMedia("c1", false, false), NOW);
+
+        s.begin(CallState.Phase.OUTGOING, "c2", 6, 9, "Hana", null, NOW + 60_000);
+        assertFalse(s.isPeerMicOff());
+        assertFalse(s.isPeerCameraOff());
+
+        CallSignals.apply(s, accepted("c2", true), NOW);
+        CallSignals.apply(s, peerMedia("c2", false, false), NOW);
+        s.end(CallState.EndReason.ENDED, null);
+        assertNull(s.peerMic);
+        assertNull(s.peerCamera);
+    }
+
+    @Test
+    public void copyKeepsPeerMedia() {
+        CallState s = connected("c1");
+        CallSignals.apply(s, peerMedia("c1", false, false), NOW);
+
+        CallState copy = s.copy();
+
+        assertTrue(copy.isPeerMicOff());
+        assertTrue(copy.isPeerCameraOff());
+    }
+
     private static CallInfo info(String status) {
         CallInfo info = new CallInfo();
         info.callId = "c1";

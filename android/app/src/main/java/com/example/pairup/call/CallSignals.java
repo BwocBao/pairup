@@ -24,6 +24,7 @@ public final class CallSignals {
     public static final String CANCELLED = "CANCELLED";
     public static final String EXPIRED = "EXPIRED";
     public static final String ENDED = "ENDED";
+    public static final String PEER_MEDIA = "PEER_MEDIA";
 
     private CallSignals() {
     }
@@ -65,9 +66,22 @@ public final class CallSignals {
             case ENDED:
                 state.end(CallState.EndReason.ENDED, null);
                 return true;
+            case PEER_MEDIA:
+                // chỉ có nghĩa khi đã nói chuyện; sự kiện mang trạng thái ĐẦY ĐỦ của người kia nên ghi đè cả hai
+                return phase == CallState.Phase.CONNECTED && setPeerMedia(state, event.mic, event.camera);
             default:
                 return false;
         }
+    }
+
+    /** Ghi mic, camera của người kia; trả true nếu có gì đổi (sự kiện lặp lại thì không cần vẽ lại). */
+    public static boolean setPeerMedia(@NonNull CallState state, @Nullable Boolean mic, @Nullable Boolean camera) {
+        if (java.util.Objects.equals(state.peerMic, mic) && java.util.Objects.equals(state.peerCamera, camera)) {
+            return false;
+        }
+        state.peerMic = mic;
+        state.peerCamera = camera;
+        return true;
     }
 
     private static boolean invite(CallState state, CallEvent event) {

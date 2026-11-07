@@ -470,6 +470,8 @@
     <string name="call_decline">Từ chối</string>
     <string name="call_missed">Cuộc gọi đã kết thúc</string>
     <string name="call_waiting_peer">Đang chờ %1$s vào phòng...</string>
+    <string name="call_peer_name_mic_off">%1$s · tắt mic</string>
+    <string name="call_peer_camera_off">%1$s đã tắt camera</string>
     <string name="call_permission_needed">Cần cho phép camera và micro để gọi video</string>
     <string name="call_already_over">Cuộc gọi đã kết thúc</string>
     <string name="call_join_failed">Không vào được phòng gọi. Vui lòng thử lại sau.</string>

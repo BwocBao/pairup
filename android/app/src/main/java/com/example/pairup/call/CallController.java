@@ -121,6 +121,8 @@ public final class CallController implements ChatRealtime.Listener {
     private boolean cancelWhenIdKnown;
     /** Số thứ tự lần bấm gọi, để kết quả của lần cũ không đè lên cuộc mới. */
     private int startSeq;
+    /** Theo dõi mic, camera đã báo server và lời gọi đang bay. Xem {@link #syncMedia}. */
+    private final CallMediaSync mediaSync = new CallMediaSync();
 
     private final Runnable resync = this::resync;
     private final Runnable peerGone = this::hangUp;
@@ -301,6 +303,7 @@ public final class CallController implements ChatRealtime.Listener {
             room.setMic(state.micOn);
         }
         publish();
+        syncMedia();
     }
 
     public void toggleCamera() {
@@ -309,6 +312,63 @@ public final class CallController implements ChatRealtime.Listener {
             room.setCamera(state.cameraOn);
         }
         publish();
+        syncMedia();
+    }
+
+    /**
+     * Báo server mic, camera của mình để máy kia hiện "đã tắt mic, camera" ({@code PUT /api/calls/{id}/status}). Việc quyết định gửi gì, khi nào nằm ở
+     * {@link CallMediaSync} (chỉ gửi phần chênh, một lời gọi bay một lúc, lỗi thì lần sau gửi đủ). Lỗi chỉ ghi log: hình, tiếng vẫn tắt thật qua Agora.
+     * Trước khi vào phòng chưa gửi gì: vào phòng xong ({@link #afterPhaseChange}) mới gửi bù những gì mình đã tắt lúc còn đổ chuông.
+     */
+    private void syncMedia() {
+        if (state.phase != CallState.Phase.CONNECTED || state.callId.isEmpty()) {
+            return;
+        }
+        String callId = state.callId;
+        CallMediaSync.Request request = mediaSync.next(state.micOn, state.cameraOn);
+        if (request == null) {
+            return;
+        }
+        repository.mediaStatus(callId, request.mic, request.camera, new AuthRepository.Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                if (!callId.equals(state.callId) || state.phase != CallState.Phase.CONNECTED) {
+                    return;     // kết quả của cuộc gọi đã qua: reset() ở cuộc mới đã dọn trạng thái
+                }
+                mediaSync.onSuccess(request);
+                syncMedia();    // mình có thể đã bấm thêm trong lúc chờ
+            }
+
+            @Override
+            public void onError(String message) {
+                if (callId.equals(state.callId) && state.phase == CallState.Phase.CONNECTED) {
+                    mediaSync.onError();
+                }
+                Log.w(TAG, "không báo được mic, camera: " + message);
+            }
+        });
+    }
+
+    /** Nối lại WebSocket giữa cuộc gọi: có thể đã lỡ PEER_MEDIA, hỏi lại mic, camera của người kia ({@code peerMic}, {@code peerCamera} ở GET /api/calls/{id}). */
+    private void refreshPeerMedia() {
+        if (state.phase != CallState.Phase.CONNECTED || state.callId.isEmpty()) {
+            return;
+        }
+        String callId = state.callId;
+        repository.get(callId, new AuthRepository.Callback<CallInfo>() {
+            @Override
+            public void onSuccess(CallInfo info) {
+                if (callId.equals(state.callId) && state.phase == CallState.Phase.CONNECTED
+                        && CallSignals.setPeerMedia(state, info.peerMic, info.peerCamera)) {
+                    publish();
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // mất mạng: lần nối lại sau sẽ hỏi tiếp
+            }
+        });
     }
 
     /** Màn gọi hiện ra: gắn hình của mình và của người kia vào hai khung. */
@@ -349,6 +409,7 @@ public final class CallController implements ChatRealtime.Listener {
     @Override
     public void onConnected() {
         resync();
+        refreshPeerMedia();
     }
 
     private void applyEvent(CallEvent event) {
@@ -428,6 +489,9 @@ public final class CallController implements ChatRealtime.Listener {
         if (now == CallState.Phase.CONNECTED) {
             joinRoom();
             CallForegroundService.start(app, state.peerName);
+            // Server (và người kia) coi như mình đang bật cả hai; nếu mình đã tắt lúc còn đổ chuông thì báo bù ngay
+            mediaSync.reset();
+            syncMedia();
         }
         if (before == CallState.Phase.CONNECTED) {
             leaveRoom();

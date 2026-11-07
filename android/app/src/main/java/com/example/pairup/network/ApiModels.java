@@ -252,9 +252,25 @@ public final class ApiModels {
         public String endedAt;
         public Integer durationSeconds;
         public RtcCredentials agora;
+        public Boolean peerMic;               // mic của NGƯỜI KIA: true bật, false tắt, null chưa báo lần nào
+        public Boolean peerCamera;
     }
 
-    /** Sự kiện ở {@code /user/queue/call}: INVITE, ACCEPTED, REJECTED, CANCELLED, EXPIRED, ENDED. {@code peer} luôn là NGƯỜI KIA; {@code agora} chỉ có ở ACCEPTED của người GỌI. */
+    /** PUT /api/calls/{id}/status: gửi trường nào đổi trường đó (phải có ít nhất một); trường null không đưa vào JSON. */
+    public static class MediaStatusRequest {
+        public Boolean mic;
+        public Boolean camera;
+
+        public MediaStatusRequest(Boolean mic, Boolean camera) {
+            this.mic = mic;
+            this.camera = camera;
+        }
+    }
+
+    /**
+     * Sự kiện ở {@code /user/queue/call}: INVITE, ACCEPTED, REJECTED, CANCELLED, EXPIRED, ENDED, PEER_MEDIA. {@code peer} luôn là NGƯỜI KIA; {@code agora} chỉ có ở ACCEPTED của người GỌI.
+     * {@code mic} và {@code camera} chỉ có ở PEER_MEDIA: trạng thái ĐẦY ĐỦ hiện tại của người kia (không phải phần vừa đổi); null = chưa báo.
+     */
     public static class CallEvent {
         public String type;
         public String callId;
@@ -263,6 +279,8 @@ public final class ApiModels {
         public String expiresAt;
         public Integer durationSeconds;
         public RtcCredentials agora;
+        public Boolean mic;
+        public Boolean camera;
     }
 
     public static class Peer {
