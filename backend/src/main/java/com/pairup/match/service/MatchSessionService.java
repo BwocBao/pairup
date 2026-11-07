@@ -44,6 +44,8 @@ public class MatchSessionService {
     public static final String END = "END";
     public static final String NEXT = "NEXT";
     public static final String DISCONNECT = "DISCONNECT";
+    /** Buổi bị kết thúc vì admin khóa tài khoản của một trong hai người. */
+    public static final String BANNED = "BANNED";
 
     private final MatchSessionRepository matches;
     private final MatchQueueRepository queue;

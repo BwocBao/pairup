@@ -96,6 +96,10 @@ public interface DirectCallRepository extends JpaRepository<DirectCall, UUID> {
     @Query("select c from DirectCall c where c.conversationId = :conversationId and c.status in ('RINGING', 'ACCEPTED')")
     java.util.Optional<DirectCall> findActiveIn(@Param("conversationId") Long conversationId);
 
+    /** Các cuộc gọi đang hoạt động (đổ chuông hoặc đang gọi) của một người, ở vai người gọi hay người nhận (dùng khi khóa tài khoản). */
+    @Query("select c from DirectCall c where (c.callerId = :userId or c.calleeId = :userId) and c.status in ('RINGING', 'ACCEPTED')")
+    List<DirectCall> findActiveOf(@Param("userId") Long userId);
+
     /**
      * Người này đang BẬN không: có cuộc đang gọi, hoặc cuộc đang đổ chuông CHƯA hết hạn, ở vai người gọi hay người nhận.
      * Cuộc đổ chuông đã quá hạn mà chưa kịp quét thì không tính là bận.

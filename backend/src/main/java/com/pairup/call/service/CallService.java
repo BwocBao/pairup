@@ -268,6 +268,17 @@ public class CallService {
         }
     }
 
+    /**
+     * Admin vừa KHÓA tài khoản {@code userId}: mọi cuộc gọi với bạn bè của người này đang đổ chuông bị hủy, đang gọi bị kết thúc (cùng cách với khi bị chặn,
+     * {@link #onBlocked}: không ghi cuộc gọi lỡ, vẫn ghi phút đã nói). Người kia nhận sự kiện kết thúc như thường. Chạy cùng giao dịch với việc khóa.
+     */
+    @Transactional
+    public void onUserBanned(Long userId) {
+        for (DirectCall call : calls.findActiveOf(userId)) {
+            onBlocked(new UserBlockedEvent(userId, call.peerOf(userId), call.getConversationId()));
+        }
+    }
+
     // ------------------------------------------------------------------ nội bộ
 
     /** Nhận cuộc {@code callId} (đang đổ chuông, mình là người nhận). Dùng chung cho API nhận và cho trường hợp hai người gọi nhau cùng lúc. */
