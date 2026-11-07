@@ -37,7 +37,7 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 | Người dùng | Tìm theo email, tên hoặc mã; lọc theo trạng thái, vai trò; tải thêm | `GET /users` |
 | Chi tiết người dùng | Hồ sơ, số liệu, thiết bị (trình duyệt, IP), phiên gần đây, **khóa và mở khóa** | `GET /users/{id}`, `POST /users/{id}/ban`, `/unban`, `GET /sessions?userId=` |
 | Báo cáo | Hàng chờ ưu tiên: người bị **nhiều người khác nhau** báo cáo nhất lên đầu, rồi điểm AI | `GET /reports` |
-| Chi tiết báo cáo | Đọc đoạn chat đến lúc báo cáo, **xác nhận vi phạm** (tùy chọn khóa luôn) hoặc **bỏ qua** | `GET /reports/{id}`, `POST /reports/{id}/resolve`, `/ignore` |
+| Chi tiết báo cáo | Đọc đoạn chat đến lúc báo cáo (có tin ảnh, tin đã sửa kèm **bản gốc**, tin đã thu hồi), **xác nhận vi phạm** (tùy chọn khóa luôn) hoặc **bỏ qua** | `GET /reports/{id}`, `POST /reports/{id}/resolve`, `/ignore` |
 | Phiên | Buổi ghép cặp và cuộc gọi bạn bè, mới nhất trước | `GET /sessions` |
 | Nhật ký | Mọi thao tác của admin (ai, làm gì, đối tượng, lý do, IP) | `GET /logs` |
 | Góp ý | Góp ý và báo lỗi từ app, lọc theo loại và khu vực; có liên kết xem ảnh chụp màn hình nếu người dùng đính kèm | `GET /feedback` |
@@ -49,7 +49,7 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 - **CORS** chỉ cho phép đúng địa chỉ trong `ADMIN_ALLOWED_ORIGINS`, và chỉ với `/api/admin/**`.
 - **Tài khoản admin tạo từ biến môi trường** lúc backend khởi động (`ADMIN_EMAIL`, `ADMIN_PASSWORD`), không nằm trong migration. Không tự nâng quyền một tài khoản thường đã tồn tại.
 - Không khóa được tài khoản admin (`409 CANNOT_BAN_ADMIN`). Mỗi thao tác ghi một dòng nhật ký **cùng giao dịch** với chính thao tác.
-- Admin chỉ đọc được tin nhắn của cuộc trò chuyện **đã bị báo cáo**, và chỉ đến lúc báo cáo.
+- Admin chỉ đọc được tin nhắn của cuộc trò chuyện **đã bị báo cáo**, và chỉ đến lúc báo cáo. Tin đã **sửa** hiện cả bản mới và bản gốc (bản gốc chỉ admin thấy, người dùng thì không). Tin đã **thu hồi**: người gửi thu hồi **sau khi** người kia báo cáo thì nội dung và ảnh vẫn còn cho admin (người dùng không thấy); thu hồi **trước khi** bị báo cáo thì đã xóa thật, admin chỉ thấy dấu "đã thu hồi". Ảnh hiện ngay trong đoạn chat, bấm vào để mở ảnh gốc.
 - Nginx đặt `X-Frame-Options: DENY`, `Content-Security-Policy` chặt, `Referrer-Policy: no-referrer`.
 
 ## Khóa tài khoản làm gì (một giao dịch)
@@ -59,7 +59,7 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 ## Giới hạn hiện tại (nói thẳng)
 
 - "Đang online" đếm từ sổ WebSocket trong RAM của **một** máy chủ (đủ cho cách triển khai hiện tại, không đúng nếu chạy nhiều bản backend).
-- **Thời gian chờ ghép và tỉ lệ hủy tìm** lấy từ bảng `match_queue_log` (migration V15, mỗi lần rời hàng đợi ghi một dòng với kết cục `MATCHED`, `CANCELLED`, `DISCONNECTED` hoặc `BANNED`), nên **chỉ có từ khi có bảng này**; người còn đang chờ chưa được tính. Thời gian chờ chỉ tính lượt được ghép. Tỉ lệ hủy = lượt tự hủy chia cho lượt đã kết thúc (ghép được, hủy, rớt mạng); lượt bị admin khóa lúc chờ không tính. Bảng này chưa có việc dọn dữ liệu cũ (mỗi lượt tìm một dòng nhỏ).
+- **Thời gian chờ ghép và tỉ lệ hủy tìm** lấy từ bảng `match_queue_log` (migration V15, mỗi lần rời hàng đợi ghi một dòng với kết cục `MATCHED`, `CANCELLED`, `DISCONNECTED` hoặc `BANNED`), nên **chỉ có từ khi có bảng này**; người còn đang chờ chưa được tính. Thời gian chờ chỉ tính lượt được ghép. Tỉ lệ hủy = lượt tự hủy chia cho lượt đã kết thúc (ghép được, hủy, rớt mạng); lượt bị admin khóa lúc chờ không tính. Dòng nhật ký cũ hơn 100 ngày được dọn tự động (`MatchQueueLogCleanupJob`, chỉnh bằng `pairup.match.queue-log-retention`, phải từ 90 ngày trở lên để dashboard luôn đủ số liệu).
 - **Trang Hệ thống** chỉ cho biết tình trạng của MỘT máy chủ backend (máy đang trả lời) từ lúc nó khởi động; không có lịch sử hay cảnh báo. Khi Redis ngừng hẳn thì chính API này trả 500 (kiểm tra thu hồi token cần Redis), nên `Redis: Không trả lời` chỉ hiện trong lúc Redis chập chờn.
 - **Chưa có số liệu AI** (gia sư AI, độ trễ, lỗi) và **gợi ý AI cho báo cáo**: chờ Module 8. Các cột `sessionsAi`, `minutesAi`, `aiScore` hiện luôn trống hoặc 0.
 - Danh sách phiên và báo cáo phân trang theo số trang; người dùng, nhật ký, góp ý phân trang theo mã (tải thêm).

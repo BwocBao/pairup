@@ -84,7 +84,7 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | Server trả | `/user/queue/errors` | `{"code":"BAD_MESSAGE","message":"...","details":null}` | Lỗi khi xử lý một tin của bạn. **Kết nối vẫn giữ** |
 | App gửi | `/app/dm/send` | `{"conversationId":12,"clientMsgId":"<uuid>","content":"Hi"}` | Gửi tin nhắn riêng (mục 9) |
 | App gửi | `/app/dm/typing` | `{"conversationId":12}` | Báo mình đang nhập tin (mục 9) |
-| Server trả | `/user/queue/dm` | `{"type":"MESSAGE" / "ACK" / "READ" / "TYPING", ...}` | Tin nhắn đến, xác nhận tin mình gửi, báo đã đọc, người kia đang nhập (mục 9) |
+| Server trả | `/user/queue/dm` | `{"type":"MESSAGE" / "ACK" / "READ" / "TYPING" / "MESSAGE_EDITED" / "MESSAGE_DELETED", ...}` | Tin nhắn đến, xác nhận tin mình gửi, báo đã đọc, người kia đang nhập, tin được sửa hoặc thu hồi (mục 9) |
 | Server trả | `/user/queue/friend` | `{"type":"FRIEND_REQUEST" / "FRIEND_ACCEPTED" / "FRIEND_DECLINED", "conversationId":12, "user":{...}}` | Lời mời kết bạn, hai bạn đã là bạn, bị từ chối (mục 11) |
 | Server trả | `/user/queue/call` | `{"type":"INVITE" / "ACCEPTED" / "REJECTED" / "CANCELLED" / "EXPIRED" / "ENDED", "callId":"...", "conversationId":12, "peer":{...}, ...}` | Cuộc gọi video: đổ chuông, đã nhận, từ chối, hủy, hết hạn, kết thúc (mục 12) |
 | Server trả | `/user/queue/match` | `{"type":"MATCH_FOUND","session":{...}}` | Đã tìm được người luyện, kèm `conversationId` (chat trong lúc gọi) và thông tin vào phòng gọi của riêng bạn (mục 13) |
@@ -190,6 +190,10 @@ content-type:application/json
 | `MESSAGE` | Người kia gửi tin cho mình | `message` | Thêm vào màn chat; cuộc trò chuyện chưa có trong danh sách thì gọi lại `GET /api/conversations` |
 | `READ` | Người kia đã đọc tin của mình | `conversationId`, `readerId`, `upToMessageId` | Mọi tin của mình có `id` tới `upToMessageId` hiện dấu "đã xem" |
 | `TYPING` | Người kia đang nhập tin | `conversationId`, `typingUserId` | Hiện "đang nhập..." ở cuộc trò chuyện đó; tự tắt sau khoảng 5 giây nếu không có `TYPING` mới, hoặc ngay khi nhận `MESSAGE` của người đó |
+| `MESSAGE_EDITED` | Một tin vừa được **sửa** (của người kia, hoặc của mình sửa từ máy khác) | `message` (nội dung mới, `editedAt` có giá trị) | Thay tin cùng `message.id` trong Room, hiện nhãn "đã chỉnh sửa". **Cả hai người, mọi thiết bị đều nhận**, kể cả máy vừa bấm sửa (máy đó đã có kết quả trong phản hồi API, cứ thay lại, vô hại) |
+| `MESSAGE_DELETED` | Một tin vừa được **thu hồi** | `message` (`deleted = true`, `content` rỗng, `imageUrl` null) | **Giữ chỗ** tin cùng `message.id` trong màn chat và hiện "Tin nhắn đã được thu hồi", đừng xóa dòng đó. Cả hai người, mọi thiết bị đều nhận |
+
+Tin nhắn ảnh đến bằng `MESSAGE` như tin chữ (`message.type = "IMAGE"`, đọc `message.imageUrl`, `content` rỗng); ảnh **gửi bằng REST** (`POST /api/conversations/{id}/images`), không gửi qua WebSocket, nhưng người nhận vẫn nhận `MESSAGE` và mọi máy của người gửi nhận `ACK` như tin chữ. Sửa và thu hồi cũng làm bằng REST (`PUT` và `DELETE /api/conversations/{id}/messages/{messageId}`), WebSocket chỉ để báo cho các bên. **Không có "lấy bù" riêng cho sửa và thu hồi**: nối lại thì tải lại trang tin mới nhất (`GET .../messages`) như mục lấy bù, trang đó đã phản ánh sửa và thu hồi; sửa chỉ làm được trong 15 phút nên hầu như luôn nằm trong trang đó, còn thu hồi tin cũ hơn thì app thấy khi cuộn tới.
 
 Các trường không dùng là `null`. **Tin có thể đến không đúng thứ tự**: luôn **sắp theo `message.id`**, đừng sắp theo thứ tự nhận.
 
@@ -307,6 +311,7 @@ Nội dung: `{"type":"...","callId":"<uuid>","conversationId":12,"peer":{"id":7,
 | `CANCELLED` | Cả hai | Người gọi hủy, hoặc một bên chặn người kia lúc đang đổ chuông | | Người được gọi: tắt popup và chuông |
 | `EXPIRED` | Cả hai | Hết 60 giây không ai nhận | | Người gọi: "chưa thể nhận lúc này"; người được gọi: tắt popup |
 | `ENDED` | Cả hai | Một bên kết thúc (hoặc bị chặn giữa chừng, hoặc quá 2 giờ) | `durationSeconds` (null nếu server kết thúc vì quá lâu) | Rời phòng, về màn trước |
+| `PEER_MEDIA` | **Người kia** của người vừa báo (mọi máy của họ); người báo không nhận lại | Người kia vừa bật hoặc tắt mic, camera (`PUT /api/calls/{callId}/status`) | `mic`, `camera` của **người kia**: `true` bật, `false` tắt, `null` chưa báo lần nào (luôn là trạng thái đầy đủ hiện tại, không phải phần vừa đổi); `peer` là người vừa báo | Hiện hoặc ẩn biểu tượng "đối phương tắt mic, tắt camera". Mở lại app giữa cuộc gọi thì đọc `peerMic`, `peerCamera` trong `GET /api/calls/{callId}`. Chỉ có ý nghĩa khi cuộc gọi đang `ACCEPTED`; không có FCM cho sự kiện này |
 
 Sự kiện **chỉ đẩy sau khi dữ liệu đã lưu xong**. Người nhận đang offline không nhận WebSocket: dùng thông báo đẩy FCM (`CALL_INVITE`, `CALL_CANCEL`) và `GET /api/calls/{callId}` để lấy lại trạng thái. App đang mở có thể nhận cả WebSocket lẫn FCM cho cùng cuộc gọi: chống trùng theo `callId`.
 

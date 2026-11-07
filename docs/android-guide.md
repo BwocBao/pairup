@@ -467,7 +467,10 @@ Mỗi lần gọi `POST` trả `counted` (false nếu dưới 30 giây) và `tod
 | Tìm chat | lọc **trên máy** theo tên người kia | danh sách đã tải |
 | Tin nhắn (màn chat) | lịch sử | `GET /api/conversations/{id}/messages` (mới nhất; `before=` cuộn lên; `after=` lấy bù) |
 | Gửi tin | | WebSocket `SEND /app/dm/send` |
-| Nhận tin, xác nhận, đã đọc | | WebSocket `SUBSCRIBE /user/queue/dm` (`MESSAGE`, `ACK`, `READ`) |
+| Nhận tin, xác nhận, đã đọc | | WebSocket `SUBSCRIBE /user/queue/dm` (`MESSAGE`, `ACK`, `READ`, `MESSAGE_EDITED`, `MESSAGE_DELETED`) |
+| Gửi ảnh | | `POST /api/conversations/{id}/images?clientMsgId=...` (multipart, phần `file`), xem mục 6.4b |
+| Sửa tin chữ của mình | | `PUT /api/conversations/{id}/messages/{messageId}` `{content}`, xem mục 6.4b |
+| Thu hồi tin của mình | | `DELETE /api/conversations/{id}/messages/{messageId}`, xem mục 6.4b |
 | Báo đã đọc | | `POST /api/conversations/{id}/read` `{upToMessageId}` |
 | Chặn / Bỏ chặn (tin nhắn khi chạm vào, menu `⋮`) | | `POST /api/conversations/{id}/block`, `.../unblock` |
 | Nút gọi góc phải | | Chỉ bật khi `friendStatus == "FRIENDS"` (gọi là Module 5c 🚧) |
@@ -535,6 +538,18 @@ Cuộc trò chuyện với người lạ sinh ra **ngay khi hai người đượ
 
 **Luôn sắp tin theo `id`, loại trùng theo `id` và `clientMsgId`.** Tin có thể đến sai thứ tự hoặc đến hai lần (ACK + lấy bù).
 
+### 6.4b Gửi ảnh, sửa tin, thu hồi tin ✅
+
+**Các trường mới của tin (`message`, ở mọi API lịch sử và mọi sự kiện):** `type` (`TEXT` hoặc `IMAGE`), `imageUrl` (ảnh của tin `IMAGE`, tải bằng Glide; `null` với tin chữ), `editedAt` (có giá trị thì hiện nhãn "đã chỉnh sửa"), `deleted` (`true` thì hiện "Tin nhắn đã được thu hồi" **ở đúng chỗ đó**, `content` rỗng và `imageUrl` `null`). Tin cũ có `type = TEXT`, `editedAt = null`, `deleted = false`. Danh sách cuộc trò chuyện (`lastMessage`) cũng có các trường này: tin cuối là ảnh thì hiện "[Ảnh]", đã thu hồi thì hiện "Tin nhắn đã được thu hồi". Tin đã thu hồi **không tính vào `unreadCount`**.
+
+**Gửi ảnh:** `POST /api/conversations/{id}/images?clientMsgId=<mã app đặt>`, `multipart/form-data`, một phần tên **`file`** (JPEG hoặc PNG, tối đa **2 MB**, mỗi cạnh 64 đến 4096 điểm ảnh; nén bằng `ImageCompressor` như ảnh đại diện, mục 5.2). `clientMsgId` cùng dạng và cùng ý nghĩa chống trùng như tin chữ (1 đến 40 ký tự chữ, số, `-`, `_`): hiện tin ảnh ở trạng thái `SENDING` ngay, gửi lại khi lỗi mạng với **đúng `clientMsgId` cũ** (server trả lại tin đã có, không tải ảnh lên lần nữa). Trả `200` kèm `message` (`type = IMAGE`, `imageUrl`). Người kia nhận WS `MESSAGE` (hoặc FCM `MESSAGE` với `preview = "Đã gửi một ảnh"` và `messageType = IMAGE`); các máy khác của bạn nhận `ACK`. Server thu nhỏ cạnh dài tối đa 1600 điểm ảnh (giữ tỉ lệ) và xóa EXIF. Lỗi: `400 INVALID_IMAGE`, `403 BLOCKED`, `404 NOT_FOUND`, `409 CLIENT_MSG_ID_REUSED`, `413`, `429` (tối đa **10 ảnh mỗi 10 phút**), `502 IMAGE_UPLOAD_FAILED` (Cloudinary lỗi, chưa gửi gì, cho thử lại), `503 STORAGE_UNAVAILABLE`.
+
+**Sửa tin chữ:** `PUT /api/conversations/{id}/messages/{messageId}` với `{"content": "..."}` (1 đến 1000 ký tự, như khi gửi). Chỉ sửa được **tin chữ của chính mình**, **trong 15 phút** sau khi gửi, tin **chưa thu hồi**, và hai người **không đang chặn nhau**. Trả `200` kèm tin mới; nội dung giống hệt thì không làm gì. **Cả hai người, mọi thiết bị (kể cả máy vừa sửa) nhận WS `MESSAGE_EDITED`** kèm `message`: thay tin cùng `id`. Lỗi: `400 VALIDATION_ERROR`, `403 NOT_SENDER` (tin của người kia) hoặc `BLOCKED`, `404 NOT_FOUND`, `409 MESSAGE_DELETED`, `409 NOT_EDITABLE` (tin ảnh), `409 EDIT_WINDOW_PASSED` (quá 15 phút: nên ẩn nút Sửa ở tin quá 15 phút để khỏi gặp lỗi này). Bản gốc không bao giờ trả cho người dùng.
+
+**Thu hồi tin:** `DELETE /api/conversations/{id}/messages/{messageId}`, **bất kỳ lúc nào**, tin chữ hay ảnh, **chỉ tin của chính mình**, làm được cả khi đang chặn nhau. Trả `200` kèm tin ở dạng đã thu hồi (`deleted = true`); bấm lặp lại vô hại. Cả hai người, mọi thiết bị nhận WS `MESSAGE_DELETED`: **giữ chỗ tin** và hiện "Tin nhắn đã được thu hồi", đừng xóa dòng đó khỏi Room. Lỗi: `403 NOT_SENDER`, `404 NOT_FOUND`, `429`, `502 MESSAGE_DELETE_FAILED` (không xóa được ảnh trên Cloudinary, tin giữ nguyên, cho thử lại). Ảnh và nội dung bị **xóa thật** trên server, trừ khi người kia đã từng báo cáo người gửi (khi đó chỉ bị ẩn, admin còn thấy để xử lý báo cáo). **Thông báo đẩy đã hiện ở máy người kia trước đó không bị cập nhật hay gỡ** (chỉ app mở mới thấy tin đã sửa hoặc thu hồi).
+
+**Nối lại mạng:** không có "lấy bù" riêng cho sửa và thu hồi. Mục 6.5 đã bắt tải lại trang tin mới nhất; trang đó đã phản ánh sửa và thu hồi, nên cứ **thay tin cũ trong Room bằng tin server trả (theo `id`)**, đừng chỉ thêm tin mới. Thu hồi tin cũ hơn trang đầu thì app thấy khi cuộn tới (hoặc khi nhận `MESSAGE_DELETED` lúc đang online).
+
 ### 6.5 Lấy bù tin (BẮT BUỘC)
 WebSocket **không giữ tin** cho người đang mất mạng. Tại `onConnected`:
 1. `GET /api/conversations` (cập nhật danh sách, số chưa đọc).
@@ -591,7 +606,7 @@ Hai người đã là bạn (`friendStatus == FRIENDS`, mục 6.7) và không ch
 >
 > **Cách dùng:** đoạn chat gọi `CallController.get().start(conversationId, peerId, name, avatarUrl)`, `MainActivity` tự mở màn gọi khi cuộc gọi đi, cuộc gọi đến hoặc vừa được nhận. Cuộc gọi đến qua WebSocket tự hiện màn trả lời có chuông; qua FCM thì chạm thông báo (`MainActivity.EXTRA_OPEN_CALL`), app hỏi `GET /api/calls/{id}` còn đổ chuông không rồi mới hiện. Nút Back lúc đang nói chuyện chỉ thu nhỏ; nút gọi trong đoạn chat đưa quay lại. Người kia rời phòng quá 15 giây thì app gác máy hộ.
 >
-> **Chưa có:** báo mic/camera cho người kia (server chưa có API này cho cuộc gọi bạn bè), tự đổi sang loa ngoài/tai nghe, nhiều thiết bị cùng tài khoản (xem quy tắc bên dưới).
+> **Server đã có nhưng app chưa nối:** báo mic/camera cho người kia (`PUT /api/calls/{callId}/status`, xem "Báo mic và camera" bên dưới). **Chưa có:** tự đổi sang loa ngoài/tai nghe; nhiều thiết bị cùng tài khoản (xem quy tắc bên dưới).
 
 | Bước | Người gọi | Người được gọi |
 |---|---|---|
@@ -603,6 +618,8 @@ Hai người đã là bạn (`friendStatus == FRIENDS`, mục 6.7) và không ch
 | 3 | Bấm tắt máy: `POST /api/calls/{callId}/end` | Nhận WS `ENDED` → rời phòng, về màn trước |
 
 **Vào phòng Agora:** đưa đúng các giá trị trong `agora` cho SDK: khởi tạo bằng `appId`, rồi `joinChannel(token, channel, uid, ...)`. `uid` **phải đúng số** server trả (bằng mã người dùng của mình), token chỉ hợp lệ cho đúng `channel` và `uid` đó. Token sống khoảng **1 giờ**: khi SDK báo `onTokenPrivilegeWillExpire`, gọi `GET /api/calls/{callId}` lấy `agora.token` mới rồi `renewToken`.
+
+**Báo mic và camera (đang gọi):** khi người dùng bật hoặc tắt mic, camera, gọi `PUT /api/calls/{callId}/status` với `{"mic": false}` hoặc `{"camera": true}` hoặc cả hai (gửi trường nào đổi trường đó, phải có ít nhất một, nếu không `400 VALIDATION_ERROR`). Trả `204`. Người kia nhận WS `PEER_MEDIA` ở `/user/queue/call` với `mic`, `camera` là **trạng thái đầy đủ hiện tại của bạn** (`true` bật, `false` tắt, `null` chưa báo lần nào) để hiện biểu tượng "đối phương tắt mic"; bạn không nhận lại sự kiện của chính mình. Mở lại app giữa cuộc gọi (hoặc vừa nối lại mạng) thì đọc `peerMic`, `peerCamera` trong `GET /api/calls/{callId}` (`null` = người kia chưa báo gì: coi như đang bật). Lỗi: `409 CALL_NOT_ACCEPTED` (cuộc gọi còn đổ chuông hoặc đã kết thúc), `404 CALL_NOT_FOUND`. Trạng thái tính riêng cho **từng cuộc gọi**: cuộc mới bắt đầu lại từ chưa báo. Hình và tiếng vẫn đi qua SDK Agora, API này chỉ để hai bên hiện đúng biểu tượng. Cùng kiểu với `PUT /api/match/sessions/{id}/status` của buổi ghép cặp (mục 6.10).
 
 **Trạng thái `status` trong kết quả:** `RINGING` (đang đổ chuông), `ACCEPTED` (đang gọi), `ENDED`, `REJECTED`, `CANCELLED`, `EXPIRED`, `BUSY`. Cuộc đổ chuông đã quá hạn được báo `EXPIRED` ngay khi hỏi lại.
 
@@ -664,6 +681,8 @@ Màn Thông báo lấy dữ liệu từ server thay cho `NotificationSampleData`
 **Phân trang theo `id`, không theo số trang:** trang đầu bỏ trống `before`; muốn xem cũ hơn thì truyền `before` = `id` của dòng **cuối** danh sách khi `hasMore == true`. Nhờ vậy thông báo mới tới trong lúc đang cuộn không làm trùng hay sót dòng. `limit` từ 1 đến 100, mặc định 30.
 
 **Nhóm "Hôm nay / Hôm qua / Cũ hơn" làm ở app** từ `createdAt` (giờ UTC, đổi sang giờ máy khi hiện).
+
+**Tin nhắn KHÔNG nằm trong màn Thông báo (đã chốt):** tin mới chỉ báo bằng popup thông báo đẩy FCM `MESSAGE` (khi không mở app) và bằng màn Tin nhắn, không có dòng `MESSAGE` nào trong `GET /api/notifications`; loại `SYSTEM` cũng chưa có. App coi mọi `type` lạ là "Thông báo mới" như hiện nay.
 
 **Việc nên làm:**
 - Chạm một thông báo là gọi `read` rồi cập nhật cục bộ (đừng đợi tải lại). Chấp nhận hay từ chối lời mời **không** tự đánh dấu đã đọc: gọi thêm `read` nếu muốn.
@@ -868,7 +887,7 @@ Chức năng làm **độc lập hoàn toàn** (không cần backend): dịch ML
 |---|---|---|---|
 | `CALL_INVITE` | Có người gọi video (ưu tiên cao) | `callId`, `conversationId`, `callerId`, `callerName`, `callerAvatar`, `expiresAt` | Dựng màn cuộc gọi đến (mục 6.8) |
 | `CALL_CANCEL` | Người gọi hủy, hết 60 giây, hoặc người nhận đã nhận / từ chối trên máy khác (máy vừa bấm cũng nhận, vô hại) | `callId` | Tắt chuông và màn cuộc gọi đến (chỉ gỡ thông báo, không hủy cuộc gọi đang diễn ra) |
-| `MESSAGE` | Có tin nhắn mới, **chỉ khi bạn không có kết nối WebSocket** | `conversationId`, `messageId`, `senderId`, `senderName`, `senderAvatar` (rỗng nếu không có ảnh), `preview` (đoạn đầu tin, tối đa 100 ký tự), `unreadCount` (số tin chưa đọc của cuộc trò chuyện này) | Hiện **MỘT** thông báo cho mỗi `conversationId` (dùng `conversationId` làm id thông báo, các tin sau **cập nhật** nó): `senderName` + `preview`, hoặc "`senderName`: `unreadCount` tin nhắn mới" khi `unreadCount` > 1. Bấm vào mở đúng cuộc trò chuyện |
+| `MESSAGE` | Có tin nhắn mới, **chỉ khi bạn không có kết nối WebSocket** | `conversationId`, `messageId`, `senderId`, `senderName`, `senderAvatar` (rỗng nếu không có ảnh), `messageType` (`TEXT` hoặc `IMAGE`), `preview` (đoạn đầu tin, tối đa 100 ký tự; tin ảnh là "Đã gửi một ảnh"), `unreadCount` (số tin chưa đọc của cuộc trò chuyện này) | Hiện **MỘT** thông báo cho mỗi `conversationId` (dùng `conversationId` làm id thông báo, các tin sau **cập nhật** nó): `senderName` + `preview`, hoặc "`senderName`: `unreadCount` tin nhắn mới" khi `unreadCount` > 1. Bấm vào mở đúng cuộc trò chuyện |
 | `FRIEND_REQUEST` | Có người gửi lời mời kết bạn | `conversationId`, `userId`, `userName`, `userAvatar` | "`userName` muốn kết bạn với bạn"; bấm vào mở chat, có nút Chấp nhận / Từ chối (mục 6.7) |
 | `FRIEND_ACCEPTED` | Lời mời của bạn được chấp nhận | `conversationId`, `userId`, `userName`, `userAvatar` | "`userName` đã chấp nhận lời mời kết bạn"; bấm vào mở chat |
 
