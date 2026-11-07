@@ -135,6 +135,27 @@ class AdminLogFeedbackTest extends AdminTestBase {
     }
 
     @Test
+    @DisplayName("Ảnh chụp màn hình người dùng đính kèm qua API hiện ở admin (screenshotUrl), góp ý không đính kèm thì null")
+    void feedbackShowsScreenshot() throws Exception {
+        var admin = newAdmin();
+        var user = newVerifiedAccount();
+        var withoutShot = api.post("/api/feedback", Json.of("type", "SUGGESTION", "content", "Khong co anh"), user.accessToken());
+        var withShot = api.post("/api/feedback", Json.of("type", "BUG", "content", "Co anh chup man hinh"), user.accessToken());
+        long id = withShot.<Number>at("$.id").longValue();
+        var png = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(300, 600, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", png);
+        var attached = api.postMultipart("/api/feedback/" + id + "/screenshot", "file", "a.png", "image/png", png.toByteArray(), user.accessToken());
+        assertThat(attached.status()).isEqualTo(200);
+
+        var r = adminGet(admin, "/feedback");
+
+        assertThat(withoutShot.status()).isEqualTo(201);
+        assertThat(r.<List<String>>at("$.items[*].content")).containsExactly("Co anh chup man hinh", "Khong co anh");
+        assertThat(r.<String>at("$.items[0].screenshotUrl")).isEqualTo(attached.<String>at("$.screenshotUrl")).contains("feedback/" + id);
+        assertThat(r.<Object>at("$.items[1].screenshotUrl")).isNull();
+    }
+
+    @Test
     @DisplayName("Góp ý: lọc theo loại và theo khu vực (khớp khi người dùng có chọn khu vực đó)")
     void feedbackFilters() {
         var admin = newAdmin();
