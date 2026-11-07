@@ -63,6 +63,24 @@ class PasswordResetTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("Đặt lại trùng mật khẩu cũ: 400, token còn nguyên (đặt mật khẩu khác được ngay), chưa đổi gì nên phiên cũ chưa bị đăng xuất")
+    void reusingTheOldPasswordIsRejectedAndKeepsTheToken() {
+        var acc = newVerifiedAccount();
+        String token = resetTokenFor(acc.email());
+
+        var same = reset(token, PASSWORD);
+        assertThat(same.status()).isEqualTo(400);
+        assertThat(same.<String>at("$.code")).isEqualTo("VALIDATION_ERROR");
+        assertThat(same.<String>at("$.message")).contains("khác mật khẩu cũ");
+        assertThat(me(acc.accessToken()).status()).as("chưa đổi gì nên chưa bị đăng xuất").isEqualTo(200);
+        assertThat(loginRaw(acc.email(), PASSWORD, "D").status()).as("mật khẩu cũ vẫn dùng được").isEqualTo(200);
+
+        assertThat(reset(token, NEW_PASSWORD).status()).as("token còn nguyên sau lần bị từ chối").isEqualTo(204);
+        assertThat(loginRaw(acc.email(), NEW_PASSWORD, "D").status()).isEqualTo(200);
+        assertThat(reset(token, "Khac12345Zz").status()).as("dùng xong thì token hết hạn như cũ").isEqualTo(400);
+    }
+
+    @Test
     @DisplayName("Email không có tài khoản hoặc CHƯA xác nhận: vẫn 204 nhưng KHÔNG gửi email")
     void forgotForUnknownOrUnverifiedSendsNothing() {
         String unverified = newEmail();

@@ -182,6 +182,21 @@ public class EmailCodeService {
     }
 
     /**
+     * Xem resetToken còn dùng được không mà KHÔNG đốt nó (khác {@link #consumeResetToken}). Dùng để kiểm tra điều kiện của mật khẩu mới (ví dụ
+     * phải khác mật khẩu cũ) trước khi dùng token: mật khẩu bị từ chối thì token còn nguyên, người dùng gõ mật khẩu khác ngay mà không phải xin mã lại.
+     * Token sai hoặc hết hạn thì INVALID_CODE (hết hạn thì xóa luôn băm, như consumeResetToken).
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    public EmailCode peekResetToken(String token) {
+        EmailCode ec = codes.findByResetTokenHash(sha256(token)).orElseThrow(EmailCodeService::invalidCode);
+        if (ec.getResetTokenExpiresAt() == null || ec.getResetTokenExpiresAt().isBefore(Instant.now())) {
+            ec.setResetTokenHash(null);
+            throw invalidCode();
+        }
+        return ec;
+    }
+
+    /**
      * Dùng resetToken để đặt mật khẩu mới. Tìm dòng theo băm của token (và KHÓA dòng), kiểm tra còn hạn, rồi XÓA
      * băm đi để token chỉ dùng được MỘT lần (gửi lại lần hai sẽ không tìm thấy). Token sai, hết hạn hoặc đã dùng
      * đều báo INVALID_CODE. Trả về dòng mã để lấy được người dùng.

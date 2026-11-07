@@ -9,6 +9,7 @@ import com.pairup.common.error.ApiException;
 import com.pairup.user.entity.User;
 import com.pairup.user.repository.UserRepository;
 import java.util.Locale;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,10 +79,12 @@ public class PasswordResetService {
     /**
      * BƯỚC 3: ĐẶT MẬT KHẨU MỚI. Các bước:
      * 0. Giới hạn theo IP.
-     * 1. Dùng resetToken (EmailCodeService.consumeResetToken): token sai, hết hạn hoặc đã dùng thì INVALID_CODE;
-     *    đúng thì token bị xóa ngay nên không dùng lại được.
-     * 2. Lưu mật khẩu mới (băm BCrypt).
-     * 3. ĐĂNG XUẤT MỌI THIẾT BỊ: người quên mật khẩu có thể đã bị người khác biết mật khẩu cũ, nên mọi phiên đăng
+     * 1. Xem resetToken (EmailCodeService.peekResetToken, chưa đốt): token sai, hết hạn hoặc đã dùng thì INVALID_CODE.
+     * 2. Mật khẩu mới phải KHÁC mật khẩu hiện tại (so bản băm bằng matches), như màn Đổi mật khẩu. Trùng thì 400 VALIDATION_ERROR và token
+     *    VẪN CÒN: người dùng gõ mật khẩu khác ngay, không phải xin mã lại.
+     * 3. Dùng resetToken (consumeResetToken): token bị xóa ngay nên không dùng lại được.
+     * 4. Lưu mật khẩu mới (băm BCrypt).
+     * 5. ĐĂNG XUẤT MỌI THIẾT BỊ: người quên mật khẩu có thể đã bị người khác biết mật khẩu cũ, nên mọi phiên đăng
      *    nhập cũ (refresh token trong CSDL, access token qua Redis) đều bị thu hồi. Người dùng đăng nhập lại.
      * Tài khoản bị khóa (BANNED) vẫn không đăng nhập được sau khi đặt lại mật khẩu.
      * Không trả token: sau khi đặt xong, app đưa người dùng về màn đăng nhập.
@@ -89,9 +92,13 @@ public class PasswordResetService {
     @Transactional(noRollbackFor = ApiException.class)
     public void resetPassword(ResetPasswordRequest req, String ip) {
         emailCodes.checkVerifyLimit(ip);
-        EmailCode ec = emailCodes.consumeResetToken(req.resetToken());
+        EmailCode pending = emailCodes.peekResetToken(req.resetToken());
+        User user = users.findById(pending.getUserId()).orElseThrow(EmailCodeService::invalidCode);
+        if (passwordEncoder.matches(req.newPassword(), user.getPasswordHash())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Mật khẩu mới phải khác mật khẩu cũ");
+        }
 
-        User user = users.findById(ec.getUserId()).orElseThrow(EmailCodeService::invalidCode);
+        emailCodes.consumeResetToken(req.resetToken());
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         refreshTokens.revokeAllOfUser(user.getId());
     }

@@ -93,7 +93,8 @@ public class PasswordResetController {
     @Operation(summary = "Bước 3/3: đặt mật khẩu mới", description = """
             **Khi nào gọi:** màn Đặt mật khẩu mới.
 
-            **Gửi:** `resetToken` (nhận ở bước 2) và `newPassword` (8 đến 72 ký tự, có chữ hoa, chữ thường và chữ số).
+            **Gửi:** `resetToken` (nhận ở bước 2) và `newPassword` (8 đến 72 ký tự, có chữ hoa, chữ thường và chữ số, **và khác mật khẩu hiện tại**).
+            Mật khẩu trùng mật khẩu cũ bị từ chối `400 VALIDATION_ERROR` nhưng `resetToken` **còn nguyên**: cho người dùng nhập mật khẩu khác ngay, không phải xin mã lại.
 
             **Nhận:** `204`, không có token. **Mọi thiết bị đang đăng nhập của tài khoản bị đăng xuất.**
 
@@ -102,7 +103,7 @@ public class PasswordResetController {
             """)
     @SecurityRequirements
     @ApiResponse(responseCode = "204", description = "Đã đặt mật khẩu mới. Mọi phiên đăng nhập cũ đã bị đăng xuất.")
-    @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR` (mật khẩu yếu) hoặc `INVALID_CODE` (resetToken sai, hết hạn hoặc đã dùng).")
+    @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR` (mật khẩu yếu, hoặc trùng mật khẩu hiện tại: token còn nguyên) hoặc `INVALID_CODE` (resetToken sai, hết hạn hoặc đã dùng).")
     @ApiResponse(responseCode = "429", description = "`TOO_MANY_REQUESTS`: thử quá nhiều từ một mạng.")
     @PostMapping("/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
