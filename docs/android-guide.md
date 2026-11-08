@@ -24,16 +24,27 @@ Tài liệu bao **toàn bộ đồ án**, không chỉ phần backend đã làm 
 | Module | Chức năng | Backend | Bạn làm được |
 |---|---|---|---|
 | 1 | Đăng ký, xác nhận email, đăng nhập, quên mật khẩu, hồ sơ, cài đặt, thiết bị, ảnh đại diện | ✅ | Toàn bộ, với server thật |
-| 1b | Mục tiêu hôm nay (ba trạng thái, chuỗi ngày, chi tiết buổi luyện, đổi mục tiêu) | ✅ | Giao diện + nối API (mục 5.4). **Chưa có dữ liệu thật** cho tới khi có gia sư AI / gọi video; dùng API thử |
-| 5a | Tin nhắn riêng (danh sách, lịch sử, gửi/nhận thời gian thực, đã đọc, chặn) | ✅ | Toàn bộ. Tạo cuộc trò chuyện bằng API tạm (mục 6.3) |
+| 1b | Mục tiêu hôm nay (ba trạng thái, chuỗi ngày, chi tiết buổi luyện, đổi mục tiêu) | ✅ | Toàn bộ (mục 5.4). Phút luyện thật đến từ ghép cặp và gọi bạn bè; buổi với AI chờ gia sư AI |
+| 5a | Tin nhắn riêng (danh sách, lịch sử, gửi/nhận thời gian thực, đã đọc, chặn, gửi ảnh, sửa, thu hồi) | ✅ | Toàn bộ. Cuộc trò chuyện sinh ra khi ghép cặp (mục 6.3) |
 | 5b | Kết bạn trong màn chat (gửi lời mời, chấp nhận, từ chối, hủy bạn) | ✅ | Toàn bộ, xem mục 6.7. Không có tìm kiếm người dùng |
 | 2 | Ghép cặp luyện nói với người lạ (tìm, bộ lọc, Next, kết thúc), phòng nói chuyện, mic/camera của đối phương, đánh giá 👍/👎, báo cáo | ✅ | Toàn bộ, xem mục 6.10 |
-| 3 | Chat trong phòng, tự nhận diện và dịch ngôn ngữ | 🚧 | Dịch trên máy (ML Kit) làm được độc lập, không cần backend |
+| 3 | Dịch tin nhắn (chat trong phòng chính là tin nhắn riêng, mục 6.10) | 🚧 | Dịch trên máy (ML Kit), không cần backend (mục 7.3) |
 | 4 | Gia sư AI (nói với AI, sửa lỗi, gợi ý, lịch sử) | 🚧 | Nhận diện giọng nói + đọc to (TTS) làm độc lập; phần gọi AI chờ backend |
 | 5c | Gọi video cho bạn bè từ khung chat, cuộc gọi đến (FCM), cuộc gọi lỡ | ✅ | Toàn bộ, xem mục 6.8 (cần App ID Agora từ bạn backend) |
 | 6a | Màn Thông báo (danh sách, chưa đọc, đánh dấu đọc, cuộc gọi lỡ, lời mời kết bạn) | ✅ | Toàn bộ, xem mục 6.9 |
-| 6 | Tiến bộ, lịch sử luyện tập, hành trình trình độ, góp ý, báo cáo, nhắc luyện tập | ✅ (trừ "thay đổi kỹ năng", chờ gia sư AI) | Toàn bộ, xem mục 6.11; nhắc luyện tập (WorkManager) làm độc lập |
+| 6 | Tiến bộ, lịch sử luyện tập, hành trình trình độ, góp ý, báo cáo, nhắc luyện tập | ✅ (trừ "thay đổi kỹ năng", chờ gia sư AI) | Toàn bộ, xem mục 6.11; nhắc luyện tập làm trên máy (mục 10.3) |
 | 7 | Web admin (React) | ⚪ | Không thuộc app Android |
+
+### 1.1 App Android đã nối đến đâu (09/11/2026)
+
+Bảng trên nói về **backend**. Bảng này nói về **app** trong `android/`:
+
+| Trạng thái | Chức năng |
+|---|---|
+| **Đã nối, đã thử trên máy ảo** | Tài khoản, hồ sơ, cài đặt, thiết bị, ảnh đại diện; Mục tiêu hôm nay; tin nhắn riêng (chữ), kết bạn, chặn; gọi video bạn bè (Agora, kể cả báo mic/camera); màn Thông báo và thông báo đẩy FCM; Tiến bộ, hành trình trình độ, Lịch sử luyện tập; góp ý kèm ảnh; báo cáo người dùng trong màn gọi; nhắc luyện tập và hẹn lịch luyện (báo thức trên máy) |
+| **Backend có, app CHƯA nối (tạm hoãn có chủ đích)** | Gửi ảnh, sửa, thu hồi tin nhắn (mục 6.4b); ghép cặp ngẫu nhiên từ nút "+" (mục 6.10) |
+| **Chưa có backend** | Gia sư AI (mục 7.4). Dịch tin nhắn làm trên máy (mục 7.3), chưa làm |
+| **Chưa thử thật** | Thông báo đẩy trên điện thoại thật (máy ảo không có tài khoản Google nên Firebase báo mã hết hiệu lực); gọi video giữa hai điện thoại thật |
 
 ---
 
@@ -52,19 +63,19 @@ Chọn theo đặc tả (Java, MVVM). Phiên bản: dùng **bản ổn định m
 | Kiến trúc | `androidx.lifecycle` (ViewModel, LiveData) | mọi màn | MVVM theo đặc tả |
 | Chuyển màn | Navigation Component | mọi màn | |
 | Danh sách | RecyclerView + `ListAdapter` + `DiffUtil` | chat, lịch sử... | Sắp xếp theo `id` chứ không theo thứ tự nhận |
-| Lưu cục bộ | **Room** | 5, 6 (offline) | Mục 8 |
+| Lưu cục bộ | **Room** | 5, 6 (offline) | Mục 8. **App hiện chưa dùng** (các màn tải lại từ server) |
 | Lưu token | `androidx.security:security-crypto` (`EncryptedSharedPreferences`) | 1 | Theo đặc tả. Nếu IDE báo thư viện này **deprecated**, thay bằng Android Keystore + DataStore/Tink. Cách làm giữ nguyên giao diện `TokenStore` |
 | Ảnh | **Glide** | avatar | Dùng Glide thay Coil vì Coil ưu tiên Kotlin |
 | Giao diện | Material Components, SwipeRefreshLayout | mọi màn | |
-| Thông báo đẩy | Firebase BoM + `firebase-messaging` + plugin `google-services` | 5c, 6 | Cần tạo dự án Firebase (mục 11) |
-| Nhắc luyện tập | `androidx.work:work-runtime` (WorkManager) | 6 | Nhắc theo `Settings.reminderTime/reminderDays` ✅ |
+| Thông báo đẩy | Firebase BoM + `firebase-messaging` + plugin `google-services` | 5c, 6 | Đã có dự án Firebase `pairup-d46bb` (mục 10.2) |
+| Nhắc luyện tập | `AlarmManager` (báo thức đúng giờ) + `BroadcastReceiver`, có sẵn trong Android | 6 | Đã làm ở `core/reminder/` (mục 10.3). Không dùng WorkManager vì nó không bảo đảm đúng giờ |
 | Nhận diện + dịch ngôn ngữ | ML Kit: `com.google.mlkit:language-id`, `com.google.mlkit:translate` | 3 | Chạy **trên máy**, tải mô hình ngôn ngữ một lần (cần mạng lần đầu) |
 | Nói thành chữ | `android.speech.SpeechRecognizer` | 4 | Có sẵn trong Android, cần quyền `RECORD_AUDIO` |
 | Chữ thành tiếng | `android.speech.tts.TextToSpeech` | 4 | Có sẵn; tốc độ lấy từ `Settings.aiSpeed` ✅ |
-| Gọi thoại/video | **SDK gọi** (đặc tả giả định Agora; **chưa chốt**, mục 11) | 2, 5c | Chỉ chọn sau khi cả nhóm xác nhận |
+| Gọi thoại/video | Agora `io.agora.rtc:full-sdk` **4.6.4** (đã chốt) | 2, 5c | App ID do server trả trong `agora.appId`, app không giữ |
 | Kiểm thử | JUnit, Mockito, `okhttp3:mockwebserver` | | Dùng MockWebServer làm "server giả" cho giao diện đang chờ backend |
 
-Quyền trong `AndroidManifest.xml` (thêm dần theo chức năng):
+Quyền trong `AndroidManifest.xml` (thêm dần theo chức năng). Bản dưới là gợi ý ban đầu; danh sách đầy đủ hiện tại xem chính `android/app/src/main/AndroidManifest.xml` (có thêm `MODIFY_AUDIO_SETTINGS`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_CAMERA`, `RECEIVE_BOOT_COMPLETED`, `USE_EXACT_ALARM`, và `SCHEDULE_EXACT_ALARM` cho Android 12 trở xuống):
 
 ```xml
 <uses-permission android:name="android.permission.INTERNET"/>
@@ -87,7 +98,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 ```
 - Lần đầu mất vài phút (dựng ảnh, tải thư viện); các lần sau chỉ vài giây. Sau mỗi lần `git pull` backend có thay đổi, chạy lại đúng lệnh này.
 - Mở **`http://localhost:8080/swagger-ui.html`** để thử từng API bằng tay trước khi viết code.
-- Chế độ này đã bật sẵn `MAIL_MODE=log`, `MATCH_ALLOW_REMATCH=true` (cho hai tài khoản thử được ghép lại nhiều lần) và `PRACTICE_DEV=true` (API thử cho Mục tiêu hôm nay). Email **không gửi thật**; mã xác nhận 6 số in ra log, lấy bằng:
+- Chế độ này đã bật sẵn `DEMO_SEED=true` (tài khoản mẫu `an@pairup.test`, `binh@pairup.test`... mật khẩu chung `Demo1234`, đăng nhập được ngay; xem đầu `deploy/docker-compose.yml`), `MAIL_MODE=log`, `MATCH_ALLOW_REMATCH=true` (cho hai tài khoản thử được ghép lại nhiều lần) và `PRACTICE_DEV=true` (API thử cho Mục tiêu hôm nay). Email **không gửi thật**; mã xác nhận 6 số in ra log, lấy bằng:
   ```bash
   docker compose -f deploy/docker-compose.yml logs backend | grep MAIL-LOG
   ```
@@ -112,7 +123,9 @@ Người **làm backend** thì dùng `deploy/docker-compose.dev.yml` (chỉ bậ
 
 ### 3.3 Chép code mẫu vào dự án
 
-> Dự án `android/` **đã chép sẵn** 4 file này vào thư mục `network/` (đổi tên gói). Phần dưới dành cho ai dựng dự án mới; chỗ đặt file cho app hiện tại xem mục 3.4.
+> **App hiện tại KHÔNG cần mục này.** `android/` đã chép 4 file vào `network/` từ lâu và từ đó **bản trong app đã đi xa hơn bản mẫu** (thêm API cuộc gọi, tiến bộ, lịch sử, góp ý...). Khi thêm API mới, sửa thẳng `network/PairUpApi.java` và `network/ApiModels.java` theo Swagger, **đừng chép đè bằng bản mẫu**.
+>
+> Bản mẫu còn giữ vì: (1) bộ test của nó kiểm tra hợp đồng API từ phía app; (2) nó có sẵn khai báo Retrofit cho **ghép cặp** (`api/match/*`, `api/topics`) mà app chưa nối. Bản mẫu **không có** API gửi ảnh, sửa, thu hồi tin (làm sau khi viết mẫu): lấy từ Swagger. Phần dưới dành cho ai dựng dự án mới.
 
 Thư mục `backend/src/test/java/com/pairup/reference/` có sẵn các file **Java 8, đã test với server thật**. Chép và **đổi tên gói**:
 
@@ -123,7 +136,7 @@ Thư mục `backend/src/test/java/com/pairup/reference/` có sẵn các file **J
 | `PairUpAuth.java` | Kho token, tự gắn `Authorization`, **tự làm mới token đúng một lần**, đọc lỗi chuẩn |
 | `PairUpStompClient.java` | Máy khách WebSocket/STOMP: tự nối lại, nhịp tim, đăng ký lại kênh, xin lại token |
 
-Test của chúng (`ReferenceApiTest`: 17 ca, `PairUpStompClientTest`: 12 ca) chạy cùng bộ test backend, nên **nếu backend đổi API làm hỏng code mẫu thì test
+Test của chúng (`ReferenceApiTest`: 22 ca, `PairUpStompClientTest`: 12 ca) chạy cùng bộ test backend, nên **nếu backend đổi API làm hỏng code mẫu thì test
 đỏ và tài liệu này sẽ được sửa**. Khi nào bạn thấy API ✅ trả khác code mẫu, báo bạn backend.
 
 Dựng nhanh:
@@ -147,60 +160,74 @@ ViewModel, adapter và lớp dữ liệu của nó. Tìm một màn hình thì �
 
 ```text
 com/example/pairup/
-├── PairUpApp.java                 Application: dựng tầng mạng, xử lý "hết phiên → về màn Đăng nhập"
+├── PairUpApp.java                 Application: dựng tầng mạng, đặt lại lịch nhắc, xử lý "hết phiên → về màn Đăng nhập"
 │
 ├── core/                          DÙNG CHUNG, không thuộc chức năng nào
-│   ├── BaseActivity.java          Activity cha (cấu hình chung cho các màn)
-│   ├── Event.java                 Bọc sự kiện dùng một lần cho LiveData (toast, điều hướng)
-│   ├── PasswordRules.java         Luật mật khẩu (khớp server: 8-72 ký tự, hoa, thường, số)
-│   ├── EmailMask.java             Che email: a***@gmail.com
-│   ├── DeviceNames.java           Tên máy gửi lên server khi đăng nhập (hãng + kiểu máy, tối đa 100 ký tự)
-│   ├── ImageCompressor.java       Chuẩn bị ảnh đại diện: giải mã, xoay đúng chiều (EXIF), thu nhỏ, nén JPEG dưới 2 MB
-│   ├── RelativeTime.java          "2 giờ trước" từ thời điểm ISO của server
-│   ├── SettingsPrefs.java         Bản sao CÀI ĐẶT trên máy + tên các khóa (nguồn đúng là server, xem data/SettingsSync)
-│   └── ui/                        AvatarImages (nạp ảnh đại diện bằng Glide), LetterAvatarDrawable (chữ cái đầu khi chưa có ảnh), ChatAvatar
+│   ├── BaseActivity, Event        Activity cha; bọc sự kiện dùng một lần cho LiveData (toast, điều hướng)
+│   ├── PasswordRules, EmailMask   Luật mật khẩu (khớp server: 8-72 ký tự, hoa, thường, số); che email a***@gmail.com
+│   ├── DeviceNames                Tên máy gửi lên server khi đăng nhập (hãng + kiểu máy, tối đa 100 ký tự)
+│   ├── ImageCompressor            Ảnh đại diện, ảnh góp ý: xoay đúng chiều (EXIF), thu nhỏ, nén JPEG dưới 2 MB
+│   ├── RelativeTime, TopicLabels  "2 giờ trước" từ thời điểm ISO; mã chủ đề → tên tiếng Việt
+│   ├── SettingsPrefs              Bản sao CÀI ĐẶT trên máy + tên các khóa (nguồn đúng là server, xem data/SettingsSync)
+│   ├── NotificationPermission     "Được phép hiện thông báo chưa", đúng cho cả Android 8-12 và 13+ (mục 10.1)
+│   ├── reminder/                  ReminderPlan (tính giờ, thuần, có test), ReminderScheduler (đặt báo thức), ReminderReceiver (mục 10.3)
+│   └── ui/                        AvatarImages (Glide), LetterAvatarDrawable, ChatAvatar, GoalProgressView, RingProgressView,
+│                                  TimePickerBottomSheetFragment
 │
 ├── network/                       TẦNG MẠNG, không biết gì về màn hình
 │   ├── ApiClient.java             Điểm truy cập duy nhất: api(), session(), hasSession()
-│   ├── PairUpApi.java             Giao diện Retrofit (mọi endpoint)
+│   ├── PairUpApi.java             Giao diện Retrofit (mọi endpoint app dùng)
 │   ├── ApiModels.java             Lớp dữ liệu JSON (request/response) khớp server
 │   ├── PairUpAuth.java            Token, tự gắn Authorization, tự làm mới token đúng một lần, đọc lỗi
-│   └── PairUpStompClient.java     WebSocket/STOMP (tin nhắn, ghép cặp... thời gian thực)
+│   └── PairUpStompClient.java     WebSocket/STOMP: tự nối lại, nhịp tim, đăng ký lại kênh
 │
 ├── data/                          REPOSITORY: nơi duy nhất gọi network, đổi lỗi thành câu tiếng Việt, đẩy kết quả về main thread
-│   ├── AuthRepository.java        Tài khoản: đăng ký, xác nhận email, đăng nhập, quên mật khẩu, đổi mật khẩu, thiết bị đăng nhập, đăng xuất
-│   ├── AuthErrors.java            Mã lỗi của server → câu tiếng Việt (thêm mã mới ở đây, có test)
-│   ├── ResultCallback.java        Nhận kết quả Retrofit, đẩy về main thread, đổi lỗi thành tiếng Việt (dùng chung mọi Repository)
-│   ├── ProfileRepository.java     Hồ sơ: xem/sửa, ảnh đại diện, cài đặt, danh sách người chặn, chuỗi ngày
-│   ├── SettingsSync.java          Đồng bộ cài đặt: kéo từ server về máy, đẩy thay đổi lên
-│   └── EncryptedTokenStore.java   Lưu token mã hóa (EncryptedSharedPreferences)
+│   ├── ResultCallback.java        Nhận kết quả Retrofit (API trả 204 phải bật allowEmptyBody, mục 4.1), dùng chung mọi Repository
+│   ├── AuthErrors.java            Mã lỗi của server → câu tiếng Việt (thêm mã mới ở đây, câu ≤ 80 ký tự, có test)
+│   ├── AuthRepository.java        Đăng ký, xác nhận email, đăng nhập, quên và đổi mật khẩu, thiết bị đăng nhập, đăng xuất
+│   ├── EncryptedTokenStore.java   Lưu token mã hóa (EncryptedSharedPreferences)
+│   ├── ProfileRepository.java     Hồ sơ, ảnh đại diện, cài đặt, danh sách người chặn
+│   ├── SettingsSync.java          Đồng bộ cài đặt: kéo từ server về máy, đẩy thay đổi lên, đặt lại lịch nhắc
+│   ├── ChatRepository.java        Tin nhắn (REST), kết bạn, chặn, báo cáo
+│   ├── ChatRealtime.java          Kết nối WebSocket dùng chung cả app (mục 6.2)
+│   ├── CallRepository.java        Gọi video bạn bè
+│   ├── NotificationRepository.java  Màn Thông báo
+│   ├── GoalRepository.java        Mục tiêu hôm nay
+│   ├── ProgressRepository.java    Tiến bộ, hành trình trình độ, Lịch sử luyện tập
+│   └── FeedbackRepository.java    Góp ý, báo lỗi kèm ảnh chụp màn hình
 │
 ├── splash/        SplashActivity               Màn khởi động; có token → Main, chưa → Đăng nhập
 ├── auth/                                       ĐĂNG NHẬP / ĐĂNG KÝ / QUÊN MẬT KHẨU
 │   ├── login/     LoginActivity, LoginViewModel
 │   ├── register/  RegisterActivity (khung + thanh tiến trình), RegisterStep1/2/3Fragment, RegisterVerifyFragment,
 │   │              RegisterCompleteActivity, RegisterViewModel (giữ dữ liệu cả 4 bước)
-│   └── forgot/    ForgotPasswordActivity + Email/Code/Reset Fragment (3 bước quên mật khẩu) + ForgotPasswordViewModel
-│                  (giữ email và resetToken của cả 3 bước) + ResetPasswordSuccessDialogFragment
-├── main/          MainActivity                 Khung app: thanh điều hướng dưới + NavHost (res/navigation/main_nav_graph.xml)
-├── home/          HomeFragment                 Tab Trang chủ
+│   └── forgot/    ForgotPasswordActivity + Email/Code/Reset Fragment (3 bước) + ForgotPasswordViewModel + ResetPasswordSuccessDialogFragment
+├── main/          MainActivity                 Khung app: thanh điều hướng dưới + NavHost (res/navigation/main_nav_graph.xml);
+│                                               xin quyền gọi; mở đoạn chat hoặc màn gọi khi chạm thông báo
+├── home/                                       TAB TRANG CHỦ: HomeFragment, TodayGoalFragment, ChangeGoalBottomSheetFragment,
+│                                               GoalViewModel, GoalSummary (thuần, có test),
+│                                               HomeSampleData (DỮ LIỆU GIẢ: 5 chủ đề gợi ý, thay khi có API chủ đề của gia sư AI)
 ├── chat/                                       TAB TIN NHẮN: MessagesFragment (danh sách), ChatFragment (một cuộc trò chuyện),
-│                                               ChatSearchFragment, các Adapter, ChatConversation/ChatMessage/ChatUser,
-│                                               ChatSampleData (DỮ LIỆU GIẢ, xóa khi nối API thật)
-├── ai/            AiVoiceFragment              Gia sư AI (nói chuyện với AI)
-├── notifications/ NotificationsFragment        Thông báo
+│                                               ChatSearchFragment, SchedulePracticeFragment (hẹn lịch luyện), các Adapter,
+│                                               MessagesViewModel, ChatViewModel, dialog chặn, bottom sheet tùy chọn
+├── call/                                       GỌI VIDEO: CallController (giữ cuộc gọi ngoài màn hình), CallSignals (thuần, có test),
+│                                               AgoraCall (bọc SDK), CallMediaSync (báo mic/camera, có test), CallForegroundService,
+│                                               CallFragment, ReportUserBottomSheetFragment
+├── push/          PairUpMessagingService, PushMessage, PushNotifier (ba kênh thông báo), PushTokens   Thông báo đẩy FCM (mục 10.2)
+├── notifications/ NotificationsFragment, NotificationsViewModel, NotificationAdapter, bottom sheet tùy chọn
+├── progress/      ProgressFragment, ProgressViewModel, ProgressStats (thuần, có test), BarChartView
+├── history/       HistoryFragment, HistoryViewModel, HistoryRows (thuần, có test), HistoryAdapter
+├── ai/            AiVoiceFragment              Cài đặt giọng gia sư AI (gia sư AI chưa có backend, mục 7.4)
 └── profile/                                    TAB HỒ SƠ
     ├── ProfileFragment, EditProfileFragment, ProfileViewModel (hồ sơ dùng chung hai màn), AvatarActions (menu đổi/xóa ảnh)
-    ├── settings/  SettingsFragment, ReminderFragment (+ TimePicker), PrivacyFragment (+ bỏ chặn),
-    │              ChangePasswordFragment + ChangePasswordViewModel, LogoutDialog, SyncedSwitch (công tắc gửi lên server ngay)
-    ├── devices/   DevicesFragment + DevicesViewModel, DeviceSession (thiết bị đăng nhập, dữ liệu thật)
-    └── support/   HelpFragment, FeedbackFragment (+ dialog thành công), TermsFragment
+    ├── settings/  SettingsFragment, ReminderFragment, PrivacyFragment (+ bỏ chặn), ChangePasswordFragment + ViewModel,
+    │              LogoutDialog, SyncedSwitch (công tắc gửi lên server ngay)
+    ├── devices/   DevicesFragment + DevicesViewModel, DeviceSession (thiết bị đăng nhập)
+    └── support/   HelpFragment, FeedbackFragment + FeedbackViewModel + FeedbackForm (thuần, có test), TermsFragment
 ```
 
-**Ghi chú trạng thái:** toàn bộ module **Tài khoản (Auth)** và **Hồ sơ** đã nối API thật: đăng ký, xác nhận email, đăng nhập, quên mật khẩu 3 bước,
-đổi mật khẩu, thiết bị đăng nhập, đăng xuất, xem/sửa hồ sơ, tải/xóa ảnh đại diện, cài đặt (nhắc luyện tập, giọng gia sư AI, quyền riêng tư), danh sách người
-đã chặn (xem mục 5.1 đến 5.3). Còn là dữ liệu giả: *thống kê tuần, kỹ năng trung bình, vòng tròn các ngày trong tuần* ở màn Hồ sơ (chờ API Tiến bộ), *Home, Chat,
-Thông báo, màn gọi video*. Khi nối API thì giữ nguyên vị trí file, chỉ thêm Repository/ViewModel theo các quy tắc dưới đây.
+**Ghi chú trạng thái:** chức năng nào đã nối xem bảng ở mục 1.1. Dữ liệu giả còn lại duy nhất là `home/HomeSampleData` (chủ đề gợi ý,
+chờ gia sư AI). Khi nối API thì giữ nguyên vị trí file, chỉ thêm Repository/ViewModel theo các quy tắc dưới đây.
 
 #### Quy tắc phụ thuộc (một chiều, không được đảo)
 
@@ -226,7 +253,7 @@ màn hình (Activity/Fragment)  →  ViewModel  →  Repository (data/)  →  ne
 5. **Màn hình mới trong app chính** thì thêm vào `res/navigation/main_nav_graph.xml`. **Activity mới** phải khai báo trong
    `AndroidManifest.xml` bằng đường dẫn theo thư mục, ví dụ `android:name=".auth.login.LoginActivity"`.
 6. **Chuỗi chữ** để trong `res/values/strings.xml`, đừng viết cứng trong Java. Màu/kích thước vào `colors.xml` / `dimens.xml`.
-7. **Dữ liệu giả tạm** đặt tên có chữ `Sample` hoặc `Fake` (như `ChatSampleData`) và ghi chú rõ để xóa khi nối API thật.
+7. **Dữ liệu giả tạm** đặt tên có chữ `Sample` hoặc `Fake` (như `HomeSampleData`) và ghi chú rõ để xóa khi nối API thật.
 
 #### Quy tắc đặt tên resource
 Android không cho thư mục con trong `res/layout`, nên dùng tiền tố để gom nhóm:
@@ -257,7 +284,7 @@ Tên file Java và tên layout nên **cùng gốc**: `RegisterStep1Fragment` ↔
 - **Không bao giờ gọi mạng trên luồng chính.** Dùng `call.enqueue(callback)` hoặc chạy trong `ExecutorService` rồi `LiveData.postValue(...)`.
 - Retrofit **không ném ngoại lệ khi gặp 4xx/5xx**. Luôn kiểm tra `response.isSuccessful()`, rồi đọc lỗi bằng `PairUpAuth.parseError(response)`.
 - `IOException` là **lỗi mạng** (mất sóng, hết giờ): hiện "Không có kết nối", cho thử lại. Đừng đăng xuất vì lỗi này.
-- Kết quả `204` (không nội dung) dùng `Call<Void>`.
+- Kết quả `204` (không nội dung) dùng `Call<Void>`. Trong app, `ResultCallback` của API đó phải tạo với `allowEmptyBody = true`, nếu không mọi lần thành công bị coi là lỗi (lỗi này từng xảy ra với báo mic/camera).
 
 Khuôn mẫu một lần gọi (đặt trong Repository, ViewModel quan sát LiveData):
 
@@ -295,7 +322,7 @@ Mọi lỗi có dạng `{"code": "...", "message": "...", "details": {...}}`. `d
 
 | HTTP | `code` | Khi nào | App làm gì |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | Dữ liệu sai | Hiện `details[trường]` cạnh ô nhập |
+| 400 | `VALIDATION_ERROR` | Dữ liệu sai | Hiện `details[trường]` cạnh ô nhập. Không có `details` mà `message` khác câu chung "Dữ liệu không hợp lệ" thì đó là lỗi nghiệp vụ: hiện `message` (ví dụ "Mật khẩu mới phải khác mật khẩu cũ"); `data/AuthErrors` đã làm vậy |
 | 400 | `INVALID_CODE` | Mã email sai/hết hạn | "Mã không đúng hoặc đã hết hạn", cho xin mã mới |
 | 400 | `INVALID_CURRENT_PASSWORD` | Đổi mật khẩu, nhập sai mật khẩu hiện tại | Báo ở ô mật khẩu hiện tại |
 | 400 | `INVALID_IMAGE` | Tệp ảnh đại diện không đọc được | Báo chọn ảnh khác |
@@ -305,7 +332,7 @@ Mọi lỗi có dạng `{"code": "...", "message": "...", "details": {...}}`. `d
 | 403 | `EMAIL_NOT_VERIFIED` | Đăng nhập khi chưa xác nhận email | Chuyển sang màn nhập mã email (mục 5.1) |
 | 403 | `ACCOUNT_BANNED` | Tài khoản bị khóa | Báo, không cho thử lại |
 | 403 | `BLOCKED` | Nhắn tin khi một bên đã chặn | Hiện "Đã chặn", tắt ô nhập |
-| 403 | `FEATURE_DISABLED` | Tính năng tạm tắt (ví dụ API tạo cuộc trò chuyện tạm) | Ẩn chức năng |
+| 403 | `FEATURE_DISABLED` | Tính năng tạm tắt (ví dụ API thử `api/dev/practice` khi server tắt `PRACTICE_DEV`) | Ẩn chức năng |
 | 404 | `NOT_FOUND` | Không có cuộc trò chuyện/người dùng/thiết bị, hoặc **không thuộc về mình** | Làm mới danh sách |
 | 409 | `EMAIL_TAKEN` | Email đã đăng ký | Gợi ý đăng nhập |
 | 409 | `CLIENT_MSG_ID_REUSED` | Dùng lại mã tin ở cuộc trò chuyện khác | Lỗi lập trình, sinh mã mới |
@@ -328,7 +355,6 @@ Nếu gặp mã lạ, hiện `message` làm phương án dự phòng; **quyết 
 | Nhập mã email / đặt lại mật khẩu | 30 lần / 15 phút / mạng |
 | Tải ảnh đại diện | 10 lần / giờ / người dùng |
 | Gửi tin nhắn | 20 tin / 10 giây / người dùng |
-| Mở cuộc trò chuyện (đường tạm) | 30 lần / giờ / người dùng |
 
 ### 4.5 Bảo mật phía app
 - Token chỉ để trong `EncryptedSharedPreferences` (hoặc Keystore), **không ghi log, không đưa vào URL, không lưu SharedPreferences thường**.
@@ -353,12 +379,12 @@ Nếu gặp mã lạ, hiện `message` làm phương án dự phòng; **quyết 
 | Đăng nhập ✅ | `POST /api/auth/login` | Gửi `deviceName` = `DeviceNames.current()`. Chỉ đăng nhập bằng **email** (server không có đăng nhập bằng số điện thoại). Lỗi `EMAIL_NOT_VERIFIED`: app báo "hãy đăng ký lại bằng email này để nhận mã mới" (đăng ký lại với email chưa xác nhận sẽ ghi đè dữ liệu chờ và gửi mã mới), chưa có đường tắt thẳng sang màn nhập mã |
 | Tạo tài khoản bước 1–4 (email, mật khẩu, tên/trình độ, mục tiêu/số phút) | gom đủ rồi gọi **một lần** `POST /api/auth/register` | Server trả `201`, **chưa có token**. Lưu dữ liệu 4 bước ở ViewModel, chỉ gọi API ở bước cuối |
 | Kiểm tra email (nhập mã 6 số) | `POST /api/auth/verify-email`, `POST /api/auth/resend-verification` | Thành công trả **token** (đã đăng nhập luôn). Khóa nút Gửi lại `resendAfterSeconds` giây. Mã hết hạn sau `codeExpiresInSeconds` (10 phút) |
-| Quên mật khẩu → Kiểm tra email → Đặt mật khẩu mới ✅ | `POST /api/auth/forgot-password` → `verify-reset-code` → `reset-password` | `forgot-password` luôn trả `204` dù email có tồn tại hay không (không lộ thông tin). `resetToken` chỉ dùng được một lần, sống `expiresInSeconds` (10 phút); hết hạn thì app báo và đưa về bước nhập email. Gửi lại mã cách nhau tối thiểu **60 giây**, tối đa 3 mã mỗi giờ. Đặt lại xong thì **mọi thiết bị bị đăng xuất**, app xóa token và về màn Đăng nhập |
+| Quên mật khẩu → Kiểm tra email → Đặt mật khẩu mới ✅ | `POST /api/auth/forgot-password` → `verify-reset-code` → `reset-password` | `forgot-password` luôn trả `204` dù email có tồn tại hay không (không lộ thông tin). `resetToken` chỉ dùng được một lần, sống `expiresInSeconds` (10 phút); hết hạn thì app báo và đưa về bước nhập email. Gửi lại mã cách nhau tối thiểu **60 giây**, tối đa 3 mã mỗi giờ. Đặt lại xong thì **mọi thiết bị bị đăng xuất**, app xóa token và về màn Đăng nhập. Mật khẩu mới trùng mật khẩu cũ: `400 VALIDATION_ERROR` "Mật khẩu mới phải khác mật khẩu cũ", `resetToken` **vẫn còn** nên cho gõ lại ngay |
 | Hồ sơ cá nhân / Chỉnh sửa hồ sơ ✅ | `GET`, `PUT /api/users/me` | `PUT` từng phần. Mục tiêu: `DAILY`, `TRAVEL`, `WORK`, `EXAM`, `FUN`. Số phút mỗi ngày: 5, 10, 15, 30. Trình độ: `A1`, `B1`, `C1` |
 | Ảnh đại diện ✅ | `POST /api/users/me/avatar` (multipart, phần tên **`file`**), `DELETE ...` | Xem 5.2. App chọn ảnh bằng bộ chọn ảnh của hệ thống (không cần xin quyền), nén bằng `ImageCompressor` (xoay đúng chiều, dưới 2 MB), hiện bằng Glide; chưa có ảnh thì hiện chữ cái đầu của tên |
 | Thiết bị đăng nhập ✅ | `GET /api/users/me/sessions`, `DELETE /api/users/me/sessions/{familyId}`, `POST /api/auth/logout-all?keepCurrent=true` | `current = true` là máy này (không cho tự xóa ở danh sách, dùng Đăng xuất). Xóa máy khác thì máy đó bị đá ngay, cả WebSocket. Server chỉ lưu **tên máy** và **lần hoạt động cuối** (không có hệ điều hành hay vị trí), nên thẻ thiết bị khác chỉ hiện hai thông tin đó. Nút "Đăng xuất khỏi tất cả các thiết bị" của app là **tất cả máy KHÁC**: gọi `POST /api/auth/logout-all?keepCurrent=true` (một yêu cầu, máy đang cầm giữ nguyên token). Không truyền `keepCurrent` thì `logout-all` đăng xuất cả máy này |
-| Đổi mật khẩu ✅ | `PUT /api/users/me/password` | Trả token mới (4.2), app lưu ngay để máy này vẫn đăng nhập. Các máy khác bị đăng xuất. Sai mật khẩu hiện tại: `INVALID_CURRENT_PASSWORD` |
-| Cài đặt (Nhắc luyện tập, Giọng gia sư AI, Quyền riêng tư, thông báo) ✅ | `GET`, `PUT /api/users/me/settings` | Từng phần. Bảng trường ở 5.3. App kéo cài đặt về khi mở app và khi mở màn Cài đặt; đổi thì gửi lên, lỗi thì công tắc tự gạt lại. **Chưa làm:** đặt thông báo nhắc luyện tập theo lịch (WorkManager) và công tắc "Thông báo đẩy" của màn Thông báo |
+| Đổi mật khẩu ✅ | `PUT /api/users/me/password` | Trả token mới (4.2), app lưu ngay để máy này vẫn đăng nhập. Các máy khác bị đăng xuất. Sai mật khẩu hiện tại: `INVALID_CURRENT_PASSWORD`. Mật khẩu mới trùng mật khẩu hiện tại: `400 VALIDATION_ERROR` "Mật khẩu mới phải khác mật khẩu cũ" |
+| Cài đặt (Nhắc luyện tập, Giọng gia sư AI, Quyền riêng tư, thông báo) ✅ | `GET`, `PUT /api/users/me/settings` | Từng phần. Bảng trường ở 5.3. App kéo cài đặt về khi mở app và khi mở màn Cài đặt; đổi thì gửi lên, lỗi thì công tắc tự gạt lại. Nhắc luyện tập đặt báo thức trên máy theo `reminder*` (mục 10.3); công tắc "Bật thông báo khi không mở app" ở màn Thông báo là `pushEnabled` |
 | Người đã chặn (trong Quyền riêng tư) ✅ | `GET /api/conversations` (lọc `blockStatus = BLOCKED_BY_ME`), `POST /api/conversations/{id}/unblock` | Server không có API danh sách chặn riêng |
 | Đăng xuất ✅ | `POST /api/auth/logout` | App **luôn xóa token trên máy** dù gọi API lỗi (mất mạng, token hết hạn), vì người dùng đã chọn đăng xuất |
 
@@ -384,7 +410,7 @@ api.uploadAvatar(part).enqueue(...);                                            
 ### 5.3 Trường cài đặt (`Settings`)
 | Trường | Kiểu | Màn hình | Ghi chú |
 |---|---|---|---|
-| `reminderEnabled`, `reminderTime`, `reminderDays` | bool, `"HH:mm:ss"` (gửi `"HH:mm"`), số nguyên | Nhắc luyện tập | `reminderDays` là **mặt nạ bit**: bit0 = Thứ 2 … bit6 = Chủ nhật; 127 = mọi ngày. Dùng để đặt WorkManager (mục 10.3) |
+| `reminderEnabled`, `reminderTime`, `reminderDays` | bool, `"HH:mm:ss"` (gửi `"HH:mm"`), số nguyên | Nhắc luyện tập | `reminderDays` là **mặt nạ bit**: bit0 = Thứ 2 … bit6 = Chủ nhật; 127 = mọi ngày. Dùng để đặt báo thức nhắc luyện tập (mục 10.3) |
 | `aiSpeed` | số thực | Giọng gia sư AI | Chỉ nhận **0.75, 1.0, 1.25**; truyền vào `TextToSpeech.setSpeechRate` |
 | `aiShowSubtitle`, `aiShowTranslation` | bool | Giọng gia sư AI | |
 | `aiMemoryEnabled` | bool | Quyền riêng tư | AI nhớ các buổi trước |
@@ -441,7 +467,7 @@ Thẻ "Mục tiêu hôm nay" ở **Trang chủ** và màn **Mục tiêu hôm nay
 - Mục tiêu của **hôm nay** không đổi trong ngày. Người dùng bấm "Đổi" thì hồ sơ đổi ngay (`GET /api/users/me` thấy số mới) nhưng `goalMinutes` của hôm nay **giữ nguyên số cũ**, từ ngày mai mới dùng số mới. Vì vậy sau khi `PUT` thành công chỉ hiện thông báo "Mục tiêu mới được áp dụng vào ngày mai" và **đừng tự đổi con số `goalMinutes` đang hiển thị**.
 - Chuỗi: tăng 1 mỗi ngày đạt mục tiêu; bỏ một ngày là về 0 (kỷ lục `best` giữ nguyên). `streak.current` đã **tính cả hôm nay** nếu hôm nay đã đạt.
 
-**Dữ liệu thật chưa có.** Phút luyện chỉ được ghi khi một buổi luyện kết thúc, mà gia sư AI và gọi video **chưa làm**, nên hiện chưa ai luyện thật. Để dựng giao diện, dùng **API thử** (bật sẵn nếu bạn chạy bằng Docker; chạy tay thì đặt `PRACTICE_DEV=true` trong `backend/.env`). Khi các chức năng thật hoàn thành, API thử sẽ bị bỏ.
+**Dữ liệu thật:** phút luyện được ghi khi một buổi ghép cặp hoặc cuộc gọi bạn bè kết thúc (buổi với gia sư AI chờ Module 4). Muốn dựng nhanh các trạng thái mà không phải gọi thật, dùng **API thử** (bật sẵn nếu bạn chạy bằng Docker; chạy tay thì đặt `PRACTICE_DEV=true` trong `backend/.env`). Khi các chức năng thật hoàn thành, API thử sẽ bị bỏ.
 
 | Muốn thấy | Làm gì (Swagger, nhóm "9. Mục tiêu hôm nay", hai API đánh dấu tạm) |
 |---|---|
@@ -473,12 +499,12 @@ Mỗi lần gọi `POST` trả `counted` (false nếu dưới 30 giây) và `tod
 | Thu hồi tin của mình | | `DELETE /api/conversations/{id}/messages/{messageId}`, xem mục 6.4b |
 | Báo đã đọc | | `POST /api/conversations/{id}/read` `{upToMessageId}` |
 | Chặn / Bỏ chặn (tin nhắn khi chạm vào, menu `⋮`) | | `POST /api/conversations/{id}/block`, `.../unblock` |
-| Nút gọi góc phải | | Chỉ bật khi `friendStatus == "FRIENDS"` (gọi là Module 5c 🚧) |
+| Nút gọi góc phải | | Chỉ bật khi `friendStatus == "FRIENDS"` (gọi video, mục 6.8) |
 
 ### 6.2 Vòng đời kết nối WebSocket
 Tạo **một** `PairUpStompClient` dùng chung cả app (ví dụ trong một lớp `RealtimeManager`), không tạo mỗi màn một cái (server giới hạn 5 kết nối mỗi người).
 
-> **Đã làm sẵn trong app:** `data/ChatRealtime.java` (nối khi có màn đang hiện và đã đăng nhập, ngắt khi ra nền hoặc đăng xuất, mỗi lần nối tạo client mới, phát sự kiện về main thread), `data/ChatRepository.java` (REST), `chat/MessagesViewModel` (danh sách) và `chat/ChatViewModel` (một đoạn chat: gửi với `clientMsgId`, đang gửi / gửi lỗi / đã xem, đang nhập, lấy bù, tải tin cũ, chặn). Màn Tin nhắn, Tìm chat và Đoạn chat đã dùng dữ liệu thật; dữ liệu mẫu `ChatSampleData` đã bỏ. Chưa làm: dịch bằng ML Kit, thẻ lịch hẹn, trạng thái online, nút kết bạn.
+> **Đã làm sẵn trong app:** `data/ChatRealtime.java` (nối khi có màn đang hiện và đã đăng nhập, ngắt khi ra nền hoặc đăng xuất, mỗi lần nối tạo client mới, phát sự kiện về main thread), `data/ChatRepository.java` (REST), `chat/MessagesViewModel` (danh sách) và `chat/ChatViewModel` (một đoạn chat: gửi với `clientMsgId`, đang gửi / gửi lỗi / đã xem, đang nhập, lấy bù, tải tin cũ, chặn). Màn Tin nhắn, Tìm chat và Đoạn chat đã dùng dữ liệu thật; dữ liệu mẫu `ChatSampleData` đã bỏ. Đã có thêm: nút kết bạn, hẹn lịch luyện (báo thức trên máy). Chưa làm: dịch bằng ML Kit; trạng thái online của người khác (server chưa có, dải "đang online" đang ẩn); gửi ảnh, sửa, thu hồi tin (mục 6.4b, tạm hoãn).
 
 ```java
 PairUpStompClient ws = new PairUpStompClient(BuildConfig.WS_URL, client.http, client.session, new PairUpStompClient.Listener() {
@@ -538,7 +564,7 @@ Cuộc trò chuyện với người lạ sinh ra **ngay khi hai người đượ
 
 **Luôn sắp tin theo `id`, loại trùng theo `id` và `clientMsgId`.** Tin có thể đến sai thứ tự hoặc đến hai lần (ACK + lấy bù).
 
-### 6.4b Gửi ảnh, sửa tin, thu hồi tin ✅
+### 6.4b Gửi ảnh, sửa tin, thu hồi tin ✅ (backend xong, app CHƯA nối)
 
 **Các trường mới của tin (`message`, ở mọi API lịch sử và mọi sự kiện):** `type` (`TEXT` hoặc `IMAGE`), `imageUrl` (ảnh của tin `IMAGE`, tải bằng Glide; `null` với tin chữ), `editedAt` (có giá trị thì hiện nhãn "đã chỉnh sửa"), `deleted` (`true` thì hiện "Tin nhắn đã được thu hồi" **ở đúng chỗ đó**, `content` rỗng và `imageUrl` `null`). Tin cũ có `type = TEXT`, `editedAt = null`, `deleted = false`. Danh sách cuộc trò chuyện (`lastMessage`) cũng có các trường này: tin cuối là ảnh thì hiện "[Ảnh]", đã thu hồi thì hiện "Tin nhắn đã được thu hồi". Tin đã thu hồi **không tính vào `unreadCount`**.
 
@@ -592,7 +618,7 @@ Cần nhớ:
 - Bấm "Kết bạn" lặp lại vô hại. Bị từ chối thì gửi lại được **ngay**, không giới hạn số lần.
 - **Hủy bạn không có sự kiện:** người kia thấy trạng thái mới khi tải lại danh sách cuộc trò chuyện (nên tải lại khi mở màn Tin nhắn và khi nối lại WebSocket).
 - Lỗi: `403 BLOCKED` (đang chặn nhau: không gửi, không chấp nhận được), `409 NO_PENDING_REQUEST` (không còn lời mời để chấp nhận/từ chối: tải lại trạng thái), `404 NOT_FOUND`.
-- Người nhận đang offline không nhận được popup; lời mời vẫn hiện là `REQUEST_RECEIVED` trong danh sách. Thông báo đẩy (FCM) làm sau. Mục "lời mời kết bạn" trong màn Thông báo cần API danh sách thông báo, **chưa làm**: giai đoạn này dùng `friendStatus` và popup.
+- Người nhận đang offline không nhận được popup; lời mời vẫn hiện là `REQUEST_RECEIVED` trong danh sách, kèm thông báo đẩy FCM `FRIEND_REQUEST` (mục 10.2) và một dòng trong màn Thông báo (mục 6.9).
 
 ---
 
@@ -606,7 +632,7 @@ Hai người đã là bạn (`friendStatus == FRIENDS`, mục 6.7) và không ch
 >
 > **Cách dùng:** đoạn chat gọi `CallController.get().start(conversationId, peerId, name, avatarUrl)`, `MainActivity` tự mở màn gọi khi cuộc gọi đi, cuộc gọi đến hoặc vừa được nhận. Cuộc gọi đến qua WebSocket tự hiện màn trả lời có chuông; qua FCM thì chạm thông báo (`MainActivity.EXTRA_OPEN_CALL`), app hỏi `GET /api/calls/{id}` còn đổ chuông không rồi mới hiện. Nút Back lúc đang nói chuyện chỉ thu nhỏ; nút gọi trong đoạn chat đưa quay lại. Người kia rời phòng quá 15 giây thì app gác máy hộ.
 >
-> **Server đã có nhưng app chưa nối:** báo mic/camera cho người kia (`PUT /api/calls/{callId}/status`, xem "Báo mic và camera" bên dưới). **Chưa có:** tự đổi sang loa ngoài/tai nghe; nhiều thiết bị cùng tài khoản (xem quy tắc bên dưới).
+> **Báo mic/camera đã nối** (`call/CallMediaSync`, gửi lại trạng thái sau khi nối lại mạng; xem "Báo mic và camera" bên dưới). **Chưa có:** tự đổi sang loa ngoài/tai nghe; nhiều thiết bị cùng tài khoản (xem quy tắc bên dưới).
 
 | Bước | Người gọi | Người được gọi |
 |---|---|---|
@@ -647,12 +673,12 @@ App đang mở có thể nhận **cả** WebSocket lẫn FCM cho cùng một cu�
 
 **Quy tắc cần biết:**
 - **Bận** = đang nói chuyện, hoặc đang có cuộc đổ chuông chưa hết hạn, ở bất kỳ cuộc trò chuyện nào (cả vai người gọi lẫn người nhận). Người đang bận không gọi thêm được (`409 ALREADY_IN_CALL`).
-- **Cuộc gọi lỡ:** người gọi hủy, hết 60 giây, hoặc người được gọi đang bận → người được gọi có mục `MISSED_CALL` trong bảng thông báo (API danh sách thông báo làm ở chức năng Thông báo sau). Từ chối thì **không** ghi. Nút "Mời luyện lại" ở mục đó chính là gọi lại bằng API trên.
+- **Cuộc gọi lỡ:** người gọi hủy, hết 60 giây, hoặc người được gọi đang bận → người được gọi có mục `MISSED_CALL` trong màn Thông báo (mục 6.9). Từ chối thì **không** ghi. Nút "Mời luyện lại" ở mục đó chính là gọi lại bằng API trên.
 - **Phút luyện:** tính từ lúc nhận tới lúc kết thúc, tự cộng vào "Mục tiêu hôm nay" của **cả hai** (mục 5.4); dưới 30 giây không tính. Chi tiết buổi luyện hiện tên người kia, kind `HUMAN`.
 - **Chặn giữa chừng** (nút Chặn trong màn gọi): cuộc đang đổ chuông bị hủy, cuộc đang gọi bị kết thúc, cả hai nhận sự kiện. Phút đã nói vẫn được tính.
 - **Máy sập giữa cuộc:** server không biết (tiếng đi thẳng giữa hai máy). Khi SDK báo người kia đã rời phòng (`onUserOffline`) quá khoảng **15 đến 20 giây** thì gọi `POST /api/calls/{callId}/end`. Dự phòng: cuộc đang gọi quá **2 giờ** server tự kết thúc (và **không** ghi phút luyện cho cuộc đó vì không biết đã nói bao lâu).
 - **Nhiều thiết bị cùng tài khoản:** chuông kêu trên mọi máy; máy nhận sẽ vào phòng. Máy còn lại nhận WS `ACCEPTED` **không có** `agora` (đó là dấu hiệu "máy khác đã nhận" → tắt chuông). Chưa làm kỹ hơn ở giữa kỳ.
-- **Báo cáo người dùng** trong màn gọi chưa có API (thuộc chức năng Báo cáo sau).
+- **Báo cáo người dùng** trong màn gọi: `POST /api/reports` với `conversationId` (quy tắc ở mục 6.10, phần Báo cáo); app đã có `call/ReportUserBottomSheetFragment`.
 
 **Thử mà không cần hai điện thoại:** dùng Swagger (đăng nhập hai tài khoản ở hai tab, làm bạn, gọi bằng tài khoản này và nhận bằng tài khoản kia). Phần Agora cần App ID thật nên thử trên máy thật hoặc máy ảo có camera giả.
 
@@ -660,7 +686,7 @@ App đang mở có thể nhận **cả** WebSocket lẫn FCM cho cùng một cu�
 
 Màn Thông báo lấy dữ liệu từ server thay cho `NotificationSampleData`.
 
-> **Đã làm sẵn trong app:** `data/NotificationRepository`, `notifications/NotificationsViewModel` và `NotificationsFragment` (danh sách phân trang, lọc Chưa đọc, đánh dấu đã đọc, Chấp nhận / Từ chối kết bạn ngay trên thẻ, chạm thẻ để mở đoạn chat, công tắc "Bật thông báo khi không mở app" đồng bộ `pushEnabled`). Danh sách tự cập nhật khi nhận sự kiện kết bạn hoặc cuộc gọi qua WebSocket. "Mời luyện lại" hiện chỉ mở đoạn chat vì màn gọi video chưa nối Agora (sẽ gọi `POST /api/conversations/{id}/call` khi có). Hiện server ghi bốn loại thông báo (xem bảng); các loại khác (tin nhắn, lên trình độ, hệ thống) làm ở chức năng sau.
+> **Đã làm sẵn trong app:** `data/NotificationRepository`, `notifications/NotificationsViewModel` và `NotificationsFragment` (danh sách phân trang, lọc Chưa đọc, đánh dấu đã đọc, Chấp nhận / Từ chối kết bạn ngay trên thẻ, chạm thẻ để mở đoạn chat, công tắc "Bật thông báo khi không mở app" đồng bộ `pushEnabled`). Danh sách tự cập nhật khi nhận sự kiện kết bạn hoặc cuộc gọi qua WebSocket. "Mời luyện lại" gọi video lại ngay qua `CallController` (đang có cuộc gọi thì chỉ đưa về màn gọi). Hiện server ghi bốn loại thông báo (xem bảng); các loại khác (tin nhắn, lên trình độ, hệ thống) làm ở chức năng sau.
 
 | Màn hình | API |
 |---|---|
@@ -690,7 +716,7 @@ Màn Thông báo lấy dữ liệu từ server thay cho `NotificationSampleData`
 - Công tắc "Bật thông báo khi không mở app" trong sheet tùy chọn tương ứng với `pushEnabled` trong cài đặt (mục 5.3).
 - Tin nhắn mới **không** nằm trong danh sách này (chỉ có thông báo đẩy FCM, xem mục 10.2). Thông báo cũ hơn 90 ngày bị server xóa.
 
-### 6.10 Luyện với người (ghép cặp) ✅ (Module 2, Bước A)
+### 6.10 Luyện với người (ghép cặp) ✅ (Module 2, Bước A; backend xong, app CHƯA nối nút "+")
 
 Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (mục 6.2): server coi "đang kết nối WebSocket" là "đang online". Chi tiết sự kiện ở `docs/websocket.md` mục 13.
 
@@ -737,7 +763,7 @@ Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (m
 **`GET /api/progress`:** `streak` (giống mục 5.4), `today` (mục tiêu hôm nay), `totals` (số **giây** tuần này, tháng này, tất cả, tách AI và người), `chart` (mỗi ngày một cột, **cũ nhất ở đầu**, đủ `days` ngày kết thúc ở hôm nay: tab Tuần dùng `days=7`, tab Tháng `days=30`) và `level` (tiến độ lên trình độ kế tiếp). Ngày tính theo giờ Việt Nam.
 - `level.percent` là trung bình ba điều kiện: `minutes` (số phút nói tích lũy kể từ lần đổi trình độ, mỗi ngày tính tối đa 60 phút), `streak` (chuỗi ngày đạt mục tiêu dài nhất, cần 7 ngày liên tiếp), `score` (điểm AI trung bình). Mỗi điều kiện có `required`, `current`, `percent`, `available`. **`score.available = false`** cho tới khi có gia sư AI: hiện "sắp có" thay vì 0%. Vì vậy `level.percent` hiện **tối đa khoảng 67%**.
 - Đã ở C2: `level.nextLevel`, `minutes`, `streak`, `score` là `null` và `percent = 100`.
-- **Chưa có "thay đổi kỹ năng"** (ngữ pháp, từ vựng, độ trôi chảy): đó là điểm do gia sư AI chấm. Màn hình phần này vẫn dùng dữ liệu giả.
+- **Chưa có "thay đổi kỹ năng"** (ngữ pháp, từ vựng, độ trôi chảy): đó là điểm do gia sư AI chấm. Màn hình phần này hiện "sắp có", không bịa số.
 
 **`GET /api/users/me/level-history`:** `currentLevel`, `changedAt` và `entries` **cũ nhất ở đầu** (luôn có ít nhất một bước: trình độ chọn lúc đăng ký, `reason = INITIAL`). Các bước `AUTO` chỉ xuất hiện khi hệ thống tự nâng trình độ (làm cùng gia sư AI), nên hiện giờ danh sách chỉ có một bước. Người dùng **không tự đổi trình độ được**.
 
@@ -760,16 +786,14 @@ Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (m
 
 Đã làm đủ: xem mục 6.10 (ghép cặp, bộ lọc, Next, kết thúc, mic/camera, đánh giá 👍/👎, báo cáo, chặn).
 
-### 7.3 Chat trong phòng và dịch (Module 3) 🚧
-| Màn hình | API / kênh dự kiến |
-|---|---|
-| Phòng chat trong lúc nói | WS gửi `/app/chat/send`, nhận `/user/queue/chat`, gửi "đang gõ" `/app/chat/typing` |
-| Lịch sử chat của buổi | `GET /api/chat/{sessionId}/messages` |
-| Nhận diện và dịch | **Trên máy**: ML Kit Language ID để đoán ngôn ngữ, ML Kit Translation để dịch. Không cần API |
+### 7.3 Dịch tin nhắn (Module 3) 🚧
+**Chat trong phòng không có kênh riêng** (đã chốt): chat lúc gọi chính là tin nhắn riêng với `session.conversationId` (mục 6.10), nên các kênh `/app/chat/*` và API `/api/chat/*` trong bản phác thảo cũ **không làm**. Phần còn lại của Module 3 là dịch, làm **trên máy**: ML Kit Language ID để đoán ngôn ngữ, ML Kit Translation để dịch. Không cần API.
 
 Làm phần dịch bằng ML Kit ngay được: tải mô hình tiếng Anh ↔ tiếng Việt một lần (`RemoteModelManager`), sau đó dịch ngoại tuyến. Nên tải khi có Wi-Fi.
 
 ### 7.4 Gia sư AI (Module 4) 🚧
+> API chính thức theo đặc tả `PairUp-v2-DacTa-Module.md` (Module 4, Module 8); bảng dưới là phác thảo. App hiện chỉ có `ai/AiVoiceFragment` (cài đặt giọng: `aiSpeed`, phụ đề, dịch), và `home/HomeSampleData` (chủ đề gợi ý giả) chờ thay bằng API chủ đề.
+
 Màn hình: Luyện nói theo chủ đề, Chi tiết buổi luyện AI, Bài học buổi trước, Giọng gia sư AI.
 
 | Bước | API / kênh dự kiến |
@@ -802,7 +826,7 @@ Backend đã làm: **xem mục 6.8** (API, sự kiện WebSocket, thông báo đ
 | Kết thúc | `POST /api/calls/{id}/end` |
 | Trạng thái | WS `/user/queue/call`: `INVITE`, `ACCEPTED`, `REJECTED`, `CANCELLED`, `EXPIRED`, `BUSY`, `ENDED` |
 
-Việc **chỉ phía app** làm được, nên thử sớm (không cần backend):
+Việc **chỉ phía app** (đã làm: màn cuộc gọi đến lúc khóa máy, Foreground Service, chuông; **chưa làm**: bong bóng nổi):
 - **Màn cuộc gọi đến lúc khóa máy / app tắt:** thông báo `fullScreenIntent` + `IMPORTANCE_HIGH` kênh riêng; `FirebaseMessagingService.onMessageReceived` chạy cả khi app đã tắt (nhận loại *data message*, **không dùng *notification message***, vì loại đó không chạy code của bạn khi app nền).
 - **Giữ cuộc gọi khi người dùng ra màn hình chính:** Foreground Service (loại microphone/camera), có thông báo cố định.
 - **Bong bóng nổi khi đang gọi mà ra khỏi app:** cần quyền vẽ đè (`SYSTEM_ALERT_WINDOW`) hoặc API Bubbles; bắt đầu bằng thông báo trong foreground service, cân nhắc thêm bong bóng sau.
@@ -815,7 +839,7 @@ Việc **chỉ phía app** làm được, nên thử sớm (không cần backend
 | Lịch sử luyện tập (người) | ✅ `GET /api/history/matches`, xem mục 6.11. Lịch sử luyện với AI chờ gia sư AI |
 | Tiến bộ (Tuần/Tháng/Tất cả), Chuỗi ngày luyện | ✅ `GET /api/progress`, `GET /api/users/me/level-history`, xem mục 6.11. "Thay đổi kỹ năng" chờ gia sư AI |
 | Thông báo | ✅ đã làm, xem mục 6.9 (`GET /api/notifications`, `PUT .../read`, `PUT .../read-all`) và mục 6.8 (đăng ký mã FCM) |
-| Nhắc luyện tập | **Trên máy**: WorkManager theo `Settings.reminder*` ✅ (mục 10.3) |
+| Nhắc luyện tập, hẹn lịch luyện | ✅ **Trên máy**: báo thức `AlarmManager` theo `Settings.reminder*` (mục 10.3) |
 | Báo lỗi, Gửi góp ý | ✅ `POST /api/feedback` và `POST /api/feedback/{id}/screenshot` (ảnh chụp màn hình), xem mục 6.11 |
 | Báo cáo người dùng | ✅ `POST /api/reports`, xem mục 6.10 |
 | Điều khoản | Màn hình tĩnh (nội dung trong app hoặc liên kết web) |
@@ -826,6 +850,8 @@ Việc **chỉ phía app** làm được, nên thử sớm (không cần backend
 ---
 
 ## 8. Offline với Room
+
+> **App hiện chưa dùng Room**: các màn tải lại từ server khi mở. Phần dưới là hướng làm nếu sau này cần chạy offline.
 
 Nguyên tắc: **Room là nguồn dữ liệu duy nhất cho giao diện.** Màn hình chỉ quan sát Room (`LiveData<List<...>>`); mạng chỉ làm một việc là ghi vào Room. Nhờ vậy mở app là có ngay dữ liệu cũ, mất mạng vẫn xem được.
 
@@ -860,14 +886,14 @@ Chọn bản nào bằng `BuildConfig` hoặc một cờ trong `ServiceLocator`.
 
 Cách khác cho API REST: `MockWebServer` (hoặc một server giả nhỏ) trả JSON mẫu theo đặc tả. Dùng khi muốn kiểm tra cả lớp Retrofit.
 
-Chức năng làm **độc lập hoàn toàn** (không cần backend): dịch ML Kit, nhận diện giọng nói, TTS, màn hình cuộc gọi đến + FCM, WorkManager nhắc luyện tập, thử SDK gọi video giữa hai máy.
+Chức năng làm **độc lập hoàn toàn** (không cần backend) còn lại: dịch ML Kit, nhận diện giọng nói và TTS cho gia sư AI.
 
 ---
 
 ## 10. Việc đặc biệt của từng nền tảng
 
 ### 10.1 Chạy nền và thông báo
-- Android 13+ phải xin `POST_NOTIFICATIONS` lúc chạy; xin ở thời điểm hợp lý (sau đăng ký, hoặc khi bật nhắc luyện tập), không xin ngay lúc mở app.
+- Android 13+ phải xin `POST_NOTIFICATIONS` lúc chạy; xin ở thời điểm hợp lý (sau đăng ký, hoặc khi bật nhắc luyện tập), không xin ngay lúc mở app. Kiểm tra quyền bằng `core/NotificationPermission.isGranted(context)`: Android 8 đến 12 không có quyền này nên `checkSelfPermission(POST_NOTIFICATIONS)` luôn báo từ chối (lỗi này từng làm mất mọi thông báo trên các máy đó).
 - Tạo kênh thông báo riêng: *Tin nhắn*, *Cuộc gọi đến* (ưu tiên cao, chuông), *Nhắc luyện tập*.
 - Nhận thông báo đẩy khi app tắt: dùng *data message* và tự dựng thông báo trong `FirebaseMessagingService` (cần cho cuộc gọi đến và để cập nhật Room).
 
@@ -877,7 +903,7 @@ Chức năng làm **độc lập hoàn toàn** (không cần backend): dịch ML
 >
 > **Cần `android/app/google-services.json` (KHÔNG commit, đã nằm trong `.gitignore`):** xin bạn backend (dự án Firebase `pairup-d46bb`, gói `com.example.pairup`) rồi đặt vào `android/app/`. Không có file thì app vẫn build và chạy bình thường, chỉ không nhận thông báo đẩy. Muốn thử đẩy thật cần emulator có Google Play (ví dụ ảnh `google_apis_playstore`) hoặc máy thật, và backend chạy với `PUSH_MODE=fcm` + `FIREBASE_CREDENTIALS_FILE`.
 >
-> **Còn lại:** cuộc gọi đến hiện mới là thông báo ưu tiên cao có chuông lặp (chạm mở đoạn chat); màn "cuộc gọi đến" toàn màn hình có nút Nhận/Từ chối làm cùng lúc nối Agora.
+> **Cuộc gọi đến** lúc khóa máy dùng `setFullScreenIntent` mở thẳng màn trả lời. **Chưa thử thật:** máy ảo không đăng nhập Google nên Firebase trả `UNREGISTERED` và server xóa mã; cần điện thoại thật hoặc máy ảo đã đăng nhập tài khoản Google.
 1. Tạo dự án Firebase, thêm `google-services.json` vào app (không commit khóa riêng của server).
 2. Lấy token: `FirebaseMessaging.getInstance().getToken()`; gửi lên server bằng `POST /api/notifications/register-token` sau mỗi lần đăng nhập, mỗi lần mở app và khi `onNewToken` chạy.
 3. Đăng xuất: gọi `POST /api/notifications/unregister-token` **trước** khi đăng xuất để không nhận thông báo của tài khoản cũ.
@@ -898,8 +924,8 @@ Chức năng làm **độc lập hoàn toàn** (không cần backend): dịch ML
 - Tin cùng cuộc trò chuyện chưa kịp giao thì FCM chỉ giữ tin mới nhất (khóa gộp), nên máy tắt lâu mở lên không nhận một loạt: nhớ lấy `unreadCount` từ tin cuối thay vì tự đếm số thông báo nhận được. Tin thiếu thì lấy bù qua `GET /api/conversations/{id}/messages?after=...` (mục 6.5).
 - Thông báo trong danh sách (mục 6.9) được server tự dọn sau 90 ngày.
 
-### 10.3 Nhắc luyện tập ✅ (đủ dữ liệu để làm ngay)
-Đọc `Settings` (mục 5.3), đăng ký `PeriodicWorkRequest`/`OneTimeWorkRequest` (hoặc `AlarmManager` nếu cần đúng giờ), kiểm tra `reminderDays` bằng `(1 << dayIndex) & reminderDays`, hiện thông báo kênh *Nhắc luyện tập*. Đặt lại lịch mỗi khi người dùng đổi cài đặt và sau khi khởi động lại máy. Tắt khi `reminderEnabled = false` hoặc đã đăng xuất.
+### 10.3 Nhắc luyện tập và hẹn lịch luyện ✅ (đã làm)
+Gói `core/reminder/`: `ReminderPlan` tính giờ báo kế tiếp (thuần, có test; `reminderDays` bit0 = Thứ 2 … bit6 = Chủ nhật), `ReminderScheduler` đặt **báo thức đúng giờ** bằng `AlarmManager` (quyền `USE_EXACT_ALARM`; Android 12 trở xuống dùng `SCHEDULE_EXACT_ALARM`), `ReminderReceiver` hiện thông báo và đặt lại lịch sau khi khởi động máy hoặc cập nhật app. Lịch được đặt lại khi mở app và khi cài đặt đổi (`data/SettingsSync`), bị xóa khi đăng xuất. Hẹn lịch luyện với bạn trong đoạn chat (`chat/SchedulePracticeFragment`) cũng là báo thức **chỉ trên máy mình**, không gửi lên server nên người kia không biết. Người dùng chưa cho phép thông báo thì không hiện gì.
 
 ### 10.4 Giữ ổn định
 - Xoay màn hình/đổi cấu hình: dữ liệu ở ViewModel/Room, đừng gọi lại API khi xoay.
@@ -910,21 +936,21 @@ Chức năng làm **độc lập hoàn toàn** (không cần backend): dịch ML
 
 ## 11. Câu hỏi cả nhóm cần chốt (ảnh hưởng tới app)
 
-1. **SDK gọi video/thoại:** Agora (đặc tả giả định) hay lựa chọn khác? Cần chốt trước khi viết module 2 và 5c, và để backend biết cách tạo token.
-2. **Firebase:** ai tạo dự án, ai giữ khóa dịch vụ (server) và `google-services.json` (app). Cần cho FCM (cuộc gọi đến, thông báo).
-3. **Tên miền + HTTPS** cho bản chạy thật (Android chặn HTTP thường và `ws://` ngoài bản debug).
-4. **`minSdk`:** ảnh hưởng `java.time` (cần ≥ 26 hoặc desugaring), quyền thông báo, Foreground Service.
-5. **Thứ tự backend làm tiếp** (đề xuất: kết bạn → thử SDK gọi + FCM → ghép cặp và phòng gọi → chat phòng → gia sư AI → tiến bộ/thông báo). Muốn chức năng nào trước, báo bạn backend.
+1. ~~SDK gọi video/thoại~~ **Đã chốt:** Agora (mục 6.8).
+2. ~~Firebase~~ **Đã chốt:** dự án `pairup-d46bb`. Khóa của server và `google-services.json` do bạn backend giữ, đưa riêng, không commit.
+3. **Tên miền + HTTPS** cho bản chạy thật (Android chặn HTTP thường và `ws://` ngoài bản debug): **chưa có**, làm cùng lúc triển khai VPS.
+4. ~~`minSdk`~~ **Đã chốt:** 26 (dùng được `java.time`, không cần desugaring).
+5. **Còn mở:** khi nào nối gửi ảnh, sửa, thu hồi tin và ghép cặp từ nút "+" (backend đã xong, app tạm hoãn); làm gia sư AI (Module 4, 8) và dịch ML Kit (Module 3).
 
 ---
 
 ## 12. Thứ tự làm đề xuất cho app
 
-1. Dựng dự án, chép 4 file mẫu, cấu hình địa chỉ server, `EncryptedTokenStore`. Chạy được `GET /api/users/me` sau đăng nhập.
-2. **Module 1 ✅:** Splash, Đăng nhập, Đăng ký 4 bước + nhập mã, Quên mật khẩu, Hồ sơ, Chỉnh sửa, Ảnh đại diện, Đổi mật khẩu, Thiết bị, Cài đặt.
-3. **Tin nhắn ✅:** danh sách chat → màn chat → gửi/nhận thời gian thực → lấy bù → đã đọc → chặn. Có Room.
-4. **Song song, độc lập:** ML Kit dịch, SpeechRecognizer + TTS, WorkManager nhắc luyện tập, thử FCM + màn cuộc gọi đến, thử SDK gọi giữa hai máy.
-5. Giao diện 🚧 bằng dữ liệu giả: Trang chủ, Ghép cặp, Phòng nói chuyện, Gia sư AI, Tiến bộ, Lịch sử, Thông báo, Kết bạn, Góp ý/Báo cáo.
-6. Khi backend xong từng phần: thay `Fake...` bằng `Remote...`, đối chiếu Swagger, đổi trạng thái 🚧 → ✅ trong tài liệu này.
+1. **Đã xong:** dựng dự án, Module 1, tin nhắn, kết bạn, gọi video, thông báo và FCM, Tiến bộ, lịch sử, góp ý, nhắc luyện tập.
+2. **Tiếp theo:** gia sư AI. Làm trước SpeechRecognizer + TextToSpeech với "AI giả" (mục 7.4) trong lúc chờ backend Module 4.
+3. Khi nhóm quyết định: nối gửi ảnh, sửa, thu hồi tin (mục 6.4b) và ghép cặp từ nút "+" (mục 6.10; khai báo Retrofit có sẵn trong bản mẫu, mục 3.3).
+4. Dịch tin nhắn bằng ML Kit (mục 7.3).
+5. Trước khi phát hành: thử thông báo đẩy và gọi video trên hai điện thoại thật; đổi địa chỉ server sang HTTPS.
+6. Xong phần nào: đối chiếu Swagger và cập nhật bảng ở mục 1.1 của tài liệu này.
 
 > Hỏi gì không rõ: xem Swagger trước, rồi `docs/websocket.md`, rồi đặc tả `PairUp-v2-DacTa-Module.md`; mâu thuẫn thì code backend + Swagger là đúng.

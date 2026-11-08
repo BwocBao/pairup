@@ -72,5 +72,5 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 
 ## Kiểm thử
 
-- Backend: `AdminAuthTest`, `AdminUserTest`, `AdminReportTest`, `AdminSessionTest`, `AdminLogFeedbackTest`, `AdminMetricsTest` (chạy trên PostgreSQL và Redis thật bằng Testcontainers, đi qua cả Spring Security).
+- Backend: `AdminAuthTest`, `AdminUserTest`, `AdminReportTest`, `AdminReportChatTest` (đoạn chat có ảnh, tin đã sửa, đã thu hồi), `AdminSessionTest`, `AdminLogFeedbackTest`, `AdminMetricsTest` (chạy trên PostgreSQL và Redis thật bằng Testcontainers, đi qua cả Spring Security).
 - Web: `npm test` (client API: token, làm mới dùng chung, lỗi; các trang đăng nhập, người dùng, chi tiết người dùng, chi tiết báo cáo, tổng quan, hệ thống; định tuyến và chặn trang khi chưa đăng nhập).

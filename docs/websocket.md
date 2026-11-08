@@ -90,7 +90,7 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | Server trả | `/user/queue/match` | `{"type":"MATCH_FOUND","session":{...}}` | Đã tìm được người luyện, kèm `conversationId` (chat trong lúc gọi) và thông tin vào phòng gọi của riêng bạn (mục 13) |
 | Server trả | `/user/queue/session` | `{"type":"PEER_DISCONNECTED" / "PEER_RECONNECTED" / "PEER_MEDIA" / "SESSION_ENDED", "sessionId":"...", ...}` | Người kia rớt mạng, quay lại, bật/tắt mic hoặc camera, hoặc buổi luyện đã kết thúc (mục 13) |
 
-Các chức năng sau (phòng chat nhóm, gia sư AI) sẽ thêm kênh vào bảng này.
+Gia sư AI (Module 4, chưa làm) sẽ thêm `/app/ai/say`, `/app/ai/interrupt`, `/app/ai/hint` và `/user/queue/ai` vào bảng này (xem đặc tả). Không có kênh chat riêng cho phòng luyện: chat lúc gọi dùng chính tin nhắn riêng (mục 9, 13).
 
 **Luôn lấy "người gửi" từ server.** Đừng gửi trường kiểu `fromUserId` trong nội dung vì server không tin nó, danh tính lấy từ token lúc `CONNECT`.
 
@@ -125,7 +125,7 @@ WebSocket **không đảm bảo giao tin**: tin gửi lúc bạn đang rớt m�
    - nếu `accessToken` đã hết hạn thì **làm mới bằng HTTP trước** (`POST /api/auth/refresh`, chỉ một lần dù nhiều nơi cùng cần);
    - mở WebSocket, gửi `CONNECT` kèm token;
    - **đăng ký lại mọi kênh** (kết nối mới không nhớ gì);
-   - **lấy bù dữ liệu đã lỡ bằng API thường** (tin nhắn từ lần cuối nhận, trạng thái ghép cặp hiện tại). Các API này sẽ có cùng từng chức năng.
+   - **lấy bù dữ liệu đã lỡ bằng API thường** (tin nhắn từ lần cuối nhận, trạng thái ghép cặp hiện tại). Xem từng chức năng: tin nhắn mục 9, cuộc gọi mục 12, ghép cặp mục 13.
 4. Khi app xuống nền lâu, nên đóng kết nối. Cuộc gọi đến lúc app đóng sẽ dùng thông báo đẩy (FCM), không dùng WebSocket.
 5. Gặp `4401`: **dừng**, không thử nối lại bằng token cũ.
 
@@ -290,8 +290,8 @@ Hủy bạn **không** có sự kiện: người kia thấy trạng thái mới 
 - **Đang chặn nhau** (một chiều nào cũng tính): không gửi lời mời được, không chấp nhận được (`403 BLOCKED`); vẫn từ chối được. Chặn **không** đổi trạng thái bạn bè: bỏ chặn thì trở về như trước.
 - **Hủy bạn** chỉ đưa về `NONE`; cuộc trò chuyện và tin nhắn vẫn còn, vẫn nhắn được, chỉ không gọi được.
 - Lỗi thường gặp: `404 NOT_FOUND` (không thuộc cuộc trò chuyện), `403 BLOCKED`, `409 NO_PENDING_REQUEST` (chấp nhận/từ chối khi không có lời mời của người kia đang chờ: tải lại trạng thái). Hai thiết bị cùng bấm "Chấp nhận" thì thiết bị sau vẫn nhận `200 FRIENDS`.
-- Lời mời, "đã là bạn" và "bị từ chối" cũng được ghi vào bảng `notification` (lời mời có trạng thái đã xử lý để ẩn nút); **API danh sách thông báo làm ở chức năng Thông báo sau**, hiện chưa có.
-- Người nhận đang offline không nhận được sự kiện WebSocket: lời mời vẫn hiện ở `friendStatus = REQUEST_RECEIVED` trong danh sách cuộc trò chuyện. Thông báo đẩy FCM sẽ bổ sung sau.
+- Lời mời, "đã là bạn" và "bị từ chối" cũng được ghi vào bảng `notification` (lời mời có trạng thái đã xử lý để ẩn nút) và hiện ở màn Thông báo (`GET /api/notifications`, `docs/android-guide.md` mục 6.9).
+- Người nhận đang offline không nhận được sự kiện WebSocket: lời mời vẫn hiện ở `friendStatus = REQUEST_RECEIVED` trong danh sách cuộc trò chuyện, kèm thông báo đẩy FCM `FRIEND_REQUEST` (`docs/android-guide.md` mục 10.2).
 
 ## 12. Cuộc gọi video
 
@@ -335,7 +335,7 @@ Nội dung: `{"type":"...","sessionId":"<uuid>","reason":null,"byPeer":null,"dur
 | `PEER_DISCONNECTED` | Người kia mất kết nối WebSocket | | Hiện "đang chờ bạn ấy quay lại" (khoảng 30 giây) |
 | `PEER_RECONNECTED` | Người kia đã quay lại | | Bỏ thông báo trên |
 | `PEER_MEDIA` | Người kia bật/tắt mic hoặc camera (họ gọi `PUT /api/match/sessions/{id}/status`) | `mic`, `camera`: trạng thái ĐẦY ĐỦ hiện tại của người kia (`true` bật, `false` tắt, `null` chưa báo lần nào) | Cập nhật biểu tượng mic/camera của người kia. Mở lại app giữa buổi thì đọc `peerMic`, `peerCamera` ở `GET /api/match/current` |
-| `SESSION_ENDED` | Buổi kết thúc: người kia bấm kết thúc hoặc Next, mất kết nối quá lâu, hoặc một bên chặn người kia | `reason` (`END`, `NEXT`, `DISCONNECT`), `byPeer` (true nếu **người kia** kết thúc), `durationSeconds`, `conversationId` | Rời phòng gọi, hiện màn kết thúc: nút "Lưu bạn luyện" (kết bạn qua `conversationId`), báo cáo, chặn, tìm tiếp |
+| `SESSION_ENDED` | Buổi kết thúc: người kia bấm kết thúc hoặc Next, mất kết nối quá lâu, một bên chặn người kia, hoặc admin khóa một bên | `reason` (`END`, `NEXT`, `DISCONNECT`, `BANNED`), `byPeer` (true nếu **người kia** kết thúc), `durationSeconds`, `conversationId` | Rời phòng gọi, hiện màn kết thúc: nút "Lưu bạn luyện" (kết bạn qua `conversationId`), báo cáo, chặn, tìm tiếp |
 
 Sự kiện **chỉ đẩy sau khi dữ liệu đã lưu xong**, và người bấm cũng nhận `SESSION_ENDED` (máy khác của họ biết). Ai lỡ sự kiện thì dùng `GET /api/match/current` (đang `MATCHED` hay đã `IDLE`) và `POST /api/match/sessions/{id}/end` (bấm lặp lại trả kết quả cuối).
 
