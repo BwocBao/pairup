@@ -197,6 +197,10 @@ public final class ReminderScheduler {
         }
     }
 
+    /**
+     * Đọc danh sách lịch hẹn đã lưu (mảng JSON trong SharedPreferences riêng của app). Phải lưu lại vì khi máy khởi động lại hệ điều hành XÓA hết báo thức;
+     * {@link #rescheduleAll} đọc danh sách này để đặt lại. Dữ liệu hỏng thì coi như rỗng (mất lịch cũ còn hơn làm app lỗi).
+     */
     @NonNull
     private static List<Appointment> loadAppointments(@NonNull Context context) {
         List<Appointment> out = new ArrayList<>();
@@ -217,6 +221,7 @@ public final class ReminderScheduler {
         return out;
     }
 
+    /** Ghi lại danh sách lịch hẹn dưới dạng mảng JSON (xem {@link #loadAppointments}). Không ghi được thì giữ nguyên bản cũ. */
     private static void saveAppointments(@NonNull Context context, @NonNull List<Appointment> appointments) {
         JSONArray array = new JSONArray();
         try {

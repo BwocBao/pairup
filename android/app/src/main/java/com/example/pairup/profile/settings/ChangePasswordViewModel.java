@@ -28,6 +28,10 @@ public class ChangePasswordViewModel extends ViewModel {
         this.repository = repository;
     }
 
+    /**
+     * Đổi mật khẩu. Server trả cặp token MỚI và vô hiệu hóa token cũ (các máy khác bị đăng xuất); {@code AuthRepository} đã lưu token mới nên máy này vẫn đăng nhập.
+     * Đang gửi thì bỏ qua lần bấm thêm. Mật khẩu mới trùng mật khẩu cũ bị server từ chối (VALIDATION_ERROR) và câu lỗi hiện ở {@link #getError()}.
+     */
     public void changePassword(String currentPassword, String newPassword) {
         if (Boolean.TRUE.equals(busy.getValue())) {
             return;

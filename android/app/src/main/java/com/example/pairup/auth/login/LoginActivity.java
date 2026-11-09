@@ -122,6 +122,10 @@ public class LoginActivity extends BaseActivity {
         viewModel.login(email, password);
     }
 
+    /**
+     * Quan sát kết quả từ LoginViewModel. Thành công thì mở màn chính rồi {@code finish()} để nút Back không quay lại màn đăng nhập. Sự kiện bọc trong {@code Event} và chỉ
+     * lấy một lần ({@code getContentIfNotHandled}) để xoay màn hình không hiện lại toast hay mở lại màn chính.
+     */
     private void observeLogin() {
         viewModel.getBusy().observe(this, busy -> {
             boolean running = Boolean.TRUE.equals(busy);

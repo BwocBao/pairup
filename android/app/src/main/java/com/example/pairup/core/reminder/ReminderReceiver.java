@@ -30,6 +30,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
     private static final String TAG_DAILY = "reminder_daily";
     private static final String TAG_APPOINTMENT = "reminder_appointment";
 
+    /** Hệ điều hành gọi khi báo thức nổ hoặc máy vừa khởi động. Phân theo hành động của Intent. */
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
@@ -37,7 +38,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
             return;
         }
         switch (action) {
-            case ReminderScheduler.ACTION_DAILY: {
+            case ReminderScheduler.ACTION_DAILY: {      // nhắc luyện mỗi ngày: chỉ hiện nếu cài đặt còn bật, và LUÔN đặt báo thức của lần kế tiếp (báo thức chỉ nổ một lần)
                 SharedPreferences prefs = SettingsPrefs.get(context);
                 if (prefs.getBoolean(SettingsPrefs.KEY_REMINDER_ENABLED, false)) {
                     showDaily(context);
@@ -45,14 +46,14 @@ public final class ReminderReceiver extends BroadcastReceiver {
                 ReminderScheduler.scheduleDaily(context);          // đặt lần kế tiếp
                 break;
             }
-            case ReminderScheduler.ACTION_APPOINTMENT: {
+            case ReminderScheduler.ACTION_APPOINTMENT: {      // báo thức hẹn lịch luyện với một bạn: hiện rồi xóa khỏi danh sách đã lưu
                 long at = intent.getLongExtra(ReminderScheduler.EXTRA_APPOINTMENT_MILLIS, 0);
                 String name = ReminderScheduler.peerNameOf(intent);
                 showAppointment(context, at, name == null ? "" : name);
                 ReminderScheduler.onAppointmentFired(context, at);
                 break;
             }
-            case Intent.ACTION_BOOT_COMPLETED:
+            case Intent.ACTION_BOOT_COMPLETED:      // máy khởi động lại hoặc app vừa được cập nhật: báo thức đã bị xóa, đặt lại tất cả
             case Intent.ACTION_MY_PACKAGE_REPLACED:
                 ReminderScheduler.rescheduleAll(context);
                 break;
@@ -74,6 +75,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
         post(context, TAG_APPOINTMENT, (int) (appointmentMillis / 60_000L), title, text);
     }
 
+    /** Hiện một thông báo nhắc. Cặp (tag, id) làm khóa: nhắc hằng ngày dùng id cố định (ghi đè nhau), mỗi lịch hẹn một id theo giờ hẹn (không đè nhau). */
     private static void post(@NonNull Context context, @NonNull String tag, int id, @NonNull String title, @NonNull String text) {
         if (!ReminderScheduler.canNotify(context)) {
             return;             // người dùng đã từ chối quyền thông báo (Android 13+): không hiện được

@@ -46,6 +46,11 @@ public final class CallForegroundService extends Service {
         context.stopService(new Intent(context, CallForegroundService.class));
     }
 
+    /**
+     * Bật chế độ "dịch vụ nền" kèm thông báo cố định để hệ điều hành KHÔNG cắt micro và camera khi người dùng ra màn hình chính. Từ Android 10 bật kèm
+     * loại dịch vụ micro và camera (khai báo cả trong AndroidManifest) để hệ điều hành cho phép tiếp tục dùng chúng khi app ở nền. Kênh thông báo mức THẤP (không âm thanh); chạm vào thông báo quay lại màn gọi.
+     * START_NOT_STICKY: nếu hệ điều hành giết dịch vụ thì KHÔNG tự bật lại, vì cuộc gọi đã mất và không có gì để khôi phục.
+     */
     @Override
     public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
         String name = intent == null ? null : intent.getStringExtra(EXTRA_NAME);

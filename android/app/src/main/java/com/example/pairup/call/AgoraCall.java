@@ -95,6 +95,7 @@ final class AgoraCall {
                 });
             }
 
+            /** Chỉ trạng thái FAILED (SDK hết cách nối) mới báo hỏng; các trạng thái khác (ví dụ đang tự nối lại) chỉ ghi log. */
             @Override
             public void onConnectionStateChanged(int state, int reason) {
                 Log.i(TAG, "kết nối Agora: state=" + state + " reason=" + reason);

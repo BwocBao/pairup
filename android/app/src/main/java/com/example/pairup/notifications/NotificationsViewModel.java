@@ -182,6 +182,7 @@ public class NotificationsViewModel extends AndroidViewModel {
         });
     }
 
+    /** "Đánh dấu tất cả đã đọc": gọi server rồi tải lại danh sách để lấy trạng thái thật (không tự sửa cục bộ). */
     public void markAllRead() {
         repository.markAllRead(new AuthRepository.Callback<Void>() {
             @Override
@@ -254,6 +255,7 @@ public class NotificationsViewModel extends AndroidViewModel {
         return null;
     }
 
+    /** Đổi danh sách thô của server ({@code raw}) thành các dòng hiển thị tại thời điểm hiện tại (câu chữ, giờ, nút bấm). Gọi lại mỗi khi {@code raw} đổi. */
     private void publish() {
         Application app = getApplication();
         Instant now = Instant.now();

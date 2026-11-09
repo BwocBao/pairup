@@ -98,6 +98,7 @@ public class ChatViewModel extends AndroidViewModel {
     };
 
     private final ChatRealtime.Listener listener = new ChatRealtime.Listener() {
+        /** Nối (hoặc nối lại) WebSocket xong: gửi lại các tin còn "đang gửi", lấy bù tin lỡ trong lúc mất mạng, và hỏi lại trạng thái kết bạn. */
         @Override
         public void onConnected() {
             resendPending();
@@ -111,13 +112,14 @@ public class ChatViewModel extends AndroidViewModel {
             refreshFriend();
         }
 
+        /** Sự kiện ở /user/queue/dm. Kênh này chung cho mọi cuộc trò chuyện của mình nên trước hết lọc đúng cuộc đang mở, rồi xử lý theo loại. */
         @Override
         public void onDmEvent(@NonNull DmEvent event) {
             if (event.conversationId == null || event.conversationId != conversationId) {
                 return;
             }
             switch (event.type) {
-                case "MESSAGE":
+                case "MESSAGE":      // người kia gửi tin: thêm vào, tắt "đang nhập", và báo đã đọc nếu màn đang hiện
                     if (event.message != null) {
                         setPeerTyping(false);
                         merge(event.message);
@@ -125,13 +127,13 @@ public class ChatViewModel extends AndroidViewModel {
                         markReadIfNeeded();
                     }
                     break;
-                case "ACK":
+                case "ACK":          // server xác nhận tin MÌNH gửi (kèm mã và giờ chính thức): merge() thay bản "đang gửi" bằng bản thật
                     if (event.message != null) {
                         merge(event.message);
                         rebuild();
                     }
                     break;
-                case "READ":
+                case "READ":         // người kia đã đọc tới tin upToMessageId: đánh dấu "đã xem" cho mọi tin của mình có mã nhỏ hơn hoặc bằng
                     if (event.readerId != null && event.readerId == peerId && event.upToMessageId != null) {
                         for (Msg m : msgs) {
                             if (m.mine && m.id > 0 && m.id <= event.upToMessageId) {
@@ -141,7 +143,7 @@ public class ChatViewModel extends AndroidViewModel {
                         rebuild();
                     }
                     break;
-                case "TYPING":
+                case "TYPING":       // người kia đang nhập: hiện chỉ báo, tự tắt sau TYPING_EXPIRE_MS nếu không có tín hiệu mới (không có sự kiện "ngừng nhập")
                     if (event.typingUserId != null && event.typingUserId == peerId) {
                         setPeerTyping(true);
                         main.removeCallbacks(clearTyping);
@@ -153,6 +155,10 @@ public class ChatViewModel extends AndroidViewModel {
             }
         }
 
+        /**
+         * Lỗi khi gửi tin (kênh /user/queue/errors, chung mọi cuộc trò chuyện). details.clientMsgId cho biết TIN NÀO lỗi để đánh dấu "gửi lỗi" (chạm để gửi lại);
+         * BLOCKED thì chuyển sang trạng thái bị chặn (ẩn ô nhập), lỗi khác thì báo bằng toast.
+         */
         @Override
         public void onSendError(@NonNull WsError error) {
             String cid = error.details == null ? null : error.details.get("clientMsgId");
@@ -223,6 +229,10 @@ public class ChatViewModel extends AndroidViewModel {
 
     // ------------------------------------------------------------------ gửi
 
+    /**
+     * Gửi một tin chữ: hiện ngay với trạng thái "đang gửi" (id = 0, chưa có mã server) rồi mới gửi đi, để người dùng thấy tin xuất hiện tức thì dù mạng chậm.
+     * Không gửi khi trống hoặc đang chặn nhau. localSeq giữ đúng thứ tự gửi giữa các tin chưa có mã.
+     */
     public void send(@NonNull String rawText) {
         String text = rawText.trim();
         if (text.isEmpty() || !"NONE".equals(blockStatus.getValue())) {
@@ -286,6 +296,7 @@ public class ChatViewModel extends AndroidViewModel {
 
     // ------------------------------------------------------------------ tải
 
+    /** Tải trang tin mới nhất khi mở đoạn chat (và khi lấy bù mà chưa có tin nào). Xong thì tắt vòng tải và báo đã đọc nếu màn đang hiện. */
     private void loadLatest() {
         repository.latestMessages(conversationId, PAGE, new AuthRepository.Callback<MessagePage>() {
             @Override
@@ -466,6 +477,7 @@ public class ChatViewModel extends AndroidViewModel {
 
     // ------------------------------------------------------------------ chặn
 
+    /** Chặn người kia. Thành công thì ẩn ô nhập ngay (server vẫn là nguồn sự thật). Chặn giữa lúc đang gọi thì server tự kết thúc cuộc gọi đó. */
     public void block() {
         repository.block(conversationId, new AuthRepository.Callback<Void>() {
             @Override
@@ -480,6 +492,7 @@ public class ChatViewModel extends AndroidViewModel {
         });
     }
 
+    /** Bỏ chặn: trả về NONE để hiện lại ô nhập. */
     public void unblock() {
         repository.unblock(conversationId, new AuthRepository.Callback<Void>() {
             @Override

@@ -39,6 +39,10 @@ class ResultCallback<T> implements retrofit2.Callback<T> {
         this.allowEmptyBody = allowEmptyBody;
     }
 
+    /**
+     * Server đã trả lời (retrofit không ném lỗi với 4xx/5xx nên phải tự kiểm tra). Ba nhánh: 2xx có nội dung (hoặc 204 khi {@code allowEmptyBody}) là thành công;
+     * 2xx thiếu nội dung mà không cho phép rỗng là lỗi lạ; còn lại đọc mã lỗi chuẩn của server rồi đổi sang câu tiếng Việt.
+     */
     @Override
     public void onResponse(@NonNull Call<T> call, @NonNull Response<T> response) {
         if (response.isSuccessful()) {

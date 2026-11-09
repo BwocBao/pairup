@@ -198,6 +198,7 @@ public final class CallController implements ChatRealtime.Listener {
         repository.get(callId, new AuthRepository.Callback<CallInfo>() {
             @Override
             public void onSuccess(CallInfo info) {
+                // thông báo đẩy có thể tới muộn: chỉ hiện màn trả lời nếu cuộc gọi VẪN đang đổ chuông và mình là người được gọi
                 if (!"RINGING".equals(info.status) || !"CALLEE".equals(info.role)) {
                     messages.setValue(new Event<>(app.getString(R.string.call_already_over)));
                     return;
@@ -227,9 +228,11 @@ public final class CallController implements ChatRealtime.Listener {
             @Override
             public void onSuccess(CallInfo info) {
                 accepting = false;
+                // trong lúc chờ server, cuộc gọi có thể đã đổi (người gọi hủy, hết hạn) hoặc mình đã sang cuộc khác: bỏ kết quả này
                 if (state.phase != CallState.Phase.INCOMING || !callId.equals(state.callId)) {
                     return;
                 }
+                // server nhận mà không trả thông tin vào phòng: coi như lỡ cuộc gọi
                 if (info.agora == null) {
                     change(() -> state.end(CallState.EndReason.MISSED, null));
                     return;
@@ -539,6 +542,11 @@ public final class CallController implements ChatRealtime.Listener {
 
     // ------------------------------------------------------------------ phòng Agora
 
+    /**
+     * Vào phòng Agora bằng thông tin server đã ký sẵn ({@link CallState#credentials}). Mic và camera lấy theo lựa chọn hiện tại của người dùng. Bốn việc SDK báo lại:
+     * người kia vào (bỏ hẹn "gác máy hộ"), người kia rời (hẹn gác máy hộ sau PEER_GONE_GRACE_MS vì server không biết khi máy người kia sập), token sắp hết hạn, và lỗi
+     * (không vào được thì gác máy luôn để người kia không phải chờ trong phòng trống).
+     */
     private void joinRoom() {
         RtcCredentials credentials = state.credentials;
         if (credentials == null) {
@@ -627,6 +635,7 @@ public final class CallController implements ChatRealtime.Listener {
 
     // ------------------------------------------------------------------ chuông
 
+    /** Phát nhạc chuông mặc định của máy, lặp cho tới khi {@link #stopRinging} (hàm setLooping chỉ có từ Android 9). Lỗi phát chuông không được làm hỏng cuộc gọi. */
     private void startRinging() {
         try {
             Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);

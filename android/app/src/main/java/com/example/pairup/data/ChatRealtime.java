@@ -64,6 +64,9 @@ public final class ChatRealtime {
     private volatile int startedActivities;   // đọc được từ luồng nhận FCM
     private boolean running;
 
+    /**
+     * Đếm số màn hình (Activity) đang hiện: có ít nhất một thì nối WebSocket, về 0 (app ra nền) thì ngắt. Các hàm vòng đời còn lại để trống vì không cần.
+     */
     private ChatRealtime(Application app) {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
@@ -131,6 +134,10 @@ public final class ChatRealtime {
 
     // ------------------------------------------------------------------ nối / ngắt
 
+    /**
+     * Tạo một client STOMP mới và đăng ký bốn kênh riêng. Mọi sự kiện được chuyển sang main thread rồi mới tới các Listener. Đăng ký kênh TRƯỚC khi nối được phép:
+     * thư viện tự đăng ký lại sau mỗi lần nối lại.
+     */
     private PairUpStompClient newClient() {
         PairUpStompClient created = new PairUpStompClient(webSocketUrl(BuildConfig.API_BASE_URL), ApiClient.get().http(), ApiClient.get().session(),
                 new PairUpStompClient.Listener() {

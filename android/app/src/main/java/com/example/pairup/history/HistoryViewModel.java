@@ -67,6 +67,9 @@ public class HistoryViewModel extends AndroidViewModel {
     }
 
     /** Tải lại từ trang đầu (mở màn, hoặc vừa có buổi mới kết thúc). */
+    /**
+     * Tải lại từ đầu. Tăng {@code generation} để BỎ các kết quả của những lần tải cũ còn đang bay (nếu về muộn sẽ không đè lên danh sách mới).
+     */
     public void refresh() {
         generation++;
         loading.setValue(false);
@@ -82,6 +85,10 @@ public class HistoryViewModel extends AndroidViewModel {
         loadPage(current.get(current.size() - 1).startedAt);
     }
 
+    /**
+     * Tải một trang. {@code before} = null là trang đầu (thay danh sách); khác null là trang kế tiếp (nối thêm). Phân trang theo MỐC thời gian ({@code startedAt}
+     * của buổi cuối trang trước), không theo số trang, nên buổi mới xuất hiện giữa chừng không làm trùng hay sót dòng. Đang tải thì bỏ qua lần gọi thêm.
+     */
     private void loadPage(String before) {
         if (Boolean.TRUE.equals(loading.getValue())) {
             return;

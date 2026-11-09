@@ -71,6 +71,7 @@ public class MessagesViewModel extends AndroidViewModel {
         return error;
     }
 
+    /** Tải lại toàn bộ danh sách từ server (nguồn sự thật) rồi đổi sang dạng hiển thị. Gọi khi mở màn và (qua scheduleRefresh) khi có sự kiện thời gian thực. */
     public void refresh() {
         repository.conversations(new AuthRepository.Callback<List<Conversation>>() {
             @Override
@@ -90,11 +91,16 @@ public class MessagesViewModel extends AndroidViewModel {
         });
     }
 
+    /** Gom nhiều sự kiện dồn dập thành MỘT lần tải: hủy lần hẹn trước rồi hẹn lại sau REFRESH_DEBOUNCE_MS (kỹ thuật "debounce"). */
     private void scheduleRefresh() {
         main.removeCallbacks(refreshTask);
         main.postDelayed(refreshTask, REFRESH_DEBOUNCE_MS);
     }
 
+    /**
+     * Đổi một cuộc trò chuyện của server thành dòng hiển thị: xem trước tin cuối (tin của mình thêm tiền tố "Bạn:"), giờ tương đối, và chữ cái đầu làm ảnh thay thế
+     * khi chưa có ảnh đại diện (lấy theo ĐIỂM MÃ để không cắt đôi emoji hay chữ có dấu). Người kia đã xóa tài khoản thì peer là null nên có giá trị dự phòng.
+     */
     private ChatConversation toUi(Conversation c) {
         Application app = getApplication();
         String name = c.peer == null || c.peer.displayName == null ? "?" : c.peer.displayName;

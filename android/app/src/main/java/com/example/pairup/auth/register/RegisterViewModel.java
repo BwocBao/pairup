@@ -85,6 +85,10 @@ public class RegisterViewModel extends ViewModel {
 
     // ------------------------------------------------------------------ bước 3: mục tiêu
 
+    /**
+     * Lưu lựa chọn ở bước 3 (mục tiêu và số phút mỗi ngày). Cả bốn bước đăng ký chỉ GIỮ dữ liệu trong ViewModel này (nên xoay màn hình không mất), và chỉ gọi API
+     * MỘT lần ở bước cuối ({@link #register}). Giữ cả mã (gửi server) lẫn nhãn (hiện ở màn tóm tắt).
+     */
     public void saveGoals(List<String> codes, List<String> labels, int dailyGoalMinutes) {
         goalCodes.clear();
         if (codes != null) {

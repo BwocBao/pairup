@@ -204,6 +204,7 @@ public class MainActivity extends BaseActivity {
         });
     }
 
+    /** Câu báo khi cuộc gọi kết thúc không bình thường (không ai nghe, lỡ cuộc, lỗi); kết thúc bình thường thì trả null để không hiện gì. */
     private String callEndMessage(CallState state) {
         switch (state.endReason) {
             case UNAVAILABLE:
@@ -217,6 +218,11 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    /**
+     * Xử lý Intent mở app (từ thông báo đẩy, từ thông báo cuộc gọi đang diễn ra). Hai trường hợp về cuộc gọi: EXTRA_OPEN_CALL (chạm thông báo cuộc gọi đến, hỏi server rồi hiện
+     * màn trả lời) và EXTRA_OPEN_CALL_SCREEN (quay lại màn gọi đang diễn ra). Mỗi extra được XÓA sau khi dùng để xoay màn hình hay mở lại không xử lý lần hai.
+     * Chưa đăng nhập thì bỏ qua cả hai.
+     */
     private void handleIntent(Intent intent) {
         if (intent == null) {
             return;
