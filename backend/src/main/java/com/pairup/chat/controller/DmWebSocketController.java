@@ -47,12 +47,14 @@ public class DmWebSocketController {
         }
     }
 
+    /** App gửi tin: /app/dm/send. Lưu và đẩy tin do MessageService làm; ở đây chỉ bắt lỗi nghiệp vụ và báo riêng cho người gửi, kèm mã để app biết tin nào lỗi. */
     @MessageMapping("/dm/send")
     public void send(Principal principal, @Payload DmSendRequest request) {
         StompPrincipal user = (StompPrincipal) principal;
         try {
             messageService.send(user.userId(), request);        // kết quả đẩy qua DmEventPublisher sau khi lưu xong
         } catch (ApiException e) {
+            // details.clientMsgId và details.conversationId cho app biết LỖI CỦA TIN NÀO (đánh dấu "gửi lỗi", chạm để gửi lại đúng mã cũ)
             Map<String, String> details = new LinkedHashMap<>();
             if (request.clientMsgId() != null) {
                 details.put("clientMsgId", request.clientMsgId());

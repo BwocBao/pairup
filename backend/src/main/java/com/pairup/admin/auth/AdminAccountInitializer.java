@@ -50,10 +50,12 @@ public class AdminAccountInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        // 1. Không cấu hình admin: bỏ qua (server vẫn chạy)
         if (email.isEmpty()) {
             log.info("[ADMIN] Chưa đặt ADMIN_EMAIL: không tạo tài khoản admin");
             return;
         }
+        // 2. Email đã có tài khoản: không tạo thêm, không đổi mật khẩu, không tự nâng quyền (xem quy tắc ở đầu lớp)
         Optional<User> existing = users.findByEmail(email);
         if (existing.isPresent()) {
             User user = existing.get();
@@ -64,6 +66,7 @@ public class AdminAccountInitializer implements ApplicationRunner {
             }
             return;
         }
+        // 3. Chưa có: tạo mới. Mật khẩu yếu thì ném lỗi để server không khởi động (lỗi cấu hình phải lộ ra ngay, không âm thầm tạo admin yếu)
         if (!STRONG.matcher(password).matches()) {
             throw new IllegalStateException("ADMIN_PASSWORD phải dài 8 đến 72 ký tự, có chữ hoa, chữ thường và chữ số");
         }
@@ -73,9 +76,9 @@ public class AdminAccountInitializer implements ApplicationRunner {
         admin.setDisplayName("Quản trị viên");
         admin.setRole(AdminAuthService.ADMIN);
         admin.setLevel("C2");
-        admin.setEmailVerified(true);
+        admin.setEmailVerified(true);          // admin không đi qua bước nhập mã email, nên đánh dấu đã xác nhận để đăng nhập được ngay
         User saved = users.save(admin);
-        levelHistory.recordInitial(saved);
+        levelHistory.recordInitial(saved);     // ghi dòng "trình độ ban đầu" như mọi tài khoản, để các màn dùng lịch sử trình độ không gặp người thiếu dòng
         log.info("[ADMIN] Đã tạo tài khoản admin {}", email);
     }
 }

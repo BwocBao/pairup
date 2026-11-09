@@ -82,6 +82,10 @@ public class GoalService {
         return new StreakResponse(current, user.getStreakBest(), !achievedToday && current > 0);
     }
 
+    /**
+     * Các buổi đã luyện trong một ngày (mới nhất trước, tối đa 50) để hiện ở "Hôm nay bạn đã luyện". Tải thông tin những người cùng luyện bằng MỘT câu
+     * truy vấn gộp (findAllById) rồi ghép lại trong bộ nhớ, thay vì hỏi từng người một (tránh "N+1 truy vấn"). Người đã xóa tài khoản thì peer là null.
+     */
     private List<PracticeSessionResponse> sessionsOf(Long userId, LocalDate day) {
         List<PracticeLog> rows = logs.findTop50ByUserIdAndActivityDateOrderByStartedAtDesc(userId, day);
         Set<Long> peerIds = rows.stream().map(PracticeLog::getPeerId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());

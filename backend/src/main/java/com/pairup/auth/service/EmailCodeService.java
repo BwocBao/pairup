@@ -239,6 +239,10 @@ public class EmailCodeService {
         }
     }
 
+    /**
+     * Băm SHA-256 (không khóa) rồi đổi sang 64 ký tự hex, chỉ dùng cho resetToken. Khác {@link #codeHash} (HMAC có khóa bí mật) ở chỗ: mã 6 số chỉ có
+     * một triệu khả năng nên phải có khóa bí mật thì kẻ trộm CSDL mới không dò ngược được; còn resetToken là 256 bit ngẫu nhiên, không thể dò, nên SHA-256 là đủ.
+     */
     private static String sha256(String raw) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");

@@ -25,6 +25,10 @@ public class CodeMailRenderer {
         this.templates = templates;
     }
 
+    /**
+     * Dựng email chứa mã 6 số: chọn tiêu đề và câu dẫn theo mục đích (xác nhận email hoặc đặt lại mật khẩu), rồi tạo HAI bản nội dung: HTML từ mẫu
+     * Thymeleaf {@code mail/code} (mỗi chữ số một ô) và bản chữ thuần cho ứng dụng thư không hiện HTML. Số phút hiệu lực lấy đúng từ hạn của mã (tối thiểu 1).
+     */
     public Rendered render(CodeIssuedEvent e) {
         long minutes = Math.max(1, e.validFor().toMinutes());
         String subject;

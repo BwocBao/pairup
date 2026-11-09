@@ -37,6 +37,7 @@ public class AdminMetricsRepository {
         this.jdbc = jdbc;
     }
 
+    /** Năm con số tức thời của tab Tổng quan, đếm trong MỘT câu SQL: phiên đang diễn ra (ghép cặp ACTIVE + cuộc gọi bạn bè ACCEPTED), người đang chờ ghép, báo cáo chờ xử lý, tổng và số người bị khóa. */
     public Overview overview() {
         return jdbc.queryForObject("""
                 SELECT (SELECT COUNT(*) FROM match_session WHERE status = 'ACTIVE') + (SELECT COUNT(*) FROM direct_call WHERE status = 'ACCEPTED') AS active_sessions,

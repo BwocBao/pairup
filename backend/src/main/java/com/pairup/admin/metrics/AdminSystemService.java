@@ -38,6 +38,10 @@ public class AdminSystemService {
         this.sockets = sockets;
     }
 
+    /**
+     * Chụp sức khỏe của MỘT máy chủ backend (máy đang trả lời) tại thời điểm gọi: thời gian chạy, bộ nhớ, CPU, số luồng, PostgreSQL, Redis, WebSocket, yêu cầu HTTP.
+     * Mỗi phần đo độc lập và tự bắt lỗi, nên một thành phần hỏng chỉ làm phần đó báo "không trả lời" chứ không làm cả trang lỗi.
+     */
     public AdminSystemResponse system() {
         MemoryMXBean memory = ManagementFactory.getMemoryMXBean();
         long max = memory.getHeapMemoryUsage().getMax();
@@ -57,6 +61,7 @@ public class AdminSystemService {
                 http());
     }
 
+    /** Gửi câu {@code SELECT 1} và đo thời gian trả lời (ping). Lỗi thì ok = false, không ném ra ngoài. Kèm số kết nối trong nhóm HikariCP: đang dùng, rảnh, tối đa. */
     private AdminSystemResponse.Database database() {
         Long ping = null;
         boolean ok = false;
@@ -71,6 +76,7 @@ public class AdminSystemService {
         return new AdminSystemResponse.Database(ok, ping, gauge("hikaricp.connections.active"), gauge("hikaricp.connections.idle"), gauge("hikaricp.connections.max"));
     }
 
+    /** Gửi lệnh PING tới Redis và đo thời gian trả lời. Lỗi thì ok = false. Lưu ý: khi Redis ngừng hẳn thì chính API này đã trả 500 từ bộ lọc JWT (kiểm tra thu hồi token cần Redis), nên dòng này chỉ báo lỗi lúc Redis chập chờn. */
     private AdminSystemResponse.Redis redis() {
         long start = System.nanoTime();
         try {

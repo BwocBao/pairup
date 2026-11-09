@@ -143,6 +143,10 @@ public class AdminReportRepository {
                 new MapSqlParameterSource("status", newStatus).addValue("admin", adminId).addValue("id", id)) == 1;
     }
 
+    /**
+     * Đổi một dòng kết quả thành dòng tóm tắt báo cáo. Một báo cáo thuộc về MỘT trong hai nơi: buổi ghép cặp (có call_session_id, loại SESSION) hoặc cuộc
+     * trò chuyện (loại CONVERSATION); targetId lấy theo loại đó. Các cột ai_* có thể trống (chưa chấm hoặc chưa có bộ phân loại), nên điểm AI có thể null.
+     */
     private static AdminReportSummaryResponse summary(ResultSet rs) throws SQLException {
         boolean session = rs.getObject("call_session_id") != null;
         java.math.BigDecimal score = rs.getBigDecimal("ai_score");

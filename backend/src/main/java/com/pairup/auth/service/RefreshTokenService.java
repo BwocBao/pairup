@@ -204,6 +204,7 @@ public class RefreshTokenService {
         return others.size();
     }
 
+    /** Dựng dòng refresh token để lưu: CHỈ lưu bản băm ({@link #hash}), chuỗi gốc {@code raw} chỉ trả cho app một lần rồi bỏ. Hết hạn sau {@code ttl} kể từ {@code now}. */
     private RefreshToken build(Long userId, UUID familyId, String raw, String deviceName, Instant now) {
         RefreshToken t = new RefreshToken();
         t.setUserId(userId);

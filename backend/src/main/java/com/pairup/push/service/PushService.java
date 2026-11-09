@@ -67,6 +67,11 @@ public class PushService {
         }
     }
 
+    /**
+     * Chạy ở luồng riêng (xem sendToUser): lấy mọi mã thiết bị của người nhận, nhờ PushSender gửi, rồi xóa những mã Firebase báo đã chết
+     * (app bị gỡ hoặc mã đã đổi) để lần sau không gửi vô ích. Người chưa đăng ký máy nào thì bỏ qua lặng lẽ.
+     * Bắt mọi lỗi tại đây: thông báo đẩy chỉ là thêm, một lần gửi hỏng không được làm sập luồng hay ảnh hưởng việc đã lưu.
+     */
     private void deliver(Long userId, Map<String, String> data, boolean urgent, Duration ttl, String collapseKey) {
         try {
             List<String> mine = tokens.tokensOf(userId);

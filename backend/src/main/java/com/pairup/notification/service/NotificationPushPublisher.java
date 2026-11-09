@@ -65,6 +65,11 @@ public class NotificationPushPublisher {
         this.messages = messages;
     }
 
+    /**
+     * Tin nhắn mới: ưu tiên CAO (urgent = true, giao ngay cả khi máy đang ngủ) và chỉ sống 1 ngày (quá hạn thì tin đã cũ). Khóa gộp "msg-<cuộc trò chuyện>"
+     * làm các tin cùng cuộc trò chuyện chưa kịp giao chỉ giữ tin mới nhất, nên máy tắt lâu mở lên không nhận một loạt thông báo.
+     * AFTER_COMMIT: chỉ báo khi tin đã lưu thành công; fallbackExecution = true để vẫn chạy nếu sự kiện được phát ngoài giao dịch.
+     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onMessage(MessageSentEvent e) {
         if (e.duplicate()) {
@@ -91,6 +96,10 @@ public class NotificationPushPublisher {
         }
     }
 
+    /**
+     * Có người mời kết bạn: ưu tiên thường (urgent = false, không cần đánh thức máy ngay), sống 7 ngày vì lời mời không gấp. Khóa gộp "friend-<cuộc trò chuyện>"
+     * (onFriendsMade dùng cùng khóa) làm các thông báo kết bạn của cùng cuộc trò chuyện chưa kịp giao tới một máy chỉ giữ cái mới nhất.
+     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onFriendRequested(FriendRequested e) {
         try {

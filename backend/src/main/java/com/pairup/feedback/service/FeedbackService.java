@@ -121,6 +121,10 @@ public class FeedbackService {
         return new FeedbackResponse(saved.getId());
     }
 
+    /**
+     * Kiểm tra danh sách khu vực của báo lỗi (chip LOGIN, MATCHING, AI_TUTOR, CALL, NOTIFICATION): có thể không chọn gì, không được trùng và chỉ nhận
+     * các giá trị trong AREAS. Trả bản sao bất biến giữ nguyên thứ tự người dùng chọn.
+     */
     private static List<String> validAreas(List<String> areas) {
         if (areas == null || areas.isEmpty()) {
             return List.of();

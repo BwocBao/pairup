@@ -140,6 +140,10 @@ public class AvatarImageProcessor {
         return result;
     }
 
+    /**
+     * Mã hóa ảnh thành JPEG với chất lượng cố định JPEG_QUALITY. Dùng ImageWriter trực tiếp (không dùng ImageIO.write) vì chỉ cách này mới đặt được
+     * chất lượng nén. Ghi vào bộ nhớ (không tạo tệp tạm) và luôn dispose writer để không rò rỉ tài nguyên gốc.
+     */
     private static byte[] encodeJpeg(BufferedImage image) throws IOException {
         ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
         try {

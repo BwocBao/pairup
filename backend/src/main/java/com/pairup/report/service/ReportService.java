@@ -61,7 +61,7 @@ public class ReportService {
      *    - conversationId: mình phải là thành viên cuộc trò chuyện (không thì 404). Đây là đường dùng cho chat và cuộc gọi bạn bè.
      * 4. Ghi bằng câu INSERT "thêm nếu chưa có" (xem ReportRepository): lặp lại hoặc hai máy bấm cùng lúc thì không thêm dòng nào,
      *    và ta trả 409 ALREADY_REPORTED. Không có UPDATE hay thông báo nào gửi cho người kia.
-     * Trạng thái ban đầu luôn là PENDING; chưa có trang quản trị nên chưa ai chuyển nó sang trạng thái khác.
+     * Trạng thái ban đầu luôn là PENDING; admin xử lý sau ở web admin (AdminReportService: xác nhận vi phạm hoặc bỏ qua).
      */
     @Transactional
     public ReportResponse create(Long me, ReportRequest req) {
