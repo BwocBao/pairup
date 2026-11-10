@@ -32,7 +32,7 @@ import java.util.List;
  *
  * <p>Mở khi chạm một cuộc trò chuyện ở tab Tin nhắn hoặc màn Tìm chat. Tin nhắn thật: lịch sử từ server, gửi và nhận thời gian thực qua
  * WebSocket, "đang nhập", "đã xem", gửi lại tin lỗi, cuộn lên để tải tin cũ ({@link ChatViewModel}). Tin nhắn tiếng Anh sẽ có hàng "Dịch"
- * khi làm xong dịch trên máy (ML Kit); thẻ lịch hẹn và "Hủy bạn luyện" chưa có API.</p>
+ * khi làm xong dịch trên máy (ML Kit); thẻ lịch hẹn chưa có API. "Hủy bạn luyện" trong menu mở CancelPracticeDialogFragment và gọi ChatViewModel#unfriend (DELETE .../friend).</p>
  *
  * <p>Nút "..." mở bottom sheet tùy chọn - Figma 346:1530. Chặn người kia gọi API chặn; đoạn chat chuyển sang trạng thái bị chặn
  * - Figma 337:1616: ô nhập được thay bằng khối "Bỏ chặn"/"Hủy" ở đáy. Nếu NGƯỜI KIA chặn mình thì ô nhập cũng bị thay, kèm câu
