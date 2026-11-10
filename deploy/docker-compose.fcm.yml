@@ -16,4 +16,4 @@ services:
       PUSH_MODE: fcm
       FIREBASE_CREDENTIALS_FILE: /run/secrets/firebase.json
     volumes:
-      - ${FIREBASE_KEY_FILE:?Chưa đặt FIREBASE_KEY_FILE trong deploy/.env (đường dẫn tới file khóa Firebase)}:/run/secrets/firebase.json:ro
+      - ${FIREBASE_KEY_FILE:?Chưa đặt FIREBASE_KEY_FILE trong file môi trường (deploy/.env hoặc deploy/prod.env): đường dẫn tới file khóa Firebase}:/run/secrets/firebase.json:ro

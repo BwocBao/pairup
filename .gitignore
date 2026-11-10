@@ -46,3 +46,6 @@ backend/build/
 serviceAccount*.json
 service-account*.json
 secrets/
+
+# Chứng chỉ HTTPS thử trên máy (tự ký) và chứng chỉ thật chép vào deploy/certs: tuyệt đối không commit khóa riêng
+deploy/certs/
