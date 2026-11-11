@@ -182,17 +182,36 @@ public class EmailCodeService {
     }
 
     /**
-     * Xem resetToken còn dùng được không mà KHÔNG đốt nó (khác {@link #consumeResetToken}). Dùng để kiểm tra điều kiện của mật khẩu mới (ví dụ
-     * phải khác mật khẩu cũ) trước khi dùng token: mật khẩu bị từ chối thì token còn nguyên, người dùng gõ mật khẩu khác ngay mà không phải xin mã lại.
-     * Token sai hoặc hết hạn thì INVALID_CODE (hết hạn thì xóa luôn băm, như consumeResetToken).
+     * KIỂM TRA VÉ NHƯNG KHÔNG XÉ VÉ (Peek)
+     *
+     * Dùng để kiểm tra xem resetToken (vé đổi mật khẩu) còn hợp lệ hay không.
+     * Tại sao không xé luôn? Để lỡ user gõ mật khẩu mới bị lỗi (chưa đủ độ khó, trùng pass cũ...),
+     * thì vé vẫn còn nguyên. User chỉ việc sửa lại mật khẩu gõ lần 2 mà không phải đi xin vé mới.
+     * Chỉ khi nào mọi thủ tục đổi pass thành công mỹ mãn thì mới gọi hàm consumeResetToken() để xé vé.
      */
+    // Điểm nhấn: Nếu ném ra lỗi ApiException (do vé hết hạn/sai), thì KHÔNG được Rollback lại.
+    // Việc sửa đổi (xóa vé hết hạn ở bên dưới) VẪN PHẢI được lưu xuống Database.
     @Transactional(noRollbackFor = ApiException.class)
     public EmailCode peekResetToken(String token) {
-        EmailCode ec = codes.findByResetTokenHash(sha256(token)).orElseThrow(EmailCodeService::invalidCode);
+
+        // 1. Mang chuỗi token (plain text) đi băm SHA-256 rồi tìm trong Database.
+        // Nếu không thấy -> Vé giả -> Ném lỗi INVALID_CODE đuổi về luôn.
+        EmailCode ec = codes.findByResetTokenHash(sha256(token))
+                .orElseThrow(EmailCodeService::invalidCode);
+
+        // 2. Tìm thấy vé thật, nhưng phải xem CÒN HẠN SỬ DỤNG không?
         if (ec.getResetTokenExpiresAt() == null || ec.getResetTokenExpiresAt().isBefore(Instant.now())) {
+            // Trường hợp vé đã hết hạn:
+            // Chủ động dọn rác bằng cách xóa băm (set thành null) trong DB.
             ec.setResetTokenHash(null);
+
+            // Ném lỗi đuổi về. (Nhờ cái @Transactional(noRollbackFor...) ở trên,
+            // thao tác xóa rác này vẫn được Commit vào DB dù có ném lỗi).
             throw invalidCode();
         }
+
+        // 3. Vượt qua mọi trạm kiểm soát -> Vé thật & Còn hạn.
+        // Trả về Entity cho code bên ngoài dùng (nhưng trong DB vé vẫn còn nguyên, chưa bị xóa).
         return ec;
     }
 

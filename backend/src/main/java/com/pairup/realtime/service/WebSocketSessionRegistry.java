@@ -70,15 +70,36 @@ public class WebSocketSessionRegistry {
     }
 
     /**
-     * Khách trình thẻ CONNECT thành công. NẾU khách cắm dưới 5 thiết bị thì cho vào sổ.
-     * Dùng synchronized để chống spam: 2 thiết bị cắm cùng 1 mili-giây thì xếp hàng từng cái một.
+     * GHI DANH KẾT NỐI VÀO SỔ (Nếu chưa vượt quá giới hạn thiết bị)
+     *
+     * Tại sao lại có chữ 'synchronized'?
+     * Đây là chốt chặn chống lỗi Race Condition (Check-then-Act / Luồng chạy đua):
+     *
+     * Nếu không có 'synchronized', giả sử User đang cắm 4 thiết bị (giới hạn là 5):
+     * - Thiết bị 5 và Thiết bị 6 cùng cắm vào ở ĐÚNG cùng 1 mili-giây.
+     * - Cả 2 luồng đều đếm thấy 4 < 5 nên đều tưởng mình hợp lệ -> Cả 2 cùng ghi sổ.
+     * - Hậu quả: User lách luật cắm được 6 thiết bị cùng lúc.
+     *
+     * Chữ 'synchronized' ép các luồng phải XẾP HÀNG từng cái một:
+     * - Luồng 1 vào -> Đếm 4 -> Cho ghi (Số lượng tăng lên 5) -> Bước ra.
+     * - Luồng 2 vào sau -> Đếm thấy đã là 5 -> Bị từ chối ngay lập tức (return false).
      */
     public synchronized boolean tryRegister(String sessionId, AuthPrincipal auth, int maxPerUser) {
+        // Bước 1: Kiểm tra xem user này đã mở bao nhiêu kết nối rồi
         if (countOf(auth.userId()) >= maxPerUser) {
-            return false; // Vượt max 5 kết nối -> Từ chối ghi sổ
+            return false; // Đã chạm mốc tối đa (VD: 5 thiết bị) -> Từ chối ghi sổ
         }
-        connections.put(sessionId, new Connection(sessionId, auth.userId(), auth.familyId(), auth.issuedAtMs(), Instant.now()));
-        return true;
+
+        // Bước 2: Chưa đủ mốc max -> Ghi danh kết nối này vào sổ quản lý RAM
+        connections.put(sessionId, new Connection(
+                sessionId,
+                auth.userId(),
+                auth.familyId(),
+                auth.issuedAtMs(),
+                Instant.now()
+        ));
+
+        return true; // Ghi sổ thành công
     }
 
     public long countOf(Long userId) {
