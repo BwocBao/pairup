@@ -2,11 +2,16 @@ package com.example.pairup.data;
 
 import com.example.pairup.network.ApiClient;
 import com.example.pairup.network.ApiModels.Conversation;
+import com.example.pairup.network.ApiModels.EditMessageRequest;
 import com.example.pairup.network.ApiModels.MarkReadRequest;
 import com.example.pairup.network.ApiModels.MarkReadResponse;
+import com.example.pairup.network.ApiModels.Message;
 import com.example.pairup.network.ApiModels.MessagePage;
 import com.example.pairup.network.PairUpApi;
 import java.util.List;
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
 
 /**
  * Tầng dữ liệu cho TIN NHẮN RIÊNG: danh sách cuộc trò chuyện, lịch sử tin, đã đọc, chặn. Phần REST; gửi và nhận tin theo thời gian thực
@@ -15,6 +20,8 @@ import java.util.List;
  * <p>Cùng quy ước với {@link AuthRepository}: gọi bất đồng bộ, kết quả về main thread, lỗi server đã đổi thành câu tiếng Việt.</p>
  */
 public final class ChatRepository {
+
+    private static final MediaType JPEG = MediaType.parse("image/jpeg");
 
     private final PairUpApi api;
 
@@ -69,6 +76,25 @@ public final class ChatRepository {
     /** Báo đã đọc mọi tin của người kia có mã tới {@code upToMessageId}. Người kia nhận sự kiện READ. */
     public void markRead(long conversationId, long upToMessageId, AuthRepository.Callback<MarkReadResponse> callback) {
         api.markRead(conversationId, new MarkReadRequest(upToMessageId)).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /**
+     * Gửi một tin ảnh ({@code jpeg} đã nén bởi {@link com.example.pairup.core.ImageCompressor}, dưới 2 MB). {@code clientMsgId} là mã app đặt để chống trùng: gửi lại khi lỗi
+     * mạng thì dùng ĐÚNG mã cũ (server trả lại tin đã có, không tải ảnh lên lần nữa). Kết quả là tin vừa tạo.
+     */
+    public void sendImage(long conversationId, String clientMsgId, byte[] jpeg, AuthRepository.Callback<Message> callback) {
+        MultipartBody.Part part = MultipartBody.Part.createFormData("file", "chat.jpg", RequestBody.create(jpeg, JPEG));
+        api.sendChatImage(conversationId, clientMsgId, part).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /** Sửa một tin chữ của mình (server chỉ cho trong 15 phút). Kết quả là tin sau khi sửa. */
+    public void editMessage(long conversationId, long messageId, String content, AuthRepository.Callback<Message> callback) {
+        api.editMessage(conversationId, messageId, new EditMessageRequest(content)).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    /** Thu hồi một tin của mình (chữ hoặc ảnh). Kết quả là tin ở dạng đã thu hồi. */
+    public void deleteMessage(long conversationId, long messageId, AuthRepository.Callback<Message> callback) {
+        api.deleteMessage(conversationId, messageId).enqueue(new ResultCallback<>(callback, false));
     }
 
     /** Gửi lời mời kết bạn; kết quả là tóm tắt cuộc trò chuyện với {@code friendStatus} mới (REQUEST_SENT, hoặc FRIENDS nếu người kia đã mời mình trước). */

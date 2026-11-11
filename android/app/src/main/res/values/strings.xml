@@ -230,6 +230,22 @@
     <string name="chat_preview_appointment">Lịch hẹn luyện</string>
     <string name="chat_preview_appointment_cancelled">Đã hủy lịch hẹn</string>
     <string name="chat_appointment_push">Đã gửi một lịch hẹn luyện</string>
+    <!-- Gửi ảnh, sửa, thu hồi tin nhắn -->
+    <string name="chat_attach_image">Gửi ảnh</string>
+    <string name="chat_image_description">Ảnh trong tin nhắn</string>
+    <string name="chat_message_deleted">Tin nhắn đã được thu hồi</string>
+    <string name="chat_message_edited">đã chỉnh sửa</string>
+    <string name="chat_preview_image">[Ảnh]</string>
+    <string name="chat_preview_deleted">Tin nhắn đã được thu hồi</string>
+    <string name="chat_message_action_edit">Sửa tin nhắn</string>
+    <string name="chat_message_action_delete">Thu hồi tin nhắn</string>
+    <string name="chat_edit_title">Sửa tin nhắn</string>
+    <string name="chat_edit_cancel">Hủy</string>
+    <string name="chat_edit_save">Lưu</string>
+    <string name="chat_delete_title">Thu hồi tin nhắn?</string>
+    <string name="chat_delete_message">Tin sẽ được thu hồi với cả hai người và không thể hoàn tác.</string>
+    <string name="chat_delete_cancel">Hủy</string>
+    <string name="chat_delete_confirm">Thu hồi</string>
     <string name="chat_appointment_day">Sat</string>
     <string name="chat_appointment_date">10</string>
     <string name="chat_appointment_month">THÁNG 10</string>

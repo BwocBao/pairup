@@ -203,6 +203,17 @@
             android:orientation="horizontal"
             android:paddingHorizontal="10dp">
 
+            <!-- Gửi ảnh: mở bộ chọn ảnh của hệ thống (không cần xin quyền) -->
+            <ImageButton
+                android:id="@+id/btn_chat_attach"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="10dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/chat_attach_image"
+                android:padding="5dp"
+                android:src="@drawable/ic_chat_image" />
+
             <EditText
                 android:id="@+id/et_chat_input"
                 android:layout_width="0dp"

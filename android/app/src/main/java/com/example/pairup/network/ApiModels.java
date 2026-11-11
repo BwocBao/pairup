@@ -297,6 +297,23 @@ public final class ApiModels {
         public String clientMsgId;
         public String createdAt;
         public String readAt;                 // null nếu chưa đọc
+        /** TEXT hoặc IMAGE. Tin cũ và tin thu hồi vẫn mang loại gốc; app cũ chưa biết trường này nên đọc null thì coi là TEXT. */
+        public String type;
+        /** Địa chỉ ảnh của tin IMAGE (tải bằng Glide); null với tin chữ và tin đã thu hồi. */
+        public String imageUrl;
+        /** Lúc sửa gần nhất (có giá trị thì hiện "đã chỉnh sửa"); null nếu chưa sửa. */
+        public String editedAt;
+        /** true: tin đã bị người gửi thu hồi (content rỗng, imageUrl null): hiện "Tin nhắn đã được thu hồi" ở đúng chỗ đó. */
+        public boolean deleted;
+    }
+
+    /** Nội dung PUT /api/conversations/{id}/messages/{messageId}: 1 đến 1000 ký tự. */
+    public static class EditMessageRequest {
+        public String content;
+
+        public EditMessageRequest(String content) {
+            this.content = content;
+        }
     }
 
     public static class Conversation {
@@ -361,7 +378,10 @@ public final class ApiModels {
         public int readCount;
     }
 
-    /** Sự kiện ở kênh /user/queue/dm: đọc "type" (MESSAGE, ACK, READ, TYPING) rồi dùng các trường tương ứng, còn lại là null. */
+    /**
+     * Sự kiện ở kênh /user/queue/dm: đọc "type" (MESSAGE, ACK, READ, TYPING, MESSAGE_EDITED, MESSAGE_DELETED) rồi dùng các trường tương ứng, còn lại là null.
+     * MESSAGE_EDITED và MESSAGE_DELETED mang tin đã cập nhật ở {@code message} (thay tin cùng mã).
+     */
     public static class DmEvent {
         public String type;
         public Message message;

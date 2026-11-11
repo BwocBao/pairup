@@ -28,6 +28,22 @@ public class AuthErrorsTest {
         assertTrue(AuthErrors.messageFor(error("TOO_MANY_REQUESTS", "x"), 429).contains("quá nhanh"));
     }
 
+    /** Lỗi khi sửa, thu hồi tin, gửi ảnh trong chat: mỗi mã có câu riêng, đủ ngắn để toast không bị cắt. */
+    @Test
+    public void chatEditDeleteAndImageCodesHaveShortVietnameseMessages() {
+        assertEquals("Chỉ sửa được tin trong 15 phút sau khi gửi.", AuthErrors.messageFor(error("EDIT_WINDOW_PASSED", "x"), 409));
+        assertEquals("Chỉ sửa được tin chữ, không sửa được ảnh.", AuthErrors.messageFor(error("NOT_EDITABLE", "x"), 409));
+        assertEquals("Tin này đã được thu hồi.", AuthErrors.messageFor(error("MESSAGE_DELETED", "x"), 409));
+        assertEquals("Chỉ sửa hoặc thu hồi được tin của chính bạn.", AuthErrors.messageFor(error("NOT_SENDER", "x"), 403));
+        assertEquals("Chưa thu hồi được tin. Vui lòng thử lại.", AuthErrors.messageFor(error("MESSAGE_DELETE_FAILED", "x"), 502));
+        assertEquals("Bạn không thể làm việc này khi đang chặn nhau.", AuthErrors.messageFor(error("BLOCKED", "x"), 403));
+        for (String code : new String[] {"EDIT_WINDOW_PASSED", "NOT_EDITABLE", "MESSAGE_DELETED", "NOT_SENDER", "MESSAGE_DELETE_FAILED", "BLOCKED",
+                "IMAGE_UPLOAD_FAILED", "INVALID_IMAGE", "STORAGE_UNAVAILABLE"}) {
+            String message = AuthErrors.messageFor(error(code, "x"), 400);
+            assertTrue(code + " dài " + message.length() + " ký tự, dễ bị cắt", message.length() <= 80);
+        }
+    }
+
     @Test
     public void unverifiedEmailMessageTellsUserWhatToDo() {
         String message = AuthErrors.messageFor(error(AuthErrors.EMAIL_NOT_VERIFIED, "x"), 403);

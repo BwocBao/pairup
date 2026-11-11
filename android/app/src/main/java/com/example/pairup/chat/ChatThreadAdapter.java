@@ -1,9 +1,12 @@
 package com.example.pairup.chat;
 
+import android.graphics.Typeface;
+import android.net.Uri;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -13,6 +16,9 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.bitmap.CenterCrop;
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.example.pairup.R;
 import java.util.Objects;
 
@@ -30,6 +36,11 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
     /** Người dùng chạm vào một tin gửi lỗi để gửi lại. */
     public interface OnRetryListener {
         void onRetry(@NonNull String clientMsgId);
+    }
+
+    /** Giữ lâu một tin của MÌNH (đã có mã trên server) để mở bảng Sửa / Thu hồi. Tin của người kia và tin chưa có mã không gọi. */
+    public interface OnMessageActionListener {
+        void onMessageLongPress(@NonNull ChatMessage message);
     }
 
     /** Hai hành động trên thẻ lịch hẹn của chính mình. */
@@ -52,18 +63,27 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                     && oldItem.translationExpanded == newItem.translationExpanded
                     && oldItem.mine == newItem.mine
                     && oldItem.appointmentAtMillis == newItem.appointmentAtMillis
-                    && oldItem.appointmentCancelled == newItem.appointmentCancelled;
+                    && oldItem.appointmentCancelled == newItem.appointmentCancelled
+                    && oldItem.serverId == newItem.serverId
+                    && oldItem.isImage == newItem.isImage
+                    && Objects.equals(oldItem.imageUrl, newItem.imageUrl)
+                    && Objects.equals(oldItem.localImage, newItem.localImage)
+                    && oldItem.edited == newItem.edited
+                    && oldItem.deleted == newItem.deleted;
         }
     };
 
     private final OnRetryListener retryListener;
     private final OnAppointmentActionListener appointmentListener;
+    private final OnMessageActionListener messageListener;
 
     public ChatThreadAdapter(@NonNull OnRetryListener retryListener,
-                             @NonNull OnAppointmentActionListener appointmentListener) {
+                             @NonNull OnAppointmentActionListener appointmentListener,
+                             @NonNull OnMessageActionListener messageListener) {
         super(DIFF);
         this.retryListener = retryListener;
         this.appointmentListener = appointmentListener;
+        this.messageListener = messageListener;
     }
 
     @Override
@@ -133,16 +153,26 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         }
     }
 
-    /** Bong bóng tin nhắn + hàng "Dịch" (nếu có bản dịch) + dòng trạng thái (tin mình gửi). */
+    /**
+     * Bong bóng tin nhắn (hoặc ảnh) + nhãn "đã chỉnh sửa" + hàng "Dịch" (nếu có bản dịch) + dòng trạng thái (tin mình gửi).
+     * Tin ảnh hiện ảnh thay cho bong bóng; tin đã thu hồi hiện câu "Tin nhắn đã được thu hồi" (chữ nghiêng, mờ) ở đúng chỗ đó.
+     */
     class MessageViewHolder extends RecyclerView.ViewHolder {
         private final TextView bubble;
+        private final ImageView image;
+        private final TextView editedText;
         private final TextView statusText;
         private final View translateRow;
         private final TextView translateText;
+        /** Kiểu chữ gốc của bong bóng (Inter thường), để trả lại sau khi một dòng được dùng tạm cho tin đã thu hồi (chữ nghiêng). */
+        private final Typeface normalTypeface;
 
         MessageViewHolder(@NonNull View itemView) {
             super(itemView);
             bubble = itemView.findViewById(R.id.tv_message_bubble);
+            image = itemView.findViewById(R.id.iv_message_image);
+            editedText = itemView.findViewById(R.id.tv_message_edited);
+            normalTypeface = bubble.getTypeface();
             statusText = itemView.findViewById(R.id.tv_message_status);
             translateRow = itemView.findViewById(R.id.layout_chat_translate);
             translateText = itemView.findViewById(R.id.tv_chat_translate_text);
@@ -171,20 +201,47 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                     retryListener.onRetry(message.clientMsgId);
                 }
             });
+
+            // Giữ lâu tin của MÌNH (đã có mã trên server, chưa thu hồi) để Sửa / Thu hồi. Tin của người kia thì không có gì để làm.
+            itemView.setOnLongClickListener(v -> {
+                int position = getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) {
+                    return false;
+                }
+                ChatMessage message = getItem(position);
+                if (!MessageRules.canDelete(message.mine, message.deleted, message.serverId)) {
+                    return false;
+                }
+                messageListener.onMessageLongPress(message);
+                return true;
+            });
         }
 
         void bind(@NonNull ChatMessage message) {
             boolean outgoing = message.kind == ChatMessage.Kind.OUTGOING;
-            bubble.setText(message.text);
-            bubble.setBackgroundResource(outgoing
-                    ? R.drawable.bg_chat_bubble_outgoing
-                    : R.drawable.bg_chat_bubble_incoming);
-            bubble.setTextColor(ContextCompat.getColor(bubble.getContext(),
-                    outgoing ? R.color.white : R.color.chat_bubble_incoming_text));
-            LinearLayout.LayoutParams params =
-                    (LinearLayout.LayoutParams) bubble.getLayoutParams();
-            params.gravity = outgoing ? Gravity.END : Gravity.START;
-            bubble.setLayoutParams(params);
+            boolean showImage = message.isImage && !message.deleted;
+            LinearLayout.LayoutParams imageParams = (LinearLayout.LayoutParams) image.getLayoutParams();
+            imageParams.gravity = outgoing ? Gravity.END : Gravity.START;
+            image.setLayoutParams(imageParams);
+
+            if (showImage) {
+                bubble.setVisibility(View.GONE);
+                image.setVisibility(View.VISIBLE);
+                bindImage(message);
+            } else {
+                image.setVisibility(View.GONE);
+                Glide.with(image).clear(image);      // dòng được tái sử dụng: bỏ ảnh của tin trước
+                bubble.setVisibility(View.VISIBLE);
+                bindBubble(message, outgoing);
+            }
+
+            boolean showEdited = message.edited && !message.deleted;
+            editedText.setVisibility(showEdited ? View.VISIBLE : View.GONE);
+            if (showEdited) {
+                LinearLayout.LayoutParams editedParams = (LinearLayout.LayoutParams) editedText.getLayoutParams();
+                editedParams.gravity = outgoing ? Gravity.END : Gravity.START;
+                editedText.setLayoutParams(editedParams);
+            }
 
             bindStatus(message, outgoing);
 
@@ -196,6 +253,43 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             translateText.setText(message.translation);
             translateText.setVisibility(
                     message.translationExpanded ? View.VISIBLE : View.GONE);
+        }
+
+        /** Bong bóng chữ, hoặc câu "Tin nhắn đã được thu hồi" (nghiêng, mờ, màu trung tính cho cả hai bên) khi tin đã bị thu hồi. */
+        private void bindBubble(@NonNull ChatMessage message, boolean outgoing) {
+            boolean deleted = message.deleted;
+            // Chữ nghiêng giả lập chìa nét cuối sang phải, mà TextView chỉ vẽ trong vùng nội dung (kể cả thêm lề cũng bị cắt): nét "i" của "thu hồi" bị mất
+            // (đã thấy trên emulator). Thêm một dấu cách cuối câu để chừa chỗ ngay trong nội dung.
+            bubble.setText(deleted ? bubble.getContext().getString(R.string.chat_message_deleted) + " " : message.text);
+            // tin đã thu hồi dùng nền và màu chữ của tin nhận cho cả hai bên: bong bóng cam với chữ xám sẽ khó đọc
+            boolean orange = outgoing && !deleted;
+            bubble.setBackgroundResource(orange
+                    ? R.drawable.bg_chat_bubble_outgoing
+                    : R.drawable.bg_chat_bubble_incoming);
+            bubble.setTextColor(ContextCompat.getColor(bubble.getContext(),
+                    orange ? R.color.white : R.color.chat_bubble_incoming_text));
+            bubble.setAlpha(deleted ? 0.65f : 1f);
+            if (deleted) {
+                bubble.setTypeface(normalTypeface, Typeface.ITALIC);
+            } else {
+                bubble.setTypeface(normalTypeface);
+            }
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) bubble.getLayoutParams();
+            params.gravity = outgoing ? Gravity.END : Gravity.START;
+            bubble.setLayoutParams(params);
+        }
+
+        /** Ảnh của tin ảnh: ảnh trên server nếu đã có, không thì ảnh vừa chọn trên máy (lúc đang tải lên). Bo góc, cắt vừa khung. */
+        private void bindImage(@NonNull ChatMessage message) {
+            Object source = message.imageUrl != null ? message.imageUrl
+                    : message.localImage != null ? Uri.parse(message.localImage) : null;
+            image.setAlpha(message.status == ChatMessage.Status.SENDING ? 0.6f : 1f);   // mờ đi trong lúc đang tải lên
+            if (source == null) {
+                Glide.with(image).clear(image);
+                return;
+            }
+            int radius = Math.round(15 * image.getResources().getDisplayMetrics().density);
+            Glide.with(image).load(source).transform(new CenterCrop(), new RoundedCorners(radius)).into(image);
         }
 
         private void bindStatus(@NonNull ChatMessage message, boolean outgoing) {

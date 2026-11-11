@@ -25,6 +25,30 @@
         android:textSize="14sp"
         tools:text="Hi! Are you free tomorrow?" />
 
+    <!-- Tin ảnh: hiện thay cho bong bóng chữ (bong bóng ẩn). Khung vuông 220dp, ảnh cắt vừa khung, bo góc bằng Glide. Tin đang gửi hiện ảnh vừa chọn. -->
+    <ImageView
+        android:id="@+id/iv_message_image"
+        android:layout_width="220dp"
+        android:layout_height="220dp"
+        android:background="@drawable/bg_chat_bubble_incoming"
+        android:contentDescription="@string/chat_image_description"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <!-- Nhãn "đã chỉnh sửa" của tin đã sửa -->
+    <TextView
+        android:id="@+id/tv_message_edited"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="@font/inter_regular"
+        android:includeFontPadding="false"
+        android:text="@string/chat_message_edited"
+        android:textColor="@color/chat_translate_label"
+        android:textSize="11sp"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
     <!-- Trạng thái tin MÌNH gửi: Đang gửi... / Gửi lỗi, chạm để gửi lại / Đã xem -->
     <TextView
         android:id="@+id/tv_message_status"

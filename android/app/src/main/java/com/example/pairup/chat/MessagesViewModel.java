@@ -114,10 +114,13 @@ public class MessagesViewModel extends AndroidViewModel {
             String text = ChatAppointment.preview(app, appointment);
             preview = c.lastMessage.senderId != peerId
                     ? app.getString(R.string.chat_preview_you, text) : text;
-        } else if (c.lastMessage.senderId != peerId) {
-            preview = app.getString(R.string.chat_preview_you, c.lastMessage.content);
         } else {
-            preview = c.lastMessage.content;
+            // Tin cuối là ảnh hoặc đã thu hồi thì không có chữ: dùng câu thay thế "[Ảnh]" / "Tin nhắn đã được thu hồi" (xem MessageRules.previewKind)
+            String kind = MessageRules.previewKind(c.lastMessage.deleted, c.lastMessage.type);
+            String text = "DELETED".equals(kind) ? app.getString(R.string.chat_preview_deleted)
+                    : "IMAGE".equals(kind) ? app.getString(R.string.chat_preview_image)
+                    : c.lastMessage.content;
+            preview = c.lastMessage.senderId != peerId ? app.getString(R.string.chat_preview_you, text) : text;
         }
         String time = ChatTimes.listTime(app, c.lastMessageAt != null ? c.lastMessageAt : c.createdAt);
         String letter = name.isEmpty() ? "?" : new String(Character.toChars(name.codePointAt(0))).toUpperCase();

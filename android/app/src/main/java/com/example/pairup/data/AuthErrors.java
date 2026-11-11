@@ -46,6 +46,18 @@ public final class AuthErrors {
                 return "Không tải được ảnh lên. Vui lòng thử lại sau.";
             case "STORAGE_UNAVAILABLE":
                 return "Máy chủ chưa bật chức năng gửi ảnh.";
+            case "EDIT_WINDOW_PASSED":
+                return "Chỉ sửa được tin trong 15 phút sau khi gửi.";
+            case "NOT_EDITABLE":
+                return "Chỉ sửa được tin chữ, không sửa được ảnh.";
+            case "MESSAGE_DELETED":
+                return "Tin này đã được thu hồi.";
+            case "NOT_SENDER":
+                return "Chỉ sửa hoặc thu hồi được tin của chính bạn.";
+            case "MESSAGE_DELETE_FAILED":
+                return "Chưa thu hồi được tin. Vui lòng thử lại.";
+            case "BLOCKED":
+                return "Bạn không thể làm việc này khi đang chặn nhau.";
             case "VALIDATION_ERROR": {
                 String detail = firstDetailOr(error, null);
                 if (detail != null) {

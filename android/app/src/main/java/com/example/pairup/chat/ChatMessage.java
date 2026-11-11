@@ -11,6 +11,10 @@ import androidx.annotation.Nullable;
  *
  * <p>Tin nhắn thật do {@link ChatViewModel} dựng từ dữ liệu server: {@link #key} ổn định để giữ vị trí cuộn, {@link #status} cho tin mình gửi.
  * Thẻ lịch hẹn được nhận ra từ nội dung tin (xem {@link ChatAppointment}) nên vẫn lưu và đồng bộ như tin chữ bình thường.</p>
+ *
+ * <p>Tin ảnh, tin đã sửa và tin đã thu hồi (docs/android-guide.md mục 6.4b): {@link #isImage}, {@link #imageUrl} (ảnh trên server) hoặc {@link #localImage}
+ * (ảnh vừa chọn, hiện ngay trong lúc đang tải lên), {@link #edited} (hiện nhãn "đã chỉnh sửa"), {@link #deleted} (hiện "Tin nhắn đã được thu hồi" ở đúng chỗ đó).
+ * {@link #serverId} là mã tin trên server (0 khi tin còn đang chờ); chỉ tin có mã mới sửa và thu hồi được.</p>
  */
 public class ChatMessage {
 
@@ -66,6 +70,29 @@ public class ChatMessage {
     /** Thẻ lịch hẹn đã bị hủy. */
     public final boolean appointmentCancelled;
 
+    /** Mã tin trên server; 0 khi tin chưa được server xác nhận (đang gửi, gửi lỗi) hoặc không phải tin nhắn. */
+    public final long serverId;
+
+    /** Lúc tin được gửi (mili giây), để biết còn trong 15 phút cho phép sửa hay không; 0 nếu không có. */
+    public final long createdAtMillis;
+
+    /** Tin ảnh (type = IMAGE). */
+    public final boolean isImage;
+
+    /** Địa chỉ ảnh trên server (đã gửi xong); null nếu chưa có hoặc không phải tin ảnh. */
+    @Nullable
+    public final String imageUrl;
+
+    /** Ảnh người dùng vừa chọn trên máy (Uri dạng chữ), hiện ngay khi tin còn đang tải lên; null khi tin đã có {@link #imageUrl}. */
+    @Nullable
+    public final String localImage;
+
+    /** Tin đã được sửa: hiện nhãn "đã chỉnh sửa". */
+    public final boolean edited;
+
+    /** Tin đã bị thu hồi: hiện "Tin nhắn đã được thu hồi", không còn nội dung hay ảnh. */
+    public final boolean deleted;
+
     private ChatMessage(@NonNull Kind kind,
                         @Nullable String text,
                         @Nullable String translation,
@@ -75,7 +102,14 @@ public class ChatMessage {
                         @NonNull Status status,
                         boolean mine,
                         long appointmentAtMillis,
-                        boolean appointmentCancelled) {
+                        boolean appointmentCancelled,
+                        long serverId,
+                        long createdAtMillis,
+                        boolean isImage,
+                        @Nullable String imageUrl,
+                        @Nullable String localImage,
+                        boolean edited,
+                        boolean deleted) {
         this.kind = kind;
         this.text = text;
         this.translation = translation;
@@ -86,12 +120,19 @@ public class ChatMessage {
         this.mine = mine;
         this.appointmentAtMillis = appointmentAtMillis;
         this.appointmentCancelled = appointmentCancelled;
+        this.serverId = serverId;
+        this.createdAtMillis = createdAtMillis;
+        this.isImage = isImage;
+        this.imageUrl = imageUrl;
+        this.localImage = localImage;
+        this.edited = edited;
+        this.deleted = deleted;
     }
 
     @NonNull
     public static ChatMessage date(@NonNull String label) {
         return new ChatMessage(Kind.DATE, label, null, false, "date:" + label, null, Status.NONE,
-                false, 0, false);
+                false, 0, false, 0, 0, false, null, null, false, false);
     }
 
     @NonNull
@@ -99,33 +140,54 @@ public class ChatMessage {
                                        @Nullable String translation,
                                        boolean translationExpanded) {
         return new ChatMessage(Kind.INCOMING, text, translation, translationExpanded, null, null, Status.NONE,
-                false, 0, false);
+                false, 0, false, 0, 0, false, null, null, false, false);
     }
 
     @NonNull
     public static ChatMessage outgoing(@NonNull String text) {
         return new ChatMessage(Kind.OUTGOING, text, null, false, null, null, Status.NONE,
-                true, 0, false);
+                true, 0, false, 0, 0, false, null, null, false, false);
     }
 
     /** Tin nhận từ người kia, có mã thật trên server. */
     @NonNull
     public static ChatMessage incomingReal(@NonNull String key, @NonNull String text) {
         return new ChatMessage(Kind.INCOMING, text, null, false, key, null, Status.NONE,
-                false, 0, false);
+                false, 0, false, 0, 0, false, null, null, false, false);
     }
 
     /** Tin mình gửi (đã có mã thật hoặc còn đang chờ), kèm trạng thái. */
     @NonNull
     public static ChatMessage outgoingReal(@NonNull String key, @NonNull String text, @NonNull String clientMsgId, @NonNull Status status) {
         return new ChatMessage(Kind.OUTGOING, text, null, false, key, clientMsgId, status,
-                true, 0, false);
+                true, 0, false, 0, 0, false, null, null, false, false);
+    }
+
+    /**
+     * Một tin thật (chữ, ảnh hoặc đã thu hồi) do {@link ChatViewModel} dựng từ dữ liệu server hoặc từ tin đang chờ. {@code mine} quyết định bên phải hay trái.
+     * {@code text} là nội dung chữ (rỗng với tin ảnh và tin đã thu hồi).
+     */
+    @NonNull
+    public static ChatMessage real(boolean mine,
+                                   @NonNull String key,
+                                   @NonNull String text,
+                                   @Nullable String clientMsgId,
+                                   @NonNull Status status,
+                                   long serverId,
+                                   long createdAtMillis,
+                                   boolean isImage,
+                                   @Nullable String imageUrl,
+                                   @Nullable String localImage,
+                                   boolean edited,
+                                   boolean deleted) {
+        return new ChatMessage(mine ? Kind.OUTGOING : Kind.INCOMING, text, null, false, key, clientMsgId, status,
+                mine, 0, false, serverId, createdAtMillis, isImage, imageUrl, localImage, edited, deleted);
     }
 
     @NonNull
     public static ChatMessage typing(@NonNull String label) {
         return new ChatMessage(Kind.TYPING, label, null, false, "typing", null, Status.NONE,
-                false, 0, false);
+                false, 0, false, 0, 0, false, null, null, false, false);
     }
 
     /** Thẻ lịch hẹn, dựng từ một tin chữ đã được {@link ChatAppointment} giải mã. */
@@ -137,6 +199,6 @@ public class ChatMessage {
                                           long atMillis,
                                           boolean cancelled) {
         return new ChatMessage(Kind.APPOINTMENT, null, null, false, key, clientMsgId, status,
-                mine, atMillis, cancelled);
+                mine, atMillis, cancelled, 0, 0, false, null, null, false, false);
     }
 }

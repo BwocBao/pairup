@@ -1,6 +1,7 @@
 package com.example.pairup.chat;
 
 import android.app.Application;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.NonNull;
@@ -11,6 +12,7 @@ import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.pairup.R;
 import com.example.pairup.core.Event;
+import com.example.pairup.core.ImageCompressor;
 import com.example.pairup.data.AuthRepository;
 import com.example.pairup.data.ChatRealtime;
 import com.example.pairup.data.ChatRepository;
@@ -20,6 +22,7 @@ import com.example.pairup.network.ApiModels.Message;
 import com.example.pairup.network.ApiModels.MessagePage;
 import com.example.pairup.network.ApiModels.WsError;
 import java.time.Instant;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,6 +31,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Một đoạn chat: tải lịch sử, gửi và nhận tin thời gian thực, đã đọc, đang nhập, kết bạn, hủy bạn, chặn.
@@ -69,6 +74,14 @@ public class ChatViewModel extends AndroidViewModel {
         boolean peerSeen;
         ChatMessage.Status status = ChatMessage.Status.NONE;
         long localSeq;
+        /** Tin ảnh (type = IMAGE). */
+        boolean image;
+        /** Ảnh trên server (khi đã gửi xong). */
+        String imageUrl;
+        /** Ảnh vừa chọn trên máy: hiện ngay lúc đang tải lên, và để gửi lại khi lỗi (nén lại từ đây). null khi tin đã có imageUrl. */
+        Uri localImage;
+        boolean edited;
+        boolean deleted;
     }
 
     private final long conversationId;
@@ -76,6 +89,8 @@ public class ChatViewModel extends AndroidViewModel {
     private final ChatRepository repository = new ChatRepository();
     private final ChatRealtime realtime = ChatRealtime.get();
     private final Handler main = new Handler(Looper.getMainLooper());
+    /** Nén ảnh (việc nặng) ở luồng nền, lần lượt từng ảnh. */
+    private final ExecutorService imageWorker = Executors.newSingleThreadExecutor();
 
     private final List<Msg> msgs = new ArrayList<>();
     private long localSeq;
@@ -130,6 +145,8 @@ public class ChatViewModel extends AndroidViewModel {
                     }
                     break;
                 case "ACK":          // server xác nhận tin MÌNH gửi (kèm mã và giờ chính thức): merge() thay bản "đang gửi" bằng bản thật
+                case "MESSAGE_EDITED":    // một tin vừa được sửa (của người kia, hoặc của mình sửa từ máy khác; máy vừa sửa cũng nhận, thay lại vô hại)
+                case "MESSAGE_DELETED":   // một tin vừa được thu hồi: GIỮ CHỖ tin (thay theo mã), không xóa dòng
                     if (event.message != null) {
                         merge(event.message);
                         rebuild();
@@ -269,15 +286,124 @@ public class ChatViewModel extends AndroidViewModel {
         transmit(m);
     }
 
-    /** Gửi lại một tin bị lỗi (đúng {@code clientMsgId} cũ). */
+    /** Gửi lại một tin bị lỗi (đúng {@code clientMsgId} cũ, nên server không tạo tin thứ hai). Tin ảnh được nén và tải lên lại từ ảnh đã chọn. */
     public void retry(@NonNull String clientMsgId) {
         for (Msg m : msgs) {
             if (clientMsgId.equals(m.clientMsgId) && m.id == 0 && m.status == ChatMessage.Status.FAILED) {
                 m.status = ChatMessage.Status.SENDING;
                 rebuild();
-                transmit(m);
+                if (m.image) {
+                    uploadImage(m);
+                } else {
+                    transmit(m);
+                }
             }
         }
+    }
+
+    // ------------------------------------------------------------------ gửi ảnh, sửa, thu hồi (docs/android-guide.md mục 6.4b)
+
+    /**
+     * Gửi một tin ảnh: hiện ngay bằng chính ảnh vừa chọn với trạng thái "đang gửi" (giống tin chữ), rồi nén (ở luồng nền) và tải lên bằng REST với {@code clientMsgId}
+     * của tin. Server trả tin thật (có {@code imageUrl}) thì thay bản đang chờ. Lỗi (mạng, ảnh hỏng, quá 10 ảnh mỗi 10 phút...) thì tin chuyển "gửi lỗi, chạm để gửi lại"
+     * và báo lý do bằng toast. Không gửi khi đang chặn nhau.
+     */
+    public void sendImage(@NonNull Uri uri) {
+        if (!"NONE".equals(blockStatus.getValue())) {
+            return;
+        }
+        Msg m = new Msg();
+        m.clientMsgId = UUID.randomUUID().toString();
+        m.mine = true;
+        m.content = "";
+        m.image = true;
+        m.localImage = uri;
+        m.createdAt = Instant.now();
+        m.status = ChatMessage.Status.SENDING;
+        m.localSeq = ++localSeq;
+        msgs.add(m);
+        rebuild();
+        uploadImage(m);
+    }
+
+    /** Nén ảnh ở luồng nền rồi tải lên. Gọi cả khi gửi lần đầu và khi gửi lại (cùng clientMsgId). */
+    private void uploadImage(Msg m) {
+        imageWorker.execute(() -> {
+            byte[] jpeg;
+            try {
+                jpeg = ImageCompressor.toAvatarJpeg(getApplication().getContentResolver(), m.localImage);
+            } catch (IOException e) {
+                main.post(() -> failImage(m, e.getMessage()));
+                return;
+            }
+            repository.sendImage(conversationId, m.clientMsgId, jpeg, new AuthRepository.Callback<Message>() {
+                @Override
+                public void onSuccess(Message server) {
+                    merge(server);      // thay bản đang chờ (cùng clientMsgId); nếu ACK đến trước thì tin đã thật, merge theo mã là vô hại
+                    rebuild();
+                }
+
+                @Override
+                public void onError(String message) {
+                    failImage(m, message);
+                }
+            });
+        });
+    }
+
+    private void failImage(Msg m, String reason) {
+        if (m.id == 0 && m.status == ChatMessage.Status.SENDING) {
+            m.status = ChatMessage.Status.FAILED;
+            rebuild();
+        }
+        if (reason != null) {
+            toast.setValue(new Event<>(reason));
+        }
+    }
+
+    /**
+     * Sửa tin chữ của mình (chỉ tin đã có mã, trong 15 phút: xem {@link MessageRules}). Thành công thì thay tin bằng bản server trả; cả hai người và mọi máy cũng nhận
+     * MESSAGE_EDITED. Lỗi (quá 15 phút, tin đã thu hồi, đang chặn nhau...) thì báo bằng toast và giữ nguyên tin.
+     */
+    public void editMessage(long messageId, @NonNull String newText) {
+        String text = newText.trim();
+        if (text.isEmpty() || messageId <= 0) {
+            return;
+        }
+        repository.editMessage(conversationId, messageId, text, new AuthRepository.Callback<Message>() {
+            @Override
+            public void onSuccess(Message server) {
+                merge(server);
+                rebuild();
+            }
+
+            @Override
+            public void onError(String message) {
+                toast.setValue(new Event<>(message));
+            }
+        });
+    }
+
+    /**
+     * Thu hồi tin của mình (chữ hoặc ảnh, bất kỳ lúc nào). Thành công thì tin GIỮ NGUYÊN CHỖ nhưng hiện "Tin nhắn đã được thu hồi" (ảnh và nội dung bị xóa thật trên server);
+     * người kia và các máy khác nhận MESSAGE_DELETED. Server không xóa được ảnh (502) thì tin giữ nguyên và báo để thử lại.
+     */
+    public void deleteMessage(long messageId) {
+        if (messageId <= 0) {
+            return;
+        }
+        repository.deleteMessage(conversationId, messageId, new AuthRepository.Callback<Message>() {
+            @Override
+            public void onSuccess(Message server) {
+                merge(server);
+                rebuild();
+            }
+
+            @Override
+            public void onError(String message) {
+                toast.setValue(new Event<>(message));
+            }
+        });
     }
 
     /** Người dùng đang gõ: báo cho người kia (tối đa mỗi 3 giây một lần). */
@@ -300,7 +426,8 @@ public class ChatViewModel extends AndroidViewModel {
 
     private void resendPending() {
         for (Msg m : new ArrayList<>(msgs)) {
-            if (m.id == 0 && m.status == ChatMessage.Status.SENDING) {
+            // Tin ảnh gửi bằng REST (đang tải lên hoặc đã lỗi và chờ bấm gửi lại), không gửi lại qua WebSocket
+            if (m.id == 0 && m.status == ChatMessage.Status.SENDING && !m.image) {
                 realtime.sendMessage(conversationId, m.clientMsgId, m.content);
             }
         }
@@ -560,7 +687,14 @@ public class ChatViewModel extends AndroidViewModel {
         existing.id = server.id;
         existing.clientMsgId = server.clientMsgId;
         existing.mine = server.senderId != peerId;
-        existing.content = server.content;
+        existing.content = server.content == null ? "" : server.content;
+        existing.image = "IMAGE".equals(server.type);
+        existing.imageUrl = server.imageUrl;
+        if (server.imageUrl != null || server.deleted) {
+            existing.localImage = null;     // đã có ảnh thật trên server (hoặc tin đã thu hồi): bỏ ảnh tạm trên máy
+        }
+        existing.edited = server.editedAt != null;
+        existing.deleted = server.deleted;
         existing.createdAt = ChatTimes.parse(server.createdAt) != null ? ChatTimes.parse(server.createdAt) : Instant.now();
         existing.peerSeen = existing.mine && server.readAt != null;
         existing.status = ChatMessage.Status.NONE;
@@ -627,7 +761,8 @@ public class ChatViewModel extends AndroidViewModel {
         List<ChatMessage> out = new ArrayList<>();
         LocalDate day = null;
         for (Msg m : msgs) {
-            ChatAppointment.Appointment appointment = ChatAppointment.parse(m.content);
+            // Tin ảnh và tin đã thu hồi không có nội dung chữ nên không bao giờ là thẻ lịch hẹn
+            ChatAppointment.Appointment appointment = m.image || m.deleted ? null : ChatAppointment.parse(m.content);
             if (appointment != null && !appointment.cancelled && cancelledTimes.contains(appointment.atMillis)) {
                 continue;       // lịch này đã bị hủy: chỉ hiện thẻ hủy
             }
@@ -648,10 +783,10 @@ public class ChatViewModel extends AndroidViewModel {
                         m.mine,
                         appointment.atMillis,
                         appointment.cancelled));
-            } else if (m.mine) {
-                out.add(ChatMessage.outgoingReal("c" + m.clientMsgId, m.content, m.clientMsgId, status));
             } else {
-                out.add(ChatMessage.incomingReal("m" + m.id, m.content));
+                out.add(ChatMessage.real(m.mine, m.mine ? "c" + m.clientMsgId : "m" + m.id, m.content, m.mine ? m.clientMsgId : null, status,
+                        m.id, m.createdAt.toEpochMilli(), m.image, m.imageUrl, m.localImage == null ? null : m.localImage.toString(),
+                        m.edited, m.deleted));
             }
         }
         if (peerTyping) {
@@ -664,6 +799,7 @@ public class ChatViewModel extends AndroidViewModel {
     protected void onCleared() {
         realtime.removeListener(listener);
         main.removeCallbacksAndMessages(null);
+        imageWorker.shutdown();
     }
 
     /** Tạo ViewModel kèm tham số của cuộc trò chuyện. */

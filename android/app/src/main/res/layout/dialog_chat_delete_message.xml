@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hộp thoại xác nhận thu hồi tin nhắn: tiêu đề, lời nhắc không thể hoàn tác, hai nút Hủy / Thu hồi (đỏ). Cùng kiểu với dialog_chat_block.xml. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_chat_dialog"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingStart="40dp"
+    android:paddingTop="32dp"
+    android:paddingEnd="40dp"
+    android:paddingBottom="28dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter_bold"
+        android:gravity="center"
+        android:text="@string/chat_delete_title"
+        android:textColor="@color/white"
+        android:textSize="24sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="13dp"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="center"
+        android:text="@string/chat_delete_message"
+        android:textColor="@color/register_subtitle"
+        android:textSize="16sp" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_delete_cancel"
+            android:layout_width="92dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_chat_dialog_button_outline"
+            android:fontFamily="@font/inter_medium"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="@string/chat_delete_cancel"
+            android:textAllCaps="false"
+            android:textColor="@color/register_subtitle"
+            android:textSize="14sp" />
+
+        <Space
+            android:layout_width="37dp"
+            android:layout_height="1dp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_delete_confirm"
+            android:layout_width="92dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_chat_dialog_button_danger"
+            android:fontFamily="@font/inter_medium"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="@string/chat_delete_confirm"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

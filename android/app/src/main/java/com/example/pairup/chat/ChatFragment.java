@@ -11,6 +11,9 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
@@ -72,6 +75,17 @@ public class ChatFragment extends Fragment {
     /** Mốc giờ của lịch đang sửa (nút "Thay đổi"): đặt lịch mới xong thì hủy lịch cũ. 0 khi đặt lịch mới. */
     private long changingAppointmentMillis;
 
+    /**
+     * Bộ chọn ảnh của hệ thống (không cần xin quyền đọc ảnh), chỉ cho chọn ảnh. Chọn xong thì gửi ngay một tin ảnh; thoát không chọn thì {@code uri} là null.
+     * Phải khai báo ở đây (trước khi Fragment bắt đầu), không đăng ký sau trong onViewCreated.
+     */
+    private final ActivityResultLauncher<PickVisualMediaRequest> imagePicker =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null && viewModel != null) {
+                    viewModel.sendImage(uri);
+                }
+            });
+
     public ChatFragment() {
         super(R.layout.fragment_chat_thread);
     }
@@ -128,7 +142,8 @@ public class ChatFragment extends Fragment {
                     public void onChangeAppointment(long atMillis) {
                         changeAppointment(atMillis);
                     }
-                });
+                },
+                this::showMessageActions);
         threadView.setAdapter(adapter);
         threadView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -176,6 +191,9 @@ public class ChatFragment extends Fragment {
             }
         });
         view.findViewById(R.id.btn_chat_send).setOnClickListener(v -> sendMessage());
+        view.findViewById(R.id.btn_chat_attach).setOnClickListener(v -> imagePicker.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                .build()));
 
         observeViewModel();
     }
@@ -317,6 +335,33 @@ public class ChatFragment extends Fragment {
                     viewModel.block();
                 });
 
+        // Bảng thao tác của một tin (giữ lâu tin của mình): "Sửa" mở hộp sửa, "Thu hồi" mở hộp xác nhận.
+        getChildFragmentManager().setFragmentResultListener(
+                MessageActionsBottomSheetFragment.REQUEST_KEY,
+                getViewLifecycleOwner(),
+                (requestKey, bundle) -> {
+                    long messageId = bundle.getLong(MessageActionsBottomSheetFragment.RESULT_MESSAGE_ID);
+                    if (MessageActionsBottomSheetFragment.ACTION_EDIT.equals(bundle.getString(MessageActionsBottomSheetFragment.RESULT_ACTION))) {
+                        EditMessageDialogFragment
+                                .newInstance(messageId, bundle.getString(MessageActionsBottomSheetFragment.RESULT_TEXT, ""))
+                                .show(getChildFragmentManager(), EditMessageDialogFragment.TAG);
+                    } else {
+                        DeleteMessageDialogFragment
+                                .newInstance(messageId)
+                                .show(getChildFragmentManager(), DeleteMessageDialogFragment.TAG);
+                    }
+                });
+        getChildFragmentManager().setFragmentResultListener(
+                EditMessageDialogFragment.REQUEST_KEY,
+                getViewLifecycleOwner(),
+                (requestKey, bundle) -> viewModel.editMessage(
+                        bundle.getLong(EditMessageDialogFragment.RESULT_MESSAGE_ID),
+                        bundle.getString(EditMessageDialogFragment.RESULT_TEXT, "")));
+        getChildFragmentManager().setFragmentResultListener(
+                DeleteMessageDialogFragment.REQUEST_KEY,
+                getViewLifecycleOwner(),
+                (requestKey, bundle) -> viewModel.deleteMessage(bundle.getLong(DeleteMessageDialogFragment.RESULT_MESSAGE_ID)));
+
         // Đặt lịch xong: gửi thẻ lịch hẹn vào đoạn chat (server lưu như một tin chữ). Dùng `this` thay vì
         // viewLifecycleOwner vì kết quả được đặt lúc màn Hẹn lịch đóng lại, khi view của đoạn chat đang bị hủy.
         getParentFragmentManager().setFragmentResultListener(
@@ -451,6 +496,18 @@ public class ChatFragment extends Fragment {
             default:
                 break;
         }
+    }
+
+    /**
+     * Giữ lâu một tin của mình: mở bảng thao tác. "Sửa" chỉ hiện với tin chữ còn trong 15 phút ({@link MessageRules#canEdit}); "Thu hồi" luôn có (tin chữ hay ảnh).
+     * Server vẫn kiểm tra lại, nên nếu đồng hồ máy lệch mà bấm quá hạn thì chỉ nhận một thông báo lỗi, tin giữ nguyên.
+     */
+    private void showMessageActions(@NonNull ChatMessage message) {
+        boolean canEdit = MessageRules.canEdit(message.mine, message.isImage, message.deleted, message.serverId, false,
+                message.createdAtMillis, System.currentTimeMillis());
+        MessageActionsBottomSheetFragment
+                .newInstance(message.serverId, message.text == null ? "" : message.text, canEdit)
+                .show(getChildFragmentManager(), MessageActionsBottomSheetFragment.TAG);
     }
 
     private void sendMessage() {

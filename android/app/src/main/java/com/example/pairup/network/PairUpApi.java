@@ -139,6 +139,27 @@ public interface PairUpApi {
     @POST("api/conversations/{id}/read")
     Call<MarkReadResponse> markRead(@Path("id") long conversationId, @Body MarkReadRequest body);
 
+    /**
+     * Gửi tin ảnh (phần multipart tên "file", JPEG hoặc PNG tối đa 2 MB; nén bằng ImageCompressor). {@code clientMsgId} chống trùng như tin chữ: gửi lại khi lỗi
+     * mạng với ĐÚNG mã cũ thì server trả lại tin đã có. Trả tin vừa tạo (type = IMAGE, imageUrl). Lỗi: 400 INVALID_IMAGE, 403 BLOCKED, 413, 429 (10 ảnh mỗi 10 phút),
+     * 502 IMAGE_UPLOAD_FAILED, 503 STORAGE_UNAVAILABLE.
+     */
+    @Multipart
+    @POST("api/conversations/{id}/images")
+    Call<ApiModels.Message> sendChatImage(@Path("id") long conversationId,
+                                          @Query("clientMsgId") String clientMsgId,
+                                          @Part MultipartBody.Part file);
+
+    /** Sửa tin chữ của mình (trong 15 phút, chưa thu hồi). Trả tin sau khi sửa. Lỗi: 403 NOT_SENDER, 409 NOT_EDITABLE, 409 EDIT_WINDOW_PASSED, 409 MESSAGE_DELETED. */
+    @PUT("api/conversations/{id}/messages/{messageId}")
+    Call<ApiModels.Message> editMessage(@Path("id") long conversationId,
+                                        @Path("messageId") long messageId,
+                                        @Body ApiModels.EditMessageRequest body);
+
+    /** Thu hồi tin của mình (chữ hoặc ảnh, bất kỳ lúc nào). Trả tin ở dạng đã thu hồi; bấm lặp lại vô hại. Lỗi: 403 NOT_SENDER, 502 MESSAGE_DELETE_FAILED. */
+    @DELETE("api/conversations/{id}/messages/{messageId}")
+    Call<ApiModels.Message> deleteMessage(@Path("id") long conversationId, @Path("messageId") long messageId);
+
     @POST("api/conversations/{id}/block")
     Call<Void> block(@Path("id") long conversationId);
 
