@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "845232499044",
+    "project_id": "pairup-d46bb",
+    "storage_bucket": "pairup-d46bb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:845232499044:android:08657942940ecc82f6b271",
+        "android_client_info": {
+          "package_name": "com.example.pairup"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBImDl5dj45LoORTsfKTopEAc9HkyYF8PE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

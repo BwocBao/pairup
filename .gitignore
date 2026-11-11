@@ -28,8 +28,9 @@ render.experimental.xml
 *.jks
 *.keystore
 
-# Google Services (e.g. APIs or Firebase)
-google-services.json
+# android/app/google-services.json (cấu hình Firebase phía app) CỐ Ý được đưa lên Git để ai kéo code về cũng chạy được thông báo đẩy.
+# File này KHÔNG phải khóa bí mật. Khóa service account của backend (pairup-*-firebase-adminsdk-*.json) thì TUYỆT ĐỐI không commit:
+# nó nằm ngoài repo (D:\dev\secrets\) và được chặn bởi mẫu *-firebase-adminsdk-*.json ở cuối file này.
 
 # Android Profiling
 *.hprof
