@@ -106,8 +106,14 @@ public class MessagesViewModel extends AndroidViewModel {
         String name = c.peer == null || c.peer.displayName == null ? "?" : c.peer.displayName;
         long peerId = c.peer == null ? 0 : c.peer.id;
         String preview;
+        ChatAppointment.Appointment appointment = c.lastMessage == null
+                ? null : ChatAppointment.parse(c.lastMessage.content);
         if (c.lastMessage == null) {
             preview = app.getString(R.string.chat_preview_none);
+        } else if (appointment != null) {
+            String text = ChatAppointment.preview(app, appointment);
+            preview = c.lastMessage.senderId != peerId
+                    ? app.getString(R.string.chat_preview_you, text) : text;
         } else if (c.lastMessage.senderId != peerId) {
             preview = app.getString(R.string.chat_preview_you, c.lastMessage.content);
         } else {

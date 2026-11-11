@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
 import com.example.pairup.call.CallController;
+import com.example.pairup.core.reminder.ReminderScheduler;
 import com.example.pairup.main.MainActivity;
 import com.example.pairup.core.ui.ChatAvatar;
 import java.util.List;
@@ -68,6 +69,8 @@ public class ChatFragment extends Fragment {
     private String anchorKey;
     private boolean expectBlockToast;
     private boolean expectUnblockToast;
+    /** Mốc giờ của lịch đang sửa (nút "Thay đổi"): đặt lịch mới xong thì hủy lịch cũ. 0 khi đặt lịch mới. */
+    private long changingAppointmentMillis;
 
     public ChatFragment() {
         super(R.layout.fragment_chat_thread);
@@ -113,7 +116,19 @@ public class ChatFragment extends Fragment {
         threadView = view.findViewById(R.id.rv_chat_thread);
         layoutManager = new LinearLayoutManager(requireContext());
         threadView.setLayoutManager(layoutManager);
-        adapter = new ChatThreadAdapter(clientMsgId -> viewModel.retry(clientMsgId));
+        adapter = new ChatThreadAdapter(
+                clientMsgId -> viewModel.retry(clientMsgId),
+                new ChatThreadAdapter.OnAppointmentActionListener() {
+                    @Override
+                    public void onCancelAppointment(long atMillis) {
+                        cancelAppointment(atMillis);
+                    }
+
+                    @Override
+                    public void onChangeAppointment(long atMillis) {
+                        changeAppointment(atMillis);
+                    }
+                });
         threadView.setAdapter(adapter);
         threadView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -301,6 +316,14 @@ public class ChatFragment extends Fragment {
                     expectBlockToast = true;
                     viewModel.block();
                 });
+
+        // Đặt lịch xong: gửi thẻ lịch hẹn vào đoạn chat (server lưu như một tin chữ). Dùng `this` thay vì
+        // viewLifecycleOwner vì kết quả được đặt lúc màn Hẹn lịch đóng lại, khi view của đoạn chat đang bị hủy.
+        getParentFragmentManager().setFragmentResultListener(
+                SchedulePracticeFragment.REQUEST_KEY,
+                this,
+                (requestKey, bundle) -> onAppointmentBooked(
+                        bundle.getLong(SchedulePracticeFragment.RESULT_APPOINTMENT_MILLIS)));
     }
 
     /** Khối "đã chặn" ở đáy đoạn chat - Figma 337:1616. */
@@ -437,5 +460,35 @@ public class ChatFragment extends Fragment {
         }
         viewModel.send(text);
         input.setText("");
+    }
+
+    /** Hủy lịch: bỏ báo thức trên máy rồi gửi tin báo hủy để cả hai bên cùng thấy. */
+    private void cancelAppointment(long atMillis) {
+        ReminderScheduler.cancelAppointment(requireContext(), atMillis);
+        viewModel.sendAppointmentCancelled(atMillis);
+        Toast.makeText(requireContext(), R.string.chat_appointment_cancelled_toast, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Mở lại màn Hẹn lịch với ngày/giờ của lịch đang có để người dùng chọn lại. */
+    private void changeAppointment(long atMillis) {
+        changingAppointmentMillis = atMillis;
+        Bundle args = new Bundle();
+        args.putString(SchedulePracticeFragment.ARG_PEER_NAME, conversationName);
+        args.putLong(SchedulePracticeFragment.ARG_APPOINTMENT_MILLIS, atMillis);
+        NavHostFragment.findNavController(this)
+                .navigate(R.id.action_chat_to_schedule, args);
+    }
+
+    /**
+     * Đặt lịch xong: nếu đang sửa một lịch cũ thì hủy lịch cũ (báo thức + tin báo hủy) trước,
+     * rồi gửi thẻ lịch hẹn mới để cả hai bên cùng thấy.
+     */
+    private void onAppointmentBooked(long atMillis) {
+        if (changingAppointmentMillis > 0 && changingAppointmentMillis != atMillis) {
+            ReminderScheduler.cancelAppointment(requireContext(), changingAppointmentMillis);
+            viewModel.sendAppointmentCancelled(changingAppointmentMillis);
+        }
+        changingAppointmentMillis = 0;
+        viewModel.sendAppointment(atMillis);
     }
 }

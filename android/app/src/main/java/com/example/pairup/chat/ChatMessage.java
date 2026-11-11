@@ -9,7 +9,8 @@ import androidx.annotation.Nullable;
  * <p>Gồm nhãn ngày, tin nhắn nhận/gửi, trạng thái "Đang nhập" và thẻ lịch hẹn. Tin nhắn tiếng Anh mang thêm {@link #translation};
  * hàng "Dịch" dưới bong bóng sẽ mở/ẩn bản dịch tiếng Việt (dịch trên máy bằng ML Kit: chưa làm, hiện luôn null).</p>
  *
- * <p>Tin nhắn thật do {@link ChatViewModel} dựng từ dữ liệu server: {@link #key} ổn định để giữ vị trí cuộn, {@link #status} cho tin mình gửi.</p>
+ * <p>Tin nhắn thật do {@link ChatViewModel} dựng từ dữ liệu server: {@link #key} ổn định để giữ vị trí cuộn, {@link #status} cho tin mình gửi.
+ * Thẻ lịch hẹn được nhận ra từ nội dung tin (xem {@link ChatAppointment}) nên vẫn lưu và đồng bộ như tin chữ bình thường.</p>
  */
 public class ChatMessage {
 
@@ -56,13 +57,25 @@ public class ChatMessage {
     @NonNull
     public final Status status;
 
+    /** true nếu đây là tin MÌNH gửi (quyết định bên phải và các nút quản lý lịch hẹn). */
+    public final boolean mine;
+
+    /** Mốc giờ hẹn (mili giây) của thẻ lịch hẹn; 0 với các loại dòng khác. */
+    public final long appointmentAtMillis;
+
+    /** Thẻ lịch hẹn đã bị hủy. */
+    public final boolean appointmentCancelled;
+
     private ChatMessage(@NonNull Kind kind,
                         @Nullable String text,
                         @Nullable String translation,
                         boolean translationExpanded,
                         @Nullable String key,
                         @Nullable String clientMsgId,
-                        @NonNull Status status) {
+                        @NonNull Status status,
+                        boolean mine,
+                        long appointmentAtMillis,
+                        boolean appointmentCancelled) {
         this.kind = kind;
         this.text = text;
         this.translation = translation;
@@ -70,44 +83,60 @@ public class ChatMessage {
         this.key = key;
         this.clientMsgId = clientMsgId;
         this.status = status;
+        this.mine = mine;
+        this.appointmentAtMillis = appointmentAtMillis;
+        this.appointmentCancelled = appointmentCancelled;
     }
 
     @NonNull
     public static ChatMessage date(@NonNull String label) {
-        return new ChatMessage(Kind.DATE, label, null, false, "date:" + label, null, Status.NONE);
+        return new ChatMessage(Kind.DATE, label, null, false, "date:" + label, null, Status.NONE,
+                false, 0, false);
     }
 
     @NonNull
     public static ChatMessage incoming(@NonNull String text,
                                        @Nullable String translation,
                                        boolean translationExpanded) {
-        return new ChatMessage(Kind.INCOMING, text, translation, translationExpanded, null, null, Status.NONE);
+        return new ChatMessage(Kind.INCOMING, text, translation, translationExpanded, null, null, Status.NONE,
+                false, 0, false);
     }
 
     @NonNull
     public static ChatMessage outgoing(@NonNull String text) {
-        return new ChatMessage(Kind.OUTGOING, text, null, false, null, null, Status.NONE);
+        return new ChatMessage(Kind.OUTGOING, text, null, false, null, null, Status.NONE,
+                true, 0, false);
     }
 
     /** Tin nhận từ người kia, có mã thật trên server. */
     @NonNull
     public static ChatMessage incomingReal(@NonNull String key, @NonNull String text) {
-        return new ChatMessage(Kind.INCOMING, text, null, false, key, null, Status.NONE);
+        return new ChatMessage(Kind.INCOMING, text, null, false, key, null, Status.NONE,
+                false, 0, false);
     }
 
     /** Tin mình gửi (đã có mã thật hoặc còn đang chờ), kèm trạng thái. */
     @NonNull
     public static ChatMessage outgoingReal(@NonNull String key, @NonNull String text, @NonNull String clientMsgId, @NonNull Status status) {
-        return new ChatMessage(Kind.OUTGOING, text, null, false, key, clientMsgId, status);
+        return new ChatMessage(Kind.OUTGOING, text, null, false, key, clientMsgId, status,
+                true, 0, false);
     }
 
     @NonNull
     public static ChatMessage typing(@NonNull String label) {
-        return new ChatMessage(Kind.TYPING, label, null, false, "typing", null, Status.NONE);
+        return new ChatMessage(Kind.TYPING, label, null, false, "typing", null, Status.NONE,
+                false, 0, false);
     }
 
+    /** Thẻ lịch hẹn, dựng từ một tin chữ đã được {@link ChatAppointment} giải mã. */
     @NonNull
-    public static ChatMessage appointment() {
-        return new ChatMessage(Kind.APPOINTMENT, null, null, false, null, null, Status.NONE);
+    public static ChatMessage appointment(@NonNull String key,
+                                          @NonNull String clientMsgId,
+                                          @NonNull Status status,
+                                          boolean mine,
+                                          long atMillis,
+                                          boolean cancelled) {
+        return new ChatMessage(Kind.APPOINTMENT, null, null, false, key, clientMsgId, status,
+                mine, atMillis, cancelled);
     }
 }

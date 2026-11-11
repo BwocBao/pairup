@@ -219,9 +219,17 @@
     <!-- Thẻ lịch hẹn trong đoạn chat (Figma 365:1624) -->
     <string name="chat_appointment_title">Hẹn luyện nói</string>
     <string name="chat_appointment_time">Lúc 20 : 00</string>
+    <string name="chat_appointment_time_format">Lúc %1$s</string>
+    <string name="chat_appointment_month_format">THÁNG %1$d</string>
     <string name="chat_appointment_booked">Bạn đã đặt lịch</string>
+    <string name="chat_appointment_peer_booked">Đã đặt lịch</string>
+    <string name="chat_appointment_cancelled">Đã hủy lịch</string>
     <string name="chat_appointment_cancel">Hủy</string>
     <string name="chat_appointment_change">Thay đổi</string>
+    <string name="chat_appointment_cancelled_toast">Đã hủy lịch hẹn</string>
+    <string name="chat_preview_appointment">Lịch hẹn luyện</string>
+    <string name="chat_preview_appointment_cancelled">Đã hủy lịch hẹn</string>
+    <string name="chat_appointment_push">Đã gửi một lịch hẹn luyện</string>
     <string name="chat_appointment_day">Sat</string>
     <string name="chat_appointment_date">10</string>
     <string name="chat_appointment_month">THÁNG 10</string>
@@ -316,6 +324,9 @@
     <string name="reminder_saved">Đã lưu nhắc luyện tập</string>
     <string name="reminder_need_permission">Hãy bật thông báo cho PairUp trong Cài đặt của máy để nhận nhắc.</string>
     <string name="reminder_channel_name">Nhắc luyện tập</string>
+    <string name="reminder_alarm_channel_name">Báo thức nhắc luyện</string>
+    <string name="reminder_alarm_dismiss">Tắt</string>
+    <string name="reminder_alarm_subtitle">Báo thức nhắc luyện tập</string>
     <string name="reminder_daily_title">Đến giờ luyện nói rồi!</string>
     <string name="reminder_daily_text">Luyện một buổi để giữ chuỗi ngày của bạn.</string>
     <string name="reminder_unknown_peer">bạn luyện</string>

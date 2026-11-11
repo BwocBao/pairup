@@ -23,8 +23,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -234,7 +236,24 @@ public class ChatViewModel extends AndroidViewModel {
      * Không gửi khi trống hoặc đang chặn nhau. localSeq giữ đúng thứ tự gửi giữa các tin chưa có mã.
      */
     public void send(@NonNull String rawText) {
-        String text = rawText.trim();
+        sendContent(rawText.trim());
+    }
+
+    /** Gửi một thẻ lịch hẹn (mã hóa trong nội dung tin, xem {@link ChatAppointment}). */
+    public void sendAppointment(long atMillis) {
+        sendContent(ChatAppointment.encode(atMillis));
+    }
+
+    /** Gửi tin báo đã hủy lịch hẹn. */
+    public void sendAppointmentCancelled(long atMillis) {
+        sendContent(ChatAppointment.encodeCancelled(atMillis));
+    }
+
+    /**
+     * Gửi nội dung đã chuẩn bị: hiện ngay với trạng thái "đang gửi" (id = 0, chưa có mã server) rồi mới gửi đi, để người dùng thấy tin xuất hiện tức thì dù mạng chậm.
+     * Không gửi khi trống hoặc đang chặn nhau. localSeq giữ đúng thứ tự gửi giữa các tin chưa có mã.
+     */
+    private void sendContent(@NonNull String text) {
         if (text.isEmpty() || !"NONE".equals(blockStatus.getValue())) {
             return;
         }
@@ -596,19 +615,40 @@ public class ChatViewModel extends AndroidViewModel {
         }
 
         Application app = getApplication();
+        // Mốc giờ đã có tin hủy: thẻ đặt lịch cũ của mốc đó được thay bằng thẻ "Đã hủy lịch".
+        Set<Long> cancelledTimes = new HashSet<>();
+        for (Msg m : msgs) {
+            ChatAppointment.Appointment appointment = ChatAppointment.parse(m.content);
+            if (appointment != null && appointment.cancelled) {
+                cancelledTimes.add(appointment.atMillis);
+            }
+        }
+
         List<ChatMessage> out = new ArrayList<>();
         LocalDate day = null;
         for (Msg m : msgs) {
+            ChatAppointment.Appointment appointment = ChatAppointment.parse(m.content);
+            if (appointment != null && !appointment.cancelled && cancelledTimes.contains(appointment.atMillis)) {
+                continue;       // lịch này đã bị hủy: chỉ hiện thẻ hủy
+            }
             LocalDate d = ChatTimes.dayOf(m.createdAt);
             if (!d.equals(day)) {
                 day = d;
                 out.add(ChatMessage.date(ChatTimes.dayLabel(app, d)));
             }
-            if (m.mine) {
-                ChatMessage.Status status = m.status;
-                if (status == ChatMessage.Status.NONE && m == lastSeenMine) {
-                    status = ChatMessage.Status.SEEN;
-                }
+            ChatMessage.Status status = m.status;
+            if (m.mine && status == ChatMessage.Status.NONE && m == lastSeenMine) {
+                status = ChatMessage.Status.SEEN;
+            }
+            if (appointment != null) {
+                out.add(ChatMessage.appointment(
+                        m.mine ? "c" + m.clientMsgId : "m" + m.id,
+                        m.mine ? m.clientMsgId : "",
+                        status,
+                        m.mine,
+                        appointment.atMillis,
+                        appointment.cancelled));
+            } else if (m.mine) {
                 out.add(ChatMessage.outgoingReal("c" + m.clientMsgId, m.content, m.clientMsgId, status));
             } else {
                 out.add(ChatMessage.incomingReal("m" + m.id, m.content));

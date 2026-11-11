@@ -32,6 +32,13 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         void onRetry(@NonNull String clientMsgId);
     }
 
+    /** Hai hành động trên thẻ lịch hẹn của chính mình. */
+    public interface OnAppointmentActionListener {
+        void onCancelAppointment(long atMillis);
+
+        void onChangeAppointment(long atMillis);
+    }
+
     private static final DiffUtil.ItemCallback<ChatMessage> DIFF = new DiffUtil.ItemCallback<ChatMessage>() {
         @Override
         public boolean areItemsTheSame(@NonNull ChatMessage oldItem, @NonNull ChatMessage newItem) {
@@ -42,15 +49,21 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         public boolean areContentsTheSame(@NonNull ChatMessage oldItem, @NonNull ChatMessage newItem) {
             return Objects.equals(oldItem.text, newItem.text)
                     && Objects.equals(oldItem.status, newItem.status)
-                    && oldItem.translationExpanded == newItem.translationExpanded;
+                    && oldItem.translationExpanded == newItem.translationExpanded
+                    && oldItem.mine == newItem.mine
+                    && oldItem.appointmentAtMillis == newItem.appointmentAtMillis
+                    && oldItem.appointmentCancelled == newItem.appointmentCancelled;
         }
     };
 
     private final OnRetryListener retryListener;
+    private final OnAppointmentActionListener appointmentListener;
 
-    public ChatThreadAdapter(@NonNull OnRetryListener retryListener) {
+    public ChatThreadAdapter(@NonNull OnRetryListener retryListener,
+                             @NonNull OnAppointmentActionListener appointmentListener) {
         super(DIFF);
         this.retryListener = retryListener;
+        this.appointmentListener = appointmentListener;
     }
 
     @Override
@@ -70,7 +83,8 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                 return new TypingViewHolder(inflater.inflate(R.layout.item_chat_typing, parent, false));
             case APPOINTMENT:
                 return new AppointmentViewHolder(
-                        inflater.inflate(R.layout.item_chat_appointment, parent, false));
+                        inflater.inflate(R.layout.item_chat_appointment, parent, false),
+                        appointmentListener);
             case INCOMING:
             case OUTGOING:
             default:
@@ -88,8 +102,9 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             ((TypingViewHolder) holder).bind(message);
         } else if (holder instanceof MessageViewHolder) {
             ((MessageViewHolder) holder).bind(message);
+        } else if (holder instanceof AppointmentViewHolder) {
+            ((AppointmentViewHolder) holder).bind(message);
         }
-        // AppointmentViewHolder: nội dung cố định theo Figma, không cần bind.
     }
 
     static class DateViewHolder extends RecyclerView.ViewHolder {
@@ -214,16 +229,57 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         }
     }
 
+    /** Thẻ lịch hẹn - Figma 365:1624. Nội dung ngày/giờ lấy từ tin đã mã hóa. */
     static class AppointmentViewHolder extends RecyclerView.ViewHolder {
-        AppointmentViewHolder(@NonNull View itemView) {
+        private final TextView day;
+        private final TextView date;
+        private final TextView month;
+        private final TextView time;
+        private final TextView footer;
+        private final View cancel;
+        private final View change;
+        private final OnAppointmentActionListener listener;
+
+        AppointmentViewHolder(@NonNull View itemView, @NonNull OnAppointmentActionListener listener) {
             super(itemView);
-            // TODO: nối API hủy / đổi lịch hẹn khi backend sẵn sàng.
-            itemView.findViewById(R.id.tv_appointment_cancel)
-                    .setOnClickListener(v -> {
-                    });
-            itemView.findViewById(R.id.tv_appointment_change)
-                    .setOnClickListener(v -> {
-                    });
+            this.listener = listener;
+            day = itemView.findViewById(R.id.tv_appointment_day);
+            date = itemView.findViewById(R.id.tv_appointment_date);
+            month = itemView.findViewById(R.id.tv_appointment_month);
+            time = itemView.findViewById(R.id.tv_appointment_time);
+            footer = itemView.findViewById(R.id.tv_appointment_booked);
+            cancel = itemView.findViewById(R.id.tv_appointment_cancel);
+            change = itemView.findViewById(R.id.tv_appointment_change);
+        }
+
+        void bind(@NonNull ChatMessage message) {
+            long atMillis = message.appointmentAtMillis;
+            day.setText(ChatAppointment.weekday(itemView.getContext(), atMillis));
+            date.setText(ChatAppointment.dayOfMonth(atMillis));
+            month.setText(ChatAppointment.month(itemView.getContext(), atMillis));
+            time.setText(ChatAppointment.time(itemView.getContext(), atMillis));
+
+            boolean manageable = message.mine && !message.appointmentCancelled;
+            if (message.appointmentCancelled) {
+                footer.setText(R.string.chat_appointment_cancelled);
+            } else if (message.mine) {
+                footer.setText(R.string.chat_appointment_booked);
+            } else {
+                footer.setText(R.string.chat_appointment_peer_booked);
+            }
+            cancel.setVisibility(manageable ? View.VISIBLE : View.GONE);
+            change.setVisibility(manageable ? View.VISIBLE : View.GONE);
+
+            cancel.setOnClickListener(v -> {
+                if (manageable) {
+                    listener.onCancelAppointment(atMillis);
+                }
+            });
+            change.setOnClickListener(v -> {
+                if (manageable) {
+                    listener.onChangeAppointment(atMillis);
+                }
+            });
         }
     }
 }

@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Rung khi báo thức nhắc luyện / hẹn lịch đổ chuông -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Đặt lại báo thức nhắc luyện tập và hẹn lịch sau khi máy khởi động lại -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Báo thức chính xác cho nhắc luyện tập và hẹn lịch: Android 13+ dùng USE_EXACT_ALARM (cấp sẵn), Android 12 dùng SCHEDULE_EXACT_ALARM (cấp sẵn) -->
@@ -54,6 +56,17 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- Màn hình đổ chuông của báo thức nhắc luyện / hẹn lịch (full-screen intent) -->
+        <activity
+            android:name=".core.reminder.ReminderAlarmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.PairUp.Alarm"
+            android:turnScreenOn="true"
+            tools:targetApi="27" />
         <activity
             android:name=".main.MainActivity"
             android:exported="true"

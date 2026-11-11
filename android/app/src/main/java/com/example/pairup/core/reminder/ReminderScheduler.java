@@ -133,6 +133,29 @@ public final class ReminderScheduler {
         return true;
     }
 
+    /**
+     * Hủy một lịch hẹn (nút "Hủy" trên thẻ lịch hẹn trong đoạn chat): bỏ báo thức đã đặt,
+     * xóa khỏi danh sách đã lưu và gỡ thông báo nếu lịch đang đổ chuông.
+     */
+    public static void cancelAppointment(@NonNull Context context, long appointmentMillis) {
+        Context app = context.getApplicationContext();
+        List<Appointment> all = loadAppointments(app);
+        Appointment removed = null;
+        for (Appointment a : all) {
+            if (a.atMillis == appointmentMillis) {
+                removed = a;
+                break;
+            }
+        }
+        if (removed != null) {
+            AlarmManager alarms = app.getSystemService(AlarmManager.class);
+            alarms.cancel(appointmentIntent(app, removed));
+            all.remove(removed);
+            saveAppointments(app, all);
+        }
+        ReminderReceiver.cancelAppointmentNotification(app, appointmentMillis);
+    }
+
     /** Lịch hẹn đã nhắc xong: bỏ khỏi danh sách đã lưu. */
     static void onAppointmentFired(@NonNull Context context, long appointmentMillis) {
         Context app = context.getApplicationContext();

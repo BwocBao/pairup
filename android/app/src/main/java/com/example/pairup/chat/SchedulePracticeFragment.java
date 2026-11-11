@@ -32,13 +32,20 @@ import java.util.Locale;
  * chọn ngày trên lịch tháng, chạm ô giờ để mở {@link TimePickerBottomSheetFragment}
  * (giống màn Nhắc luyện tập), bật/tắt nhắc trước 10 phút rồi bấm "Đặt lịch".</p>
  *
- * <p>Lịch hẹn CHỈ nằm trên máy này (server chưa có API hẹn lịch, người kia không nhận được gì và đoạn chat không có thẻ lịch): bật "Nhắc tôi trước 10 phút" thì
- * {@link ReminderScheduler} đặt báo thức, tới giờ máy hiện thông báo nhắc. Giờ hẹn đã qua thì không đặt được.</p>
+ * <p>Lịch hẹn được gửi vào đoạn chat dưới dạng thẻ lịch hẹn (xem {@link ChatAppointment}); server lưu như một tin chữ nên
+ * người kia cũng thấy. Bật "Nhắc tôi trước 10 phút" thì {@link ReminderScheduler} đặt báo thức trên máy này, tới giờ máy đổ chuông
+ * như báo thức. Giờ hẹn đã qua thì không đặt được.</p>
  */
 public class SchedulePracticeFragment extends Fragment {
 
     /** Đối số: tên người sẽ luyện cùng, để ghi vào thông báo nhắc. */
     public static final String ARG_PEER_NAME = "peerName";
+    /** Đối số (tùy chọn): mốc giờ hẹn đang có khi mở từ nút "Thay đổi" trên thẻ lịch hẹn. */
+    public static final String ARG_APPOINTMENT_MILLIS = "appointmentMillis";
+
+    /** Cha nhận kết quả đặt lịch để gửi thẻ vào đoạn chat. */
+    public static final String REQUEST_KEY = "schedule_practice_request";
+    public static final String RESULT_APPOINTMENT_MILLIS = "appointmentMillis";
 
     private static final int DEFAULT_HOUR = 20;
     private static final int DEFAULT_MINUTE = 0;
@@ -81,12 +88,22 @@ public class SchedulePracticeFragment extends Fragment {
         shownMonth = firstDayOfMonth(today);
         selectedDay = (Calendar) today.clone();
 
+        Bundle args = getArguments();
+        peerName = args == null ? "" : args.getString(ARG_PEER_NAME, "");
+        long existingAppointment = args == null ? 0 : args.getLong(ARG_APPOINTMENT_MILLIS, 0);
+        if (existingAppointment > 0) {
+            // Mở từ "Thay đổi": chọn sẵn đúng ngày và giờ của lịch đang có.
+            Calendar existing = Calendar.getInstance();
+            existing.setTimeInMillis(existingAppointment);
+            selectedDay = (Calendar) existing.clone();
+            shownMonth = firstDayOfMonth(existing);
+            hour = existing.get(Calendar.HOUR_OF_DAY);
+            minute = existing.get(Calendar.MINUTE);
+        }
+
         view.findViewById(R.id.btn_prev_month).setOnClickListener(v -> shiftMonth(-1));
         view.findViewById(R.id.btn_next_month).setOnClickListener(v -> shiftMonth(1));
         view.findViewById(R.id.card_time).setOnClickListener(v -> openTimePicker());
-
-        Bundle args = getArguments();
-        peerName = args == null ? "" : args.getString(ARG_PEER_NAME, "");
 
         reminderSwitch = view.findViewById(R.id.switch_reminder);
         reminderSwitch.setOnCheckedChangeListener((button, checked) ->
@@ -222,6 +239,12 @@ public class SchedulePracticeFragment extends Fragment {
             message = getString(R.string.reminder_need_permission);     // đã đặt nhưng máy đang chặn thông báo của app
         }
         Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+
+        // Đoạn chat nhận mốc giờ này để gửi thẻ lịch hẹn cho cả hai bên.
+        Bundle result = new Bundle();
+        result.putLong(RESULT_APPOINTMENT_MILLIS, appointment.getTimeInMillis());
+        getParentFragmentManager().setFragmentResult(REQUEST_KEY, result);
+
         navController.navigateUp();
     }
 

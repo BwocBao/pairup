@@ -1,5 +1,6 @@
 package com.example.pairup.push;
 
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -17,6 +18,7 @@ import androidx.core.app.NotificationManagerCompat;
 
 import com.example.pairup.R;
 import com.example.pairup.core.NotificationPermission;
+import com.example.pairup.chat.ChatAppointment;
 import com.example.pairup.chat.ChatFragment;
 import com.example.pairup.main.MainActivity;
 
@@ -100,7 +102,9 @@ public final class PushNotifier {
 
     private void showMessage(PushMessage m) {
         // nhiều tin chưa đọc: tiêu đề vẫn là tên người gửi, thân là "N tin nhắn mới" thay cho đoạn đầu của riêng tin cuối
-        String body = m.unreadCount() > 1 ? context.getString(R.string.push_message_many, m.unreadCount()) : m.preview();
+        String body = m.unreadCount() > 1
+                ? context.getString(R.string.push_message_many, m.unreadCount())
+                : friendlyPreview(m.preview());
         Notification n = base(CHANNEL_MESSAGES, m)
                 .setContentTitle(nameOf(m))
                 .setContentText(body)
@@ -166,6 +170,13 @@ public final class PushNotifier {
         return m.peerName().isEmpty() ? context.getString(R.string.push_unknown_name) : m.peerName();
     }
 
+    /** Tin lịch hẹn được mã hóa trong nội dung: thay bằng câu dễ đọc trên thanh thông báo. */
+    private String friendlyPreview(@NonNull String preview) {
+        return ChatAppointment.parse(preview) != null
+                ? context.getString(R.string.chat_appointment_push) : preview;
+    }
+
+    @SuppressLint("MissingPermission")      // đã kiểm tra quyền POST_NOTIFICATIONS qua NotificationPermission
     private void notify(String tag, int id, Notification notification) {
         // Android 13 trở lên: chưa được cấp quyền thông báo thì hệ thống bỏ qua, không cần báo lỗi. Bản cũ hơn không có quyền này (xem NotificationPermission)
         if (!NotificationPermission.isGranted(context)) {

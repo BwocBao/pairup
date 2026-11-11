@@ -9,6 +9,18 @@
     <style name="Theme.PairUp" parent="Base.Theme.PairUp" />
 
     <!--
+        Màn hình đổ chuông báo thức: nền navy tràn viền, thanh hệ thống trong suốt,
+        icon sáng (nền tối) để không bị nháy trắng khi báo thức bật màn hình.
+    -->
+    <style name="Theme.PairUp.Alarm" parent="Theme.PairUp" tools:targetApi="27">
+        <item name="android:windowBackground">@color/bg_navy</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <!--
         Theme riêng cho splash: nền navy full-bleed, system bar trong suốt và
         icon sáng (nền tối). windowBackground = màu nền để không bị nháy trắng
         lúc app khởi động.

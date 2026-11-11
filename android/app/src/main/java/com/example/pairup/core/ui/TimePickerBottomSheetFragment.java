@@ -26,7 +26,7 @@ import java.util.Locale;
  *
  * <p>Dùng chung cho Nhắc luyện tập ({@code profile/settings}) và Hẹn lịch luyện
  * ({@code chat}) nên nằm trong {@code core/ui/}. Hai {@link NumberPicker}: giờ 0-23 và
- * phút theo bước 5. Kết quả trả về cha qua {@link #REQUEST_KEY} với
+ * phút 0-59 (từng phút một). Kết quả trả về cha qua {@link #REQUEST_KEY} với
  * {@link #RESULT_HOUR} / {@link #RESULT_MINUTE}.</p>
  */
 public class TimePickerBottomSheetFragment extends BottomSheetDialogFragment {
@@ -39,7 +39,6 @@ public class TimePickerBottomSheetFragment extends BottomSheetDialogFragment {
     private static final String ARG_HOUR = "arg_hour";
     private static final String ARG_MINUTE = "arg_minute";
     private static final String ARG_TITLE = "arg_title";
-    private static final int MINUTE_STEP = 5;
 
     public static TimePickerBottomSheetFragment newInstance(int hour, int minute) {
         return newInstance(hour, minute, null);
@@ -83,15 +82,15 @@ public class TimePickerBottomSheetFragment extends BottomSheetDialogFragment {
         setupPicker(hourPicker, 24, hour);
         hourPicker.setFormatter(value -> String.format(Locale.getDefault(), "%02d", value));
 
-        setupPicker(minutePicker, 60 / MINUTE_STEP, minute / MINUTE_STEP);
+        setupPicker(minutePicker, 60, minute);
         minutePicker.setFormatter(value ->
-                String.format(Locale.getDefault(), "%02d", value * MINUTE_STEP));
+                String.format(Locale.getDefault(), "%02d", value));
 
         view.findViewById(R.id.btn_cancel).setOnClickListener(v -> dismiss());
         view.findViewById(R.id.btn_done).setOnClickListener(v -> {
             Bundle result = new Bundle();
             result.putInt(RESULT_HOUR, hourPicker.getValue());
-            result.putInt(RESULT_MINUTE, minutePicker.getValue() * MINUTE_STEP);
+            result.putInt(RESULT_MINUTE, minutePicker.getValue());
             getParentFragmentManager().setFragmentResult(REQUEST_KEY, result);
             dismiss();
         });
