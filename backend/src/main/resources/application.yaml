@@ -54,6 +54,13 @@ management:
 server:
   forward-headers-strategy: framework   # sau này đứng sau Nginx vẫn lấy đúng IP thật của người dùng
 
+logging:
+  pattern:
+    # Dòng log dạng chữ (khi chưa bật JSON) mang mã yêu cầu ở đầu, dạng "[3fa9c1...] ": lọc theo mã là thấy trọn hành trình của một yêu cầu (xem RequestLogFilter).
+    # Dòng không thuộc yêu cầu nào (khởi động, việc nền) để trống. Khi bật log JSON (biến LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash) thì requestId, userId, ip
+    # là các trường riêng của dòng JSON, mẫu này không còn dùng. Xem docs/logging.md.
+    correlation: "[%X{requestId:-}] "
+
 pairup:
   jwt:
     # Khóa ký access token, PHẢI dài ít nhất 32 ký tự. Giá trị mặc định chỉ để dev: khi chạy thật phải đặt

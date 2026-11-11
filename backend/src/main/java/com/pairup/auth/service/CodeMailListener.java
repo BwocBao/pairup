@@ -1,5 +1,6 @@
 package com.pairup.auth.service;
 
+import com.pairup.common.log.LogMask;
 import com.pairup.common.mail.EmailSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,16 +41,7 @@ public class CodeMailListener {
             CodeMailRenderer.Rendered mail = renderer.render(e);
             sender.sendHtml(e.email(), mail.subject(), mail.html(), mail.text());
         } catch (Exception ex) {
-            log.error("Gửi email {} tới {} thất bại", e.purpose(), mask(e.email()), ex);
+            log.error("Gửi email {} tới {} thất bại", e.purpose(), LogMask.email(e.email()), ex);
         }
-    }
-
-    /** "nguyenvan@gmail.com" thành "ng***@gmail.com": đủ để điều tra lỗi mà không lộ cả địa chỉ trong log. */
-    static String mask(String email) {
-        int at = email.indexOf('@');
-        if (at < 2) {
-            return "***" + email.substring(Math.max(at, 0));
-        }
-        return email.substring(0, 2) + "***" + email.substring(at);
     }
 }

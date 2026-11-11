@@ -104,8 +104,8 @@ public class CloudinaryImageStorage implements ImageStorage {
         } catch (ImageStorageException e) {
             throw e;
         } catch (Exception e) {
-            // Chỉ ghi thông báo lỗi ra log. Tuyệt đối KHÔNG log biến "config" vì chứa api_secret
-            log.error("Tải ảnh {} lên Cloudinary thất bại: {}", name, e.getMessage());
+            // Ghi thông báo lỗi kèm stack trace của lỗi (tham số cuối cùng). Tuyệt đối KHÔNG log biến "config" vì chứa api_secret
+            log.error("Tải ảnh {} lên Cloudinary thất bại: {}", name, e.getMessage(), e);
             throw new ImageStorageException("Tải ảnh lên Cloudinary thất bại", e);
         }
     }
@@ -120,7 +120,7 @@ public class CloudinaryImageStorage implements ImageStorage {
             cloudinary.uploader().destroy(publicId(name), ObjectUtils.asMap(
                     "invalidate", true, "resource_type", "image"));
         } catch (Exception e) {
-            log.error("Xóa ảnh {} trên Cloudinary thất bại: {}", name, e.getMessage());
+            log.error("Xóa ảnh {} trên Cloudinary thất bại: {}", name, e.getMessage(), e);
             throw new ImageStorageException("Xóa ảnh trên Cloudinary thất bại", e);
         }
     }

@@ -1,6 +1,7 @@
 package com.pairup.common.security;
 
 import com.pairup.common.error.ErrorResponse;
+import com.pairup.common.log.RequestLogFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -58,6 +60,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                             var auth = new UsernamePasswordAuthenticationToken(
                                     principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + principal.role())));
                             SecurityContextHolder.getContext().setAuthentication(auth);
+                            // Ghi người dùng vào MDC để mọi dòng log của yêu cầu này mang userId (RequestLogFilter dọn MDC khi yêu cầu xong)
+                            MDC.put(RequestLogFilter.MDC_USER_ID, String.valueOf(principal.userId()));
                         });
             } catch (DataAccessException e) {
                 // Redis không trả lời nên KHÔNG biết token đã bị thu hồi chưa. Đóng cửa khi lỗi (fail-closed): trả 500,
