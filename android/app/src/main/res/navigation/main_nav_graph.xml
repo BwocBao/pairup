@@ -331,4 +331,40 @@
         android:name="com.example.pairup.profile.settings.PrivacyFragment"
         android:label="@string/privacy_title"
         tools:layout="@layout/fragment_privacy" />
+
+    <!-- Luyện với người: mở từ nút "+" ở thanh điều hướng dưới -->
+    <fragment
+        android:id="@+id/findPartnerFragment"
+        android:name="com.example.pairup.match.FindPartnerFragment"
+        android:label="@string/find_partner_title"
+        tools:layout="@layout/fragment_find_partner">
+
+        <action
+            android:id="@+id/action_findPartner_to_finding"
+            app:destination="@id/findingPartnerFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/findingPartnerFragment"
+        android:name="com.example.pairup.match.FindingPartnerFragment"
+        android:label="@string/finding_partner_title"
+        tools:layout="@layout/fragment_finding_partner">
+
+        <argument
+            android:name="level"
+            android:defaultValue="B1"
+            app:argType="string" />
+        <argument
+            android:name="range"
+            android:defaultValue="Cùng bậc"
+            app:argType="string" />
+        <argument
+            android:name="topics"
+            android:defaultValue=""
+            app:argType="string" />
+    </fragment>
 </navigation>

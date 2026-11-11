@@ -354,4 +354,14 @@
     <color name="goal_sheet_note">#FFF1898A</color>
     <color name="goal_save_start">#FF8B52EB</color>
     <color name="goal_save_end">#FFF37DB6</color>
+
+    <!-- Màn Luyện với người (Figma 376:3710) và Đang tìm bạn luyện (379:2040) -->
+    <color name="partner_icon_box">#A98CDAB2</color>
+    <color name="partner_chip_group">#48497480</color>
+    <color name="partner_chip_selected">#FF7C3AED</color>
+    <color name="partner_section_label">#FFE0C7EB</color>
+    <color name="partner_ring_outer">#66F2B200</color>
+    <color name="partner_ring_inner">#B2F2B200</color>
+    <color name="partner_finding_subtitle">#FFFCE115</color>
+    <color name="partner_cancel_bg">#FF9CA565</color>
 </resources>

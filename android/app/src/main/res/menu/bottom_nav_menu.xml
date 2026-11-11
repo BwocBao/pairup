@@ -4,7 +4,7 @@
     - 4 item có id trùng destination trong main_nav_graph.xml để
       NavigationUI.setupWithNavController ghép được sự kiện chọn tab.
     - Item giữa (nav_create) chỉ để giữ chỗ: nút "+" thật được đặt đè lên ở
-      activity_main.xml. Chưa có màn hình tạo mới -> item này disable.
+      activity_main.xml. Bấm nút sẽ mở màn Luyện với người.
 -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vòng ngoài màn Đang tìm bạn luyện - Figma 379:2235 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/partner_ring_outer" />
+</shape>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Đang tìm bạn luyện - Figma 379:2040.
+    Nền ảnh quán cà phê mờ 50% trên nền xanh đậm, vòng tròn vàng 2 lớp + icon hai người.
+    Màn này chỉ dựng giao diện, chưa gọi API ghép cặp.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".match.FindingPartnerFragment">
+
+    <!--
+        Nền GIF mờ 50% + hiệu ứng Ken Burns, giống màn chờ gọi video (CallFragment).
+        Ảnh phủ toàn màn hình, nội dung bên dưới nằm trong vùng an toàn của hệ thống.
+    -->
+    <ImageView
+        android:id="@+id/iv_finding_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0.5"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="30dp"
+        android:paddingTop="43dp"
+        android:paddingEnd="30dp">
+
+        <FrameLayout
+            android:layout_width="189dp"
+            android:layout_height="189dp"
+            android:layout_gravity="center_horizontal">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_finding_ring_outer" />
+
+            <View
+                android:layout_width="154dp"
+                android:layout_height="154dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_finding_ring_inner" />
+
+            <ImageView
+                android:layout_width="86dp"
+                android:layout_height="86dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_finding_people" />
+        </FrameLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:letterSpacing="-0.02"
+            android:text="@string/finding_partner_title"
+            android:textColor="@color/white"
+            android:textSize="27sp" />
+
+        <TextView
+            android:id="@+id/tv_finding_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="17dp"
+            android:fontFamily="@font/inter_regular"
+            android:gravity="center"
+            android:text="@string/finding_partner_subtitle"
+            android:textColor="@color/partner_finding_subtitle"
+            android:textSize="14sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/btn_cancel"
+            android:layout_width="match_parent"
+            android:layout_height="51dp"
+            android:layout_marginBottom="50dp"
+            android:background="@drawable/bg_partner_cancel"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/inter_medium"
+            android:gravity="center"
+            android:text="@string/finding_partner_cancel"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+    </LinearLayout>
+</FrameLayout>

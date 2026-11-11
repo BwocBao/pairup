@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cụm chip "Độ lệch trình độ chấp nhận" - Figma 376:3815 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/partner_chip_group" />
+    <corners android:radius="100dp" />
+</shape>

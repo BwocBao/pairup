@@ -695,4 +695,27 @@
     <string name="history_rating_up">Bạn đã chấm 👍</string>
     <string name="history_rating_down">Bạn đã chấm 👎</string>
     <string name="history_load_error">Không tải được lịch sử luyện tập.</string>
+
+    <!-- Màn Luyện với người (Figma 376:3710) và Đang tìm bạn luyện (379:2040) -->
+    <string name="find_partner_title">Luyện với người</string>
+    <string name="find_partner_close_desc">Đóng</string>
+    <string name="find_partner_level_title">Trình độ của bạn: %1$s</string>
+    <string name="find_partner_level_subtitle">Ghép cùng với người từ %1$s đến %2$s</string>
+    <string name="find_partner_range_section">ĐỘ LỆCH TRÌNH ĐỘ CHẤP NHẬN</string>
+    <string name="find_partner_range_same">Cùng bậc</string>
+    <string name="find_partner_range_1">±1 bậc</string>
+    <string name="find_partner_range_2">±2 bậc</string>
+    <string name="find_partner_range_hint">Chọn rộng hơn sẽ ghép nhanh hơn</string>
+    <string name="find_partner_topics_section">CHỦ ĐỀ MUỐN NÓI</string>
+    <string name="find_partner_topic_tech">Công nghệ</string>
+    <string name="find_partner_topic_work">Công việc</string>
+    <string name="find_partner_topic_travel">Du lịch</string>
+    <string name="find_partner_topic_music">Âm nhạc</string>
+    <string name="find_partner_topic_film">Phim ảnh</string>
+    <string name="find_partner_topic_food">Ẩm thực</string>
+    <string name="find_partner_button">Tìm bạn luyện</string>
+    <string name="finding_partner_title">Đang tìm bạn luyện....</string>
+    <string name="finding_partner_subtitle">Bạn %1$s - %2$s - %3$s</string>
+    <string name="finding_partner_cancel">Hủy tìm kiếm</string>
+    <string name="finding_partner_no_topic">Chưa chọn chủ đề</string>
 </resources>

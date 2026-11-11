@@ -100,6 +100,10 @@ public class MainActivity extends BaseActivity {
         // Nút "+" (btn_create) nằm trong bottom_bar_container nên ẩn/hiện theo thanh.
         View bottomBarContainer = findViewById(R.id.bottom_bar_container);
 
+        // Nút "+" mở màn Luyện với người (Figma 376:3710).
+        findViewById(R.id.btn_create).setOnClickListener(v ->
+                navController.navigate(R.id.findPartnerFragment));
+
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
             boolean isTab = destination.getId() == R.id.homeFragment
                     || destination.getId() == R.id.messagesFragment

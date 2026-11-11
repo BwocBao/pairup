@@ -61,7 +61,7 @@
             Nút "+" là ô thứ 3/5, nằm giữa thanh điều hướng: Figma I2098:2399;146:495.
             Đặt đè lên ô giữ chỗ "nav_create" của BottomNavigationView (ô này disable)
             nên vẫn nằm trong thanh, không còn nổi lên trên như FAB cũ.
-            TODO: chưa có tính năng/backend -> chưa gán hành động.
+            Bấm nút mở màn Luyện với người (MainActivity gắn sự kiện).
         -->
         <FrameLayout
             android:id="@+id/btn_create"
