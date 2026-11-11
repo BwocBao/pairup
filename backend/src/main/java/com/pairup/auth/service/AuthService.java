@@ -7,6 +7,8 @@ import com.pairup.auth.dto.RegisterRequest;
 import com.pairup.auth.dto.RegisterResponse;
 import com.pairup.auth.entity.EmailCode.Purpose;
 import com.pairup.common.error.ApiException;
+import com.pairup.common.log.EventLog;
+import com.pairup.common.log.LogMask;
 import com.pairup.common.ratelimit.RateLimiter;
 import com.pairup.common.security.AuthPrincipal;
 import com.pairup.common.security.JwtService;
@@ -121,6 +123,7 @@ public class AuthService {
         }
         levelHistory.recordInitial(user);                // bước đầu của hành trình trình độ (ghi đè nếu đây là đăng ký lại tài khoản chưa xác nhận)
         emailCodes.issue(user, Purpose.VERIFY_EMAIL);
+        EventLog.info("auth.register", "userId", user.getId());
         return new RegisterResponse(email, true, emailCodes.codeTtlSeconds(), emailCodes.resendCooldownSeconds());
     }
 
@@ -142,7 +145,10 @@ public class AuthService {
      * Các bước 0 đến 5 nằm ở {@link #authenticate}, dùng chung với đăng nhập của web admin.
      */
     public AuthResponse login(LoginRequest req, String ip) {
-        return sessions.start(authenticate(req, ip), req.deviceName());
+        User user = authenticate(req, ip);
+        AuthResponse session = sessions.start(user, req.deviceName());
+        EventLog.info("auth.login.success", "userId", user.getId(), "device", req.deviceName());
+        return session;
     }
 
     /**
@@ -169,15 +175,19 @@ public class AuthService {
         boolean passwordOk = passwordEncoder.matches(req.password(), hash);
 
         if (user == null || !passwordOk) {
-            // Cùng một thông báo cho cả hai trường hợp, không cho kẻ xấu dò email
+            // Chỉ ghi vào LOG nội bộ lý do thật (không có tài khoản hay sai mật khẩu) và email đã che bớt, để điều tra dò mật khẩu;
+            // người gọi vẫn nhận cùng một thông báo cho cả hai trường hợp, không cho kẻ xấu dò email.
+            EventLog.warn("auth.login.failed", "reason", user == null ? "unknown_email" : "wrong_password", "email", LogMask.email(email));
             throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
                     "Email hoặc mật khẩu không đúng");
         }
         if ("BANNED".equals(user.getStatus())) {
+            EventLog.warn("auth.login.blocked", "reason", "ACCOUNT_BANNED", "userId", user.getId());
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_BANNED", "Tài khoản đã bị khóa");
         }
 
         if (!user.isEmailVerified()) {
+            EventLog.info("auth.login.blocked", "reason", "EMAIL_NOT_VERIFIED", "userId", user.getId());
             throw new ApiException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED",
                     "Email chưa được xác nhận, vui lòng nhập mã đã gửi tới email của bạn");
         }
@@ -205,6 +215,7 @@ public class AuthService {
      */
     public void logout(AuthPrincipal principal) {
         refreshTokens.revokeFamily(principal.familyId());
+        EventLog.info("auth.logout", "userId", principal.userId());
     }
 
     /**
@@ -213,6 +224,7 @@ public class AuthService {
      */
     public void logoutAll(Long userId) {
         refreshTokens.revokeAllOfUser(userId);
+        EventLog.info("auth.logout.all", "userId", userId);
     }
 
     /**
@@ -220,7 +232,8 @@ public class AuthService {
      * RefreshTokenService.revokeOthersOfUser). Thiết bị gọi API giữ nguyên token, không phải đăng nhập lại.
      */
     public void logoutOthers(AuthPrincipal principal) {
-        refreshTokens.revokeOthersOfUser(principal.userId(), principal.familyId());
+        int revoked = refreshTokens.revokeOthersOfUser(principal.userId(), principal.familyId());
+        EventLog.info("auth.logout.others", "userId", principal.userId(), "devices", revoked);
     }
 
     private ApiException emailTaken() {

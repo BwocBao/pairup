@@ -3,6 +3,7 @@ package com.pairup.auth.service;
 import com.pairup.auth.entity.RefreshToken;
 import com.pairup.auth.repository.RefreshTokenRepository;
 import com.pairup.common.error.ApiException;
+import com.pairup.common.log.EventLog;
 import com.pairup.common.security.TokenRevocationService;
 import com.pairup.common.web.ClientInfo;
 import com.pairup.user.entity.User;
@@ -139,6 +140,7 @@ public class RefreshTokenService {
             // Token đã dùng từ lâu mà vẫn bị đưa lại: có người đang dùng token cũ -> thu hồi cả họ
             tokens.revokeFamily(old.getFamilyId(), now);
             revocation.revokeFamily(old.getFamilyId());     // access token của thiết bị này cũng bị chặn NGAY
+            EventLog.warn("auth.refresh.reuse_detected", "userId", old.getUserId(), "familyId", old.getFamilyId());
             throw new ApiException(HttpStatus.UNAUTHORIZED, "REFRESH_REUSED",
                     "Phiên đăng nhập đã bị thu hồi, vui lòng đăng nhập lại");
         }
@@ -148,6 +150,7 @@ public class RefreshTokenService {
         if ("BANNED".equals(user.getStatus())) {
             tokens.revokeFamily(old.getFamilyId(), now);
             revocation.revokeFamily(old.getFamilyId());
+            EventLog.warn("auth.refresh.blocked", "reason", "ACCOUNT_BANNED", "userId", user.getId());
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_BANNED", "Tài khoản đã bị khóa");
         }
 

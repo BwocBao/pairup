@@ -1,6 +1,7 @@
 package com.pairup.common.ratelimit;
 
 import com.pairup.common.error.ApiException;
+import com.pairup.common.log.EventLog;
 import java.time.Duration;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,8 @@ public class RateLimiter {
             redis.expire(key, window);
         }
         if (count != null && count > limit) {
+            // Chỉ ghi LOẠI khóa (phần trước dấu hai chấm cuối, ví dụ "rl:login:email"), KHÔNG ghi phần cuối vì đó là email hoặc IP của người dùng
+            EventLog.warn("ratelimit.exceeded", "rule", key.substring(0, Math.max(key.lastIndexOf(':'), 0)), "limit", limit);
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS",
                     "Thao tác quá nhanh, vui lòng thử lại sau");
         }

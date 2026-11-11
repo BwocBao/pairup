@@ -1,6 +1,7 @@
 package com.pairup.auth.service;
 
 import com.pairup.auth.dto.ResetPasswordRequest;
+import com.pairup.common.log.EventLog;
 import com.pairup.auth.dto.ResetTokenResponse;
 import com.pairup.auth.dto.VerifyResetCodeRequest;
 import com.pairup.auth.entity.EmailCode;
@@ -51,7 +52,10 @@ public class PasswordResetService {
         emailCodes.checkSendLimits(email, ip, Purpose.RESET_PASSWORD);
         users.findByEmail(email)
                 .filter(User::isEmailVerified)
-                .ifPresent(u -> emailCodes.issue(u, Purpose.RESET_PASSWORD));
+                .ifPresent(u -> {
+                    emailCodes.issue(u, Purpose.RESET_PASSWORD);
+                    EventLog.info("auth.password.reset_requested", "userId", u.getId());
+                });
     }
 
     /**
@@ -101,5 +105,6 @@ public class PasswordResetService {
         emailCodes.consumeResetToken(req.resetToken());
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         refreshTokens.revokeAllOfUser(user.getId());
+        EventLog.info("auth.password.reset", "userId", user.getId());
     }
 }

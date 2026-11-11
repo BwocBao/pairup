@@ -129,6 +129,7 @@ public class FriendService {
             c.setFriendStatus(NONE);
             c.setRequestedBy(null);
             c.setFriendsSince(null);
+            events.publishEvent(new FriendRemoved(c.getId(), me, c.peerOf(me)));   // chỉ để ghi log (FriendEventLogger); app không nhận sự kiện này
         }
         return c;
     }
@@ -188,5 +189,9 @@ public class FriendService {
 
     /** {@code declinerId} vừa từ chối lời mời của {@code requesterId}. */
     public record FriendDeclined(Long conversationId, Long declinerId, Long requesterId) {
+    }
+
+    /** {@code byUserId} vừa hủy bạn với {@code otherUserId}. Chỉ FriendEventLogger nghe (ghi log); không đẩy xuống app. */
+    public record FriendRemoved(Long conversationId, Long byUserId, Long otherUserId) {
     }
 }

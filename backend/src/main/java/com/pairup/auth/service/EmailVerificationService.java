@@ -1,6 +1,7 @@
 package com.pairup.auth.service;
 
 import com.pairup.auth.dto.AuthResponse;
+import com.pairup.common.log.EventLog;
 import com.pairup.auth.dto.VerifyEmailRequest;
 import com.pairup.auth.entity.EmailCode.Purpose;
 import com.pairup.common.error.ApiException;
@@ -50,7 +51,9 @@ public class EmailVerificationService {
 
         emailCodes.verify(user, Purpose.VERIFY_EMAIL, req.code());
         user.setEmailVerified(true);
-        return sessions.start(user, req.deviceName());
+        AuthResponse session = sessions.start(user, req.deviceName());
+        EventLog.info("auth.email.verified", "userId", user.getId());
+        return session;
     }
 
     /**
