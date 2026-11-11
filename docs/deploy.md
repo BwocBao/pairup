@@ -11,6 +11,7 @@ Tài liệu này nói về `deploy/docker-compose.prod.yml`. Nếu bạn chỉ c
 | `docker-compose.fcm.yml` | File **bổ sung** (không chạy một mình) để bật thông báo đẩy FCM, gộp với `docker-compose.yml` hoặc `docker-compose.prod.yml` |
 | **`docker-compose.prod.yml`** | **Máy chủ thật** (Azure) và thử cấu hình thật trên máy. Khóa qua file môi trường, có HTTPS, không mở cổng CSDL |
 | `nginx/nginx.conf` | Cổng vào của bản thật: HTTPS, `/api`, `/ws`, web admin |
+| `docker-compose.logging.yml` | File **bổ sung** (tùy chọn) để gom log vào Loki + Grafana, gộp với `docker-compose.prod.yml`; cấu hình ở `logging/`. Xem [logging.md](logging.md) |
 | `prod.env.example` | Mẫu file cấu hình cho bản thật; chép thành `prod.env` rồi điền |
 | `scripts/make-self-signed-cert.sh` | Tạo chứng chỉ HTTPS tự ký để **thử trên máy** |
 
@@ -21,6 +22,7 @@ Khác biệt chính của bản thật so với bản thử nghiệm:
 - Không mở cổng PostgreSQL, Redis, backend ra ngoài. Chỉ nginx mở 80 và 443.
 - Tên dự án khác (`pairup-prod`) nên dữ liệu ở volume riêng, không lẫn với dữ liệu demo.
 - Redis ghi đĩa (`appendonly`) để khởi động lại không mất danh sách token đã thu hồi.
+- Log của mọi container bị giới hạn 3 file x 10 MB; backend ghi mã yêu cầu, nhật ký truy cập và sự kiện nghiệp vụ (đăng nhập, kết bạn, cuộc gọi), nginx ghi `rid=` cùng mã. Chi tiết: [logging.md](logging.md).
 
 ## 2. Thử cấu hình thật trên máy của bạn (Bước 3)
 

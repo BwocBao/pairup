@@ -15,6 +15,7 @@ import com.pairup.chat.entity.Conversation;
 import com.pairup.chat.service.ConversationService;
 import com.pairup.chat.service.UserBlockedEvent;
 import com.pairup.common.error.ApiException;
+import com.pairup.common.log.EventLog;
 import com.pairup.notification.repository.NotificationRepository;
 import com.pairup.progress.service.PracticeService;
 import com.pairup.progress.service.PracticeService.Kind;
@@ -152,6 +153,7 @@ public class CallService {
         if (activity.isBusy(peer, now)) {
             calls.insertBusy(id, conv.getId(), me, peer, now);
             addMissedCall(peer, me, conv.getId());
+            EventLog.info("call.busy", "callId", id, "callerId", me, "calleeId", peer, "conversationId", conv.getId());   // người kia đang ở cuộc gọi khác
             return new Started(view(me, load(id), now), true);
         }
         Instant expiresAt = now.plusSeconds(ringSeconds);

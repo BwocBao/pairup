@@ -3,6 +3,7 @@ package com.pairup.admin.auth;
 import com.pairup.admin.auth.dto.AdminProfileResponse;
 import com.pairup.admin.auth.dto.AdminSessionResponse;
 import com.pairup.auth.dto.AuthResponse;
+import com.pairup.common.log.EventLog;
 import com.pairup.auth.dto.LoginRequest;
 import com.pairup.auth.service.AuthService;
 import com.pairup.auth.service.RefreshTokenService;
@@ -54,10 +55,12 @@ public class AdminAuthService {
     public Result login(LoginRequest req, String ip) {
         User user = auth.authenticate(req, ip);
         if (!ADMIN.equals(user.getRole())) {
+            EventLog.warn("admin.login.denied", "userId", user.getId(), "reason", "NOT_ADMIN");   // người thường thử vào web admin (chỉ ghi log, người gọi vẫn nhận lỗi chung)
             throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");
         }
         String device = req.deviceName() == null || req.deviceName().isBlank() ? "Web admin" : req.deviceName();
         AuthResponse session = sessions.start(user, device);
+        EventLog.info("admin.login.success", "userId", user.getId());
         return new Result(body(session.accessToken(), session.expiresIn(), user), session.refreshToken());
     }
 

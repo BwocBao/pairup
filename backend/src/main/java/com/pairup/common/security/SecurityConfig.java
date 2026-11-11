@@ -11,6 +11,8 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -30,6 +32,18 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    /**
+     * Dịch vụ tra người dùng theo tên mà hệ thống KHÔNG dùng (đăng nhập bằng email + mật khẩu do AuthService tự làm, phiên bằng JWT). Phải khai báo để Spring
+     * Boot không tự tạo một người dùng "user" với mật khẩu NGẪU NHIÊN rồi in mật khẩu đó ra log lúc khởi động ("Using generated security password"):
+     * tài khoản đó không dùng được vào đâu nhưng mật khẩu nằm trong log là thói quen xấu. Tra ra gì cũng báo không có.
+     */
+    @Bean
+    public UserDetailsService userDetailsService() {
+        return username -> {
+            throw new UsernameNotFoundException("Hệ thống không đăng nhập bằng tên người dùng");
+        };
     }
 
     /**

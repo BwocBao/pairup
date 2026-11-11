@@ -1,0 +1,80 @@
+// Cấu hình Alloy: thu log của các container dự án pairup-prod, gắn nhãn, tách trường, đẩy sang Loki. Dùng với deploy/docker-compose.logging.yml.
+// Cú pháp Alloy: mỗi khối là một "bước"; kết quả bước này nối vào bước sau qua forward_to.
+
+// 1. Tìm container qua Docker (đọc /var/run/docker.sock).
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "10s"
+}
+
+// 2. Chỉ lấy container của dự án pairup-prod; đặt nhãn service (backend, nginx, postgres, redis, admin-web...) và container.
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = "pairup-prod"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// 3. Đọc log của các container đó.
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.pairup.receiver]
+}
+
+// 4. Tách trường để lọc nhanh. CHỈ biến thành NHÃN những trường có ít giá trị khác nhau (level, event, status); những trường nhiều giá trị
+//    (requestId, userId, ip) KHÔNG làm nhãn, mà lọc trong nội dung bằng `| json | requestId="..."` (làm nhãn sẽ làm Loki chậm và tốn bộ nhớ).
+loki.process "pairup" {
+  forward_to = [loki.write.local.receiver]
+
+  // Backend khi LOG_FORMAT=logstash: mỗi dòng là một JSON. Dòng không phải JSON (dạng chữ) được bỏ qua, vẫn lưu nguyên văn.
+  stage.match {
+    selector = "{service=\"backend\"} |~ \"^[{]\""
+
+    stage.json {
+      expressions = {
+        level = "level",
+        event = "event",
+      }
+    }
+    stage.labels {
+      values = {
+        level = "",
+        event = "",
+      }
+    }
+  }
+
+  // Nginx: dòng theo khuôn "pairup" trong deploy/nginx/nginx.conf. Tách mã trạng thái thành nhãn để đếm 2xx/4xx/5xx.
+  stage.match {
+    selector = "{service=\"nginx\"} |~ \"rid=\""
+
+    stage.regex {
+      expression = `"(?P<method>[A-Z]+) (?P<path>\S+) [^"]*" (?P<status>\d{3}) `
+    }
+    stage.labels {
+      values = {
+        status = "",
+      }
+    }
+  }
+}
+
+// 5. Đẩy sang Loki (cùng mạng Docker, không qua Internet).
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -1,5 +1,6 @@
 package com.pairup.admin.audit;
 
+import com.pairup.common.log.EventLog;
 import com.pairup.common.web.ClientInfo;
 import java.time.Instant;
 import java.util.List;
@@ -43,6 +44,9 @@ public class AdminAuditService {
                         + "CASE WHEN CAST(:reason AS text) IS NULL THEN NULL ELSE jsonb_build_object('reason', CAST(:reason AS text)) END, :ip)",
                 new MapSqlParameterSource("admin", adminId).addValue("action", action).addValue("targetType", targetType)
                         .addValue("targetId", targetId).addValue("reason", reason).addValue("ip", ClientInfo.current().ip()));
+        // Cùng thao tác cũng ra log luồng (để tìm trong Loki/docker logs); bản đầy đủ, không sửa được, vẫn là bảng admin_action_log.
+        // KHÔNG ghi lý do admin gõ vào (văn bản tự do, có thể chứa dữ liệu cá nhân).
+        EventLog.info("admin.action", "adminId", adminId, "action", action, "targetType", targetType, "targetId", targetId);
     }
 
     /** Mọi giá trị hợp lệ của {@code action} (để kiểm tra bộ lọc). */

@@ -1,0 +1,78 @@
+# GOM LOG TẬP TRUNG (tùy chọn): Loki lưu log, Alloy thu log từ các container, Grafana để xem và tìm. Gộp THÊM vào bản chạy thật:
+#   docker compose --env-file deploy/prod.env -f deploy/docker-compose.prod.yml -f deploy/docker-compose.fcm.yml -f deploy/docker-compose.logging.yml up -d
+# (nếu không dùng thông báo đẩy FCM thì bỏ file fcm; QUY TẮC: file nào đã dùng lần đầu thì lần sau PHẢI dùng đủ, nếu không compose tạo lại container với cấu hình khác)
+#
+# TRƯỚC KHI BẬT, đặt trong deploy/prod.env:
+#   GRAFANA_ADMIN_PASSWORD=<mật khẩu admin Grafana>     (bắt buộc)
+#   LOG_FORMAT=logstash                                 (backend ghi log JSON để Loki lọc theo requestId, userId, event...)
+# rồi chạy lệnh trên (backend sẽ được tạo lại để nhận LOG_FORMAT).
+#
+# AI THU GÌ, XEM Ở ĐÂU
+#   - Alloy đọc log của mọi container thuộc dự án pairup-prod qua /var/run/docker.sock (chỉ đọc), gắn nhãn service (backend, nginx, postgres...) rồi đẩy sang Loki.
+#   - Loki giữ log 7 ngày (đổi ở deploy/logging/loki.yml), lưu trong volume loki-data. KHÔNG mở cổng ra ngoài.
+#   - Grafana chỉ mở ở 127.0.0.1:3000 của MÁY CHỦ (không ra Internet). Muốn xem từ máy bạn: ssh -i <khóa> -L 3000:localhost:3000 azureuser@<máy chủ>
+#     rồi mở http://localhost:3000 (tài khoản admin, mật khẩu GRAFANA_ADMIN_PASSWORD). Bảng điều khiển sẵn có: "PairUp - Nhật ký".
+#
+# LƯU Ý BẢO MẬT: Alloy phải đọc docker.sock, mà ai điều khiển được socket này là điều khiển được cả máy chủ. Chỉ chạy image gốc của Grafana, cấu hình chỉ đọc, và
+# không mở cổng của Alloy ra ngoài. Log đã được thiết kế KHÔNG chứa mật khẩu, token, nội dung tin nhắn (xem docs/logging.md).
+# Bộ nhớ ước lượng thêm: khoảng 0,5 đến 1 GB (đặt giới hạn mem_limit bên dưới); máy chủ 8 GB chạy thoải mái, máy 4 GB nên bật theo giai đoạn.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  loki:
+    image: grafana/loki:3.4.2
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./logging/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    # KHÔNG có mục ports: chỉ Alloy và Grafana (cùng mạng Docker) nói chuyện được với Loki.
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 512m
+
+  alloy:
+    image: grafana/alloy:v1.8.1
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./logging/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data       # nhớ đã đọc tới đâu, khởi động lại không đọc trùng
+    depends_on:
+      - loki
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 256m
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Chưa đặt GRAFANA_ADMIN_PASSWORD trong deploy/prod.env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./logging/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./logging/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"     # CHỈ localhost của máy chủ; xem hướng dẫn đường hầm SSH ở đầu file
+    depends_on:
+      - loki
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 384m
+
+volumes:
+  loki-data:
+  alloy-data:
+  grafana-data:

@@ -3,6 +3,7 @@ package com.pairup.auth.service;
 import com.pairup.auth.dto.AuthResponse;
 import com.pairup.auth.dto.ChangePasswordRequest;
 import com.pairup.common.error.ApiException;
+import com.pairup.common.log.EventLog;
 import com.pairup.common.ratelimit.RateLimiter;
 import com.pairup.user.entity.User;
 import com.pairup.user.repository.UserRepository;
@@ -60,6 +61,7 @@ public class PasswordService {
                 new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Tài khoản không tồn tại"));
 
         if (!passwordEncoder.matches(req.currentPassword(), user.getPasswordHash())) {
+            EventLog.warn("auth.password.change_failed", "reason", "wrong_current_password", "userId", userId);
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CURRENT_PASSWORD", "Mật khẩu hiện tại không đúng");
         }
         if (passwordEncoder.matches(req.newPassword(), user.getPasswordHash())) {
@@ -69,6 +71,8 @@ public class PasswordService {
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         refreshTokens.revokeAllOfUser(userId);          // đăng xuất MỌI thiết bị (CSDL + Redis)
 
-        return sessions.start(user, req.deviceName());  // phiên mới cho thiết bị đang dùng
+        AuthResponse session = sessions.start(user, req.deviceName());  // phiên mới cho thiết bị đang dùng
+        EventLog.info("auth.password.changed", "userId", userId);
+        return session;
     }
 }

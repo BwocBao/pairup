@@ -1,5 +1,7 @@
 package com.pairup.common.error;
 
+import com.pairup.common.log.RequestLogFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -45,7 +47,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ApiException.class)
-    public ResponseEntity<ErrorResponse> handleApi(ApiException e) {
+    public ResponseEntity<ErrorResponse> handleApi(ApiException e, HttpServletRequest request) {
+        // Lỗi nghiệp vụ (4xx) không ghi dòng log riêng; để RequestLogFilter ghi mã lỗi vào dòng nhật ký truy cập của yêu cầu này
+        request.setAttribute(RequestLogFilter.ERROR_CODE_ATTRIBUTE, e.getCode());
         return ResponseEntity.status(e.getStatus())
                 .body(new ErrorResponse(e.getCode(), e.getMessage(), null));
     }
