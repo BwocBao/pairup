@@ -17,7 +17,7 @@ Tài liệu này nói về `deploy/docker-compose.prod.yml`. Nếu bạn chỉ c
 Khác biệt chính của bản thật so với bản thử nghiệm:
 
 - Mật khẩu PostgreSQL, `JWT_SECRET`, `EMAIL_CODE_SECRET`, tài khoản admin **bắt buộc tự đặt**; thiếu thì compose dừng và báo tên biến.
-- `PRACTICE_DEV`, `MATCH_ALLOW_REMATCH` bị đặt cứng `false`; `DEMO_SEED` mặc định `false`; Swagger tắt.
+- `PRACTICE_DEV`, `MATCH_ALLOW_REMATCH` bị đặt cứng `false`; `DEMO_SEED` và `SWAGGER_ENABLED` mặc định `false` (bật tạm bằng `prod.env` khi cần, ví dụ xem Swagger lúc demo).
 - Không mở cổng PostgreSQL, Redis, backend ra ngoài. Chỉ nginx mở 80 và 443.
 - Tên dự án khác (`pairup-prod`) nên dữ liệu ở volume riêng, không lẫn với dữ liệu demo.
 - Redis ghi đĩa (`appendonly`) để khởi động lại không mất danh sách token đã thu hồi.

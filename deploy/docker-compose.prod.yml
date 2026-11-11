@@ -1,6 +1,6 @@
 # CẤU HÌNH CHẠY THẬT (máy chủ Azure, hoặc thử trên máy bạn trước khi lên máy chủ). KHÁC docker-compose.yml (bản thử nghiệm) ở các điểm:
 #   - Mọi khóa và mật khẩu đến từ file môi trường, KHÔNG có giá trị mặc định công khai. Thiếu biến bắt buộc thì compose dừng ngay và báo tên biến.
-#   - Tắt công tắc thử: PRACTICE_DEV, MATCH_ALLOW_REMATCH; DEMO_SEED mặc định tắt; Swagger tắt.
+#   - Tắt công tắc thử: PRACTICE_DEV, MATCH_ALLOW_REMATCH; DEMO_SEED và SWAGGER_ENABLED mặc định tắt (bật tạm bằng prod.env khi cần).
 #   - Không mở cổng PostgreSQL, Redis, backend ra ngoài. Chỉ nginx mở cổng 80 và 443.
 #   - Có HTTPS (nginx) và chuyển WebSocket /ws. App Android bản thật cần https:// và wss://.
 #   - Tên dự án khác (pairup-prod) nên dữ liệu nằm ở volume RIÊNG, không lẫn với dữ liệu demo của docker-compose.yml.
@@ -67,9 +67,10 @@ services:
       PRACTICE_DEV: "false"
       MATCH_ALLOW_REMATCH: "false"
       DEMO_SEED: ${DEMO_SEED:-false}          # chỉ bật khi muốn demo bằng tài khoản mẫu có mật khẩu công khai (Demo1234)
-      # Tài liệu API: tắt (không để lộ danh sách API và nút thử).
-      SPRINGDOC_API_DOCS_ENABLED: "false"
-      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      # Tài liệu API (Swagger): MẶC ĐỊNH TẮT (không để lộ danh sách API và nút thử cho người lạ). Muốn xem (ví dụ khi demo) thì đặt SWAGGER_ENABLED=true
+      # trong prod.env rồi chạy lại `up -d`; xem xong đặt lại false. Đường dẫn: /swagger-ui.html (nginx đã chuyển sẵn, backend trả 404 khi đang tắt).
+      SPRINGDOC_API_DOCS_ENABLED: ${SWAGGER_ENABLED:-false}
+      SPRINGDOC_SWAGGER_UI_ENABLED: ${SWAGGER_ENABLED:-false}
       # Email: smtp = gửi thật bằng Gmail (mật khẩu ứng dụng). Đặt log chỉ để thử trên máy (log in mã xác nhận ra màn hình).
       MAIL_MODE: ${MAIL_MODE:-smtp}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
