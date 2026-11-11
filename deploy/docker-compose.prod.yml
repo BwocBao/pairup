@@ -14,6 +14,14 @@
 # Chi tiết từng bước: docs/deploy.md
 name: pairup-prod
 
+# Giới hạn log của MỌI container: mỗi container giữ tối đa 3 file x 10 MB (30 MB), cũ hơn tự bị xóa. Docker mặc định KHÔNG giới hạn,
+# log (nhất là khi ghi mỗi yêu cầu một dòng) sẽ lấp đầy ổ đĩa của máy chủ sau vài tuần.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -30,6 +38,7 @@ services:
       timeout: 3s
       retries: 20
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 512m
 
   redis:
@@ -44,6 +53,7 @@ services:
       timeout: 3s
       retries: 20
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 128m
 
   backend:
@@ -88,7 +98,12 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Chưa đặt ADMIN_PASSWORD trong deploy/prod.env}
       ADMIN_COOKIE_SECURE: "true"              # cookie đăng nhập admin chỉ gửi qua HTTPS
       ADMIN_ALLOWED_ORIGINS: ${PUBLIC_URL:-https://localhost}
+      # Định dạng log của backend. Để trống = dạng chữ dễ đọc (xem bằng `docker compose logs backend`, dòng bắt đầu bằng [mã yêu cầu]).
+      # Đặt LOG_FORMAT=logstash trong prod.env = mỗi dòng log là một JSON (có requestId, userId, ip, event... thành trường riêng):
+      # BẮT BUỘC khi gom log vào Loki (docker-compose.logging.yml), vì Loki lọc theo các trường đó. Xem docs/logging.md.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ${LOG_FORMAT:-}
     restart: unless-stopped
+    logging: *default-logging
     # Giới hạn bộ nhớ để một mình backend không làm cạn máy chủ 4 GB. JVM tự co theo giới hạn này (MaxRAMPercentage=75 trong Dockerfile).
     # Con số này là ước lượng, cần đo bằng `docker stats` khi chạy thử (xem docs/deploy.md).
     mem_limit: 1280m
@@ -100,6 +115,7 @@ services:
       - backend
     # KHÔNG có mục ports: người dùng vào qua nginx ở cổng 443.
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 64m
 
   # Cổng vào duy nhất: HTTPS cho API (/api), WebSocket (/ws) và web admin (mọi đường dẫn còn lại). Cấu hình ở deploy/nginx/nginx.conf.
@@ -116,6 +132,7 @@ services:
       - ${CERT_DIR:-./certs}:/etc/nginx/certs:ro      # chứa fullchain.pem và privkey.pem
       - certbot-www:/var/www/certbot                   # thư mục thử thách của Let's Encrypt khi gia hạn chứng chỉ
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 64m
 
 volumes:
