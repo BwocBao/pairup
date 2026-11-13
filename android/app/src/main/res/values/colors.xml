@@ -364,4 +364,38 @@
     <color name="partner_ring_inner">#B2F2B200</color>
     <color name="partner_finding_subtitle">#FFFCE115</color>
     <color name="partner_cancel_bg">#FF9CA565</color>
+
+    <!--
+        Luyện nói với AI (Figma 417:2978, 417:3049, 417:3097, 417:3241,
+        417:3344, 417:3415, 421:3480, 421:3755)
+        Bong bóng AI #F3A0C8 chữ #0F172A; ô câu trả lời viền #C28FEF;
+        ô sửa lỗi #2ECC71 @ 20% viền #2ECC71; nút micro #FF8A00, dừng #FF0004,
+        nghe lại #8B979E; nút xác nhận gradient #8B52EB -> #F37DB6;
+        nút bắt đầu / luyện lại #F28C42; thẻ kết quả #2A2869 viền #5B50D6.
+    -->
+    <color name="practice_muted">#FFE0C7EB</color>
+    <color name="practice_scenario_stroke">#FFC28FEF</color>
+    <color name="practice_ai_bubble">#FFF3A0C8</color>
+    <color name="practice_ai_text">#FF0F172A</color>
+    <color name="practice_answer_stroke">#FFC28FEF</color>
+    <color name="practice_correction_fill">#332ECC71</color>
+    <color name="practice_correction_stroke">#FF2ECC71</color>
+    <color name="practice_mic">#FFFF8A00</color>
+    <color name="practice_stop">#FFFF0004</color>
+    <color name="practice_replay">#FF8B979E</color>
+    <color name="practice_avatar_halo">#73B292E9</color>
+    <color name="practice_avatar_start">#E58B5CF6</color>
+    <color name="practice_avatar_end">#E5EC4899</color>
+    <color name="practice_finish_button">#FFFF2424</color>
+    <color name="practice_result_card">#FF2A2869</color>
+    <color name="practice_result_stroke">#FF5B50D6</color>
+    <color name="practice_vocab_chip">#FF7C3AED</color>
+    <color name="practice_wrong">#FFFF4D4F</color>
+    <color name="practice_secondary_fill">#FF3C3288</color>
+    <color name="practice_secondary_stroke">#FFC28FEF</color>
+    <color name="practice_wave_top">#FFEC4899</color>
+    <color name="practice_wave_bottom">#E5FF8A00</color>
+    <color name="practice_ring_arc">#FFEC4899</color>
+    <color name="practice_ring_track">#4DEC4899</color>
+    <color name="practice_again_end">#FFFFA94D</color>
 </resources>

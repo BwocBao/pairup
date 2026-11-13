@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn luyện nói - Figma 417:3049 / 417:3097 / 417:3241 / 417:3344 / 417:3415.
+    Một màn duy nhất đổi trạng thái: chưa nói -> đang nghe -> xác nhận -> AI phản hồi.
+    Quy đổi 420x912 -> 360dp: avatar 200px -> 171dp, lõi 150px -> 129dp,
+    micro 80px -> 69dp, nút xác nhận 282x60px -> 242x51dp.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".ai.PracticeFragment">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="45dp"
+            android:layout_marginTop="8dp"
+            android:paddingStart="17dp"
+            android:paddingEnd="17dp">
+
+            <ImageButton
+                android:id="@+id/btn_close"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/practice_close"
+                android:padding="7dp"
+                android:src="@drawable/ic_practice_close" />
+
+            <TextView
+                android:id="@+id/tv_topic_title"
+                style="@style/PairUpScreenTitleSmall"
+                android:layout_gravity="center"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="48dp"
+                android:paddingEnd="48dp"
+                tools:text="Ordering food" />
+
+            <TextView
+                android:id="@+id/btn_finish"
+                android:layout_width="69dp"
+                android:layout_height="30dp"
+                android:layout_gravity="end|center_vertical"
+                android:background="@drawable/bg_practice_finish"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:text="@string/practice_finish"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tv_timer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/inter_regular"
+            android:gravity="center"
+            android:textColor="@color/practice_muted"
+            android:textSize="11sp"
+            tools:text="01 : 30" />
+
+        <ScrollView
+            android:id="@+id/practice_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingStart="17dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="17dp"
+                android:paddingBottom="12dp">
+
+                <FrameLayout
+                    android:layout_width="171dp"
+                    android:layout_height="171dp">
+
+                    <View
+                        android:layout_width="171dp"
+                        android:layout_height="171dp"
+                        android:background="@drawable/bg_practice_avatar_halo" />
+
+                    <View
+                        android:layout_width="129dp"
+                        android:layout_height="129dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_practice_avatar_core" />
+
+                    <ImageView
+                        android:layout_width="75dp"
+                        android:layout_height="75dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_practice_robot" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tv_ai_message"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_practice_ai_bubble"
+                    android:fontFamily="@font/inter_regular"
+                    android:lineSpacingExtra="2dp"
+                    android:maxWidth="300dp"
+                    android:paddingStart="13dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="13dp"
+                    android:paddingBottom="10dp"
+                    android:textColor="@color/practice_ai_text"
+                    android:textSize="14sp"
+                    tools:text="Good evening! Do you have a reservation?" />
+
+                <LinearLayout
+                    android:id="@+id/ll_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_idle_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:fontFamily="@font/inter_regular"
+                        android:gravity="center"
+                        android:text="@string/practice_idle_hint"
+                        android:textColor="@color/white"
+                        android:textSize="13sp" />
+
+                    <com.example.pairup.ai.WaveformView
+                        android:id="@+id/wv_audio"
+                        android:layout_width="190dp"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="14dp"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+
+                    <LinearLayout
+                        android:id="@+id/ll_answer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_practice_answer_box"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingTop="13dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="13dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <TextView
+                            android:id="@+id/tv_answer_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/inter_regular"
+                            android:textColor="@color/practice_muted"
+                            android:textSize="11sp"
+                            tools:text="Bạn đang nói..." />
+
+                        <TextView
+                            android:id="@+id/tv_answer_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="@font/inter_regular"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/white"
+                            android:textSize="14sp"
+                            tools:text="Yes, I have reservation for two" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/ll_correction"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_practice_correction"
+                        android:orientation="vertical"
+                        android:paddingStart="12dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="10dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/inter_bold"
+                            android:text="@string/practice_correction_title"
+                            android:textColor="@color/practice_correction_stroke"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tv_correction_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="@font/inter_medium"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/white"
+                            android:textSize="14sp"
+                            tools:text="Nên nói: I have a reservation for two" />
+
+                        <TextView
+                            android:id="@+id/tv_correction_note"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="@font/inter_regular"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/practice_muted"
+                            android:textSize="11sp"
+                            tools:text="Thiếu mạo từ &quot;a&quot; trước reservation" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_ai_reply"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="start"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_practice_ai_bubble"
+                        android:fontFamily="@font/inter_regular"
+                        android:lineSpacingExtra="2dp"
+                        android:maxWidth="300dp"
+                        android:paddingStart="13dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="13dp"
+                        android:paddingBottom="10dp"
+                        android:textColor="@color/practice_ai_text"
+                        android:textSize="14sp"
+                        android:visibility="gone"
+                        tools:text="Wonderful! Would you like something to drink?"
+                        tools:visibility="visible" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="18dp">
+
+            <FrameLayout
+                android:id="@+id/fl_actions"
+                android:layout_width="match_parent"
+                android:layout_height="76dp">
+
+                <FrameLayout
+                    android:id="@+id/btn_mic"
+                    android:layout_width="69dp"
+                    android:layout_height="69dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_practice_mic"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/iv_mic"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/practice_mic_desc"
+                        android:src="@drawable/ic_practice_mic" />
+                </FrameLayout>
+
+                <ImageView
+                    android:id="@+id/btn_replay"
+                    android:layout_width="43dp"
+                    android:layout_height="43dp"
+                    android:layout_gravity="end|bottom"
+                    android:layout_marginEnd="34dp"
+                    android:background="@drawable/bg_practice_replay"
+                    android:contentDescription="@string/practice_replay_desc"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_practice_play"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+            </FrameLayout>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_confirm"
+                android:layout_width="242dp"
+                android:layout_height="51dp"
+                android:background="@drawable/bg_button_next_gradient"
+                android:fontFamily="@font/inter_bold"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="@string/practice_confirm"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <!-- STT có thể nhận sai: cho phép ghi âm lại thay vì buộc xác nhận -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_retry"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginTop="2dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:fontFamily="@font/inter_medium"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/practice_retry"
+                android:textAllCaps="false"
+                android:textColor="@color/practice_secondary_stroke"
+                android:textSize="13sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <TextView
+                android:id="@+id/tv_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/inter_regular"
+                android:gravity="center"
+                android:text="@string/practice_mic_start"
+                android:textColor="@color/practice_muted"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

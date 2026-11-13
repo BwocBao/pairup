@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chip từ vựng mới - Figma 421:3563 (#7C3AED) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/practice_vocab_chip" />
+    <corners android:radius="10dp" />
+</shape>

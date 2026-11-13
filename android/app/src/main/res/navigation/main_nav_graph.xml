@@ -26,13 +26,32 @@
             app:exitAnim="@anim/fade_out"
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
+
+        <!-- Chạm một chủ đề: mở chi tiết chủ đề rồi vào luyện nói với AI -->
+        <action
+            android:id="@+id/action_home_to_practice_topic"
+            app:destination="@id/practiceTopicFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
         android:id="@+id/todayGoalFragment"
         android:name="com.example.pairup.home.TodayGoalFragment"
         android:label="@string/goal_title"
-        tools:layout="@layout/fragment_today_goal" />
+        tools:layout="@layout/fragment_today_goal">
+
+        <!-- Gợi ý chủ đề ở trạng thái "Chưa đạt" cũng mở chi tiết chủ đề -->
+        <action
+            android:id="@+id/action_goal_to_practice_topic"
+            app:destination="@id/practiceTopicFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
 
     <fragment
         android:id="@+id/messagesFragment"
@@ -366,5 +385,87 @@
             android:name="topics"
             android:defaultValue=""
             app:argType="string" />
+    </fragment>
+
+    <!--
+        Luyện nói với AI: chi tiết chủ đề -> luyện -> kết quả.
+        topicId là khóa trong PracticeTopics (ví dụ "ordering_food").
+    -->
+    <fragment
+        android:id="@+id/practiceTopicFragment"
+        android:name="com.example.pairup.ai.TopicDetailFragment"
+        android:label="@string/practice_topic_start"
+        tools:layout="@layout/fragment_practice_topic">
+
+        <action
+            android:id="@+id/action_practiceTopic_to_practice"
+            app:destination="@id/practiceFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <argument
+            android:name="topicId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/practiceFragment"
+        android:name="com.example.pairup.ai.PracticeFragment"
+        android:label="@string/practice_topic_start"
+        tools:layout="@layout/fragment_practice">
+
+        <!-- Kết thúc buổi luyện: bỏ màn luyện khỏi back stack, mở màn kết quả -->
+        <action
+            android:id="@+id/action_practice_to_result"
+            app:destination="@id/practiceResultFragment"
+            app:popUpTo="@id/practiceFragment"
+            app:popUpToInclusive="true"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <argument
+            android:name="topicId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/practiceResultFragment"
+        android:name="com.example.pairup.ai.PracticeResultFragment"
+        android:label="@string/practice_result_title"
+        tools:layout="@layout/fragment_practice_result">
+
+        <action
+            android:id="@+id/action_result_to_practice"
+            app:destination="@id/practiceFragment"
+            app:popUpTo="@id/practiceResultFragment"
+            app:popUpToInclusive="true"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_result_to_home"
+            app:destination="@id/homeFragment"
+            app:popUpTo="@id/homeFragment"
+            app:popUpToInclusive="false"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <argument
+            android:name="topicId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 </navigation>

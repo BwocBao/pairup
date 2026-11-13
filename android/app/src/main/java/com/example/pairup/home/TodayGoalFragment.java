@@ -144,7 +144,11 @@ public class TodayGoalFragment extends Fragment {
         recommendations.setLayoutManager(new LinearLayoutManager(
                 requireContext(), LinearLayoutManager.HORIZONTAL, false));
         recommendations.setAdapter(new HomeTopicAdapter(HomeSampleData.topics(), topic -> {
-            // TODO: mở buổi luyện với gia sư AI theo chủ đề được gợi ý (Module 4).
+            Bundle bundle = new Bundle();
+            bundle.putString(com.example.pairup.ai.TopicDetailFragment.ARG_TOPIC_ID,
+                    com.example.pairup.ai.PracticeTopics.slug(topic.getName()));
+            Navigation.findNavController(root)
+                    .navigate(R.id.action_goal_to_practice_topic, bundle);
         }));
 
         // Server chưa có trạng thái online của người khác: ẩn thẻ "bạn luyện đang online"

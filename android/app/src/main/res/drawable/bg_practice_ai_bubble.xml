@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bong bóng câu hỏi của AI - Figma 417:3064 (#F3A0C8, góc dưới trái 3dp) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/practice_ai_bubble" />
+    <corners
+        android:bottomLeftRadius="3dp"
+        android:bottomRightRadius="15dp"
+        android:topLeftRadius="15dp"
+        android:topRightRadius="15dp" />
+</shape>

@@ -78,7 +78,11 @@ public class HomeFragment extends Fragment {
         topics.setLayoutManager(new LinearLayoutManager(
                 requireContext(), LinearLayoutManager.HORIZONTAL, false));
         topics.setAdapter(new HomeTopicAdapter(HomeSampleData.topics(), topic -> {
-            // TODO: mở màn luyện tập theo chủ đề khi có gia sư AI (Module 4).
+            Bundle bundle = new Bundle();
+            bundle.putString(com.example.pairup.ai.TopicDetailFragment.ARG_TOPIC_ID,
+                    com.example.pairup.ai.PracticeTopics.slug(topic.getName()));
+            Navigation.findNavController(view)
+                    .navigate(R.id.action_home_to_practice_topic, bundle);
         }));
 
         view.findViewById(R.id.tv_home_goal_edit).setOnClickListener(v ->

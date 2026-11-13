@@ -745,4 +745,52 @@
     <string name="finding_partner_subtitle">Bạn %1$s - %2$s - %3$s</string>
     <string name="finding_partner_cancel">Hủy tìm kiếm</string>
     <string name="finding_partner_no_topic">Chưa chọn chủ đề</string>
+
+    <!--
+        Luyện nói với AI (Figma 417:2978, 417:3049, 417:3097, 417:3241,
+        417:3344, 417:3415, 421:3480, 421:3755).
+        Nội dung luyện tập (câu hỏi, từ vựng, tình huống) là tiếng Anh;
+        phần hướng dẫn giao diện là tiếng Việt.
+    -->
+    <string name="practice_topic_scenario">TÌNH HUỐNG</string>
+    <string name="practice_topic_start">Bắt đầu luyện</string>
+    <string name="practice_close">Đóng</string>
+    <string name="practice_finish">Kết thúc</string>
+    <string name="practice_timer">%1$02d : %2$02d</string>
+    <string name="practice_idle_hint">Trả lời bằng tiếng Anh, khoảng 20-30 giây</string>
+    <string name="practice_mic_start">Bấm để bắt đầu nói</string>
+    <string name="practice_mic_stop">Bấm để dừng và sang câu tiếp</string>
+    <string name="practice_listening_title">Bạn đang nói...</string>
+    <string name="practice_said_title">Bạn vừa nói:</string>
+    <string name="practice_confirm">Xác nhận</string>
+    <string name="practice_retry">Nói lại</string>
+    <string name="practice_confirm_hint">Kiểm tra câu trả lời</string>
+    <string name="practice_feedback_hint">Nói lại hoặc sang câu tiếp theo</string>
+    <string name="practice_correction_title">Sửa lỗi</string>
+    <string name="practice_correction_should_say">Nên nói: %1$s</string>
+    <string name="practice_correction_none">Chưa có lỗi nào. Tiếp tục phát huy nhé!</string>
+    <string name="practice_mic_desc">Bắt đầu nói</string>
+    <string name="practice_stop_desc">Dừng nói</string>
+    <string name="practice_replay_desc">Nghe lại câu của AI</string>
+    <string name="practice_stt_unavailable">Thiết bị chưa hỗ trợ nhận dạng giọng nói.</string>
+    <string name="practice_stt_denied">Cần quyền micro để luyện nói.</string>
+    <string name="practice_stt_error">Không nghe rõ. Bạn thử nói lại nhé.</string>
+    <string name="practice_stt_empty">Chưa nghe được câu nào. Bạn thử nói lại nhé.</string>
+    <string name="practice_tts_unavailable">Thiết bị chưa hỗ trợ đọc tiếng Anh.</string>
+    <string name="practice_finish_title">Bạn muốn thoát khỏi buổi luyện?</string>
+    <string name="practice_finish_message">Buổi luyện này sẽ được lưu lại cho lần ôn kế tiếp</string>
+    <string name="practice_finish_continue">Tiếp tục làm</string>
+    <string name="practice_finish_exit">Thoát</string>
+    <string name="practice_result_title">Nhận xét buổi luyện</string>
+    <string name="practice_result_stats">%1$d từ/phút - %2$d lỗi - %3$d từ mới</string>
+    <string name="practice_result_errors_title">LỖI CẦN SỬA</string>
+    <string name="practice_result_no_errors">Bạn không mắc lỗi nào. Tuyệt vời!</string>
+    <string name="practice_result_vocab_title">TỪ VỰNG MỚI</string>
+    <string name="practice_result_tip">Gợi ý: %1$s</string>
+    <string name="practice_result_again">Luyện lại</string>
+    <string name="practice_result_home">Về trang chủ</string>
+    <string name="practice_result_score_great">Rất tốt!</string>
+    <string name="practice_result_score_good">Khá tốt!</string>
+    <string name="practice_result_score_need_work">Cần luyện thêm</string>
+    <string name="practice_result_tip_default">luyện thêm \"I\'d like to...\" để nói lịch sự hơn</string>
 </resources>

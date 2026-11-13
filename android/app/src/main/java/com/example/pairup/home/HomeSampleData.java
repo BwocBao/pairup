@@ -13,14 +13,14 @@ import java.util.List;
  * <p>Chỉ còn danh sách CHỦ ĐỀ gợi ý (cố định theo Figma) cho tới khi có gia sư AI (Module 4). Tiến độ mục tiêu, chuỗi ngày và các buổi đã
  * luyện đã lấy từ server qua {@code GoalViewModel}.</p>
  */
-final class HomeSampleData {
+public final class HomeSampleData {
 
     private HomeSampleData() {
     }
 
     /** 5 chủ đề đúng thứ tự trong Figma; aiMinutes là số phút luyện với gia sư AI. */
     @NonNull
-    static List<HomeTopic> topics() {
+    public static List<HomeTopic> topics() {
         List<HomeTopic> items = new ArrayList<>();
         items.add(new HomeTopic("Ordering food", "5-10 minutes",
                 HomeTopic.Level.EASY, R.drawable.img_home_topic_food, 2));
