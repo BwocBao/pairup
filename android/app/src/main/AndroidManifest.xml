@@ -64,6 +64,7 @@
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
             android:showWhenLocked="true"
+            android:taskAffinity=""
             android:theme="@style/Theme.PairUp.Alarm"
             android:turnScreenOn="true"
             tools:targetApi="27" />

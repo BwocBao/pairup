@@ -38,6 +38,14 @@ public class ReminderAlarmActivity extends AppCompatActivity {
     /** Nút "Tắt" trên thông báo: chỉ hủy thông báo và dừng chuông, không mở màn hình. */
     private static final String EXTRA_DISMISS = "alarm_dismiss";
 
+    /*
+     * Hai PendingIntent (mở màn đổ chuông và nút "Tắt") dùng chung requestCode + component, mà PendingIntent
+     * so sánh KHÔNG tính extras. Nếu trùng action thì FLAG_UPDATE_CURRENT sẽ ghi đè extras của nhau, khiến
+     * full-screen intent mở màn hình với cờ hủy và tắt ngay. Vì vậy mỗi intent phải có action riêng.
+     */
+    private static final String ACTION_RING = "com.example.pairup.action.REMINDER_ALARM_RING";
+    private static final String ACTION_DISMISS = "com.example.pairup.action.REMINDER_ALARM_DISMISS";
+
     @Nullable
     private MediaPlayer player;
     @Nullable
@@ -51,6 +59,7 @@ public class ReminderAlarmActivity extends AppCompatActivity {
     static Intent intent(@NonNull Context context, @NonNull String tag, int id,
                          @NonNull String title, @NonNull String text) {
         return new Intent(context, ReminderAlarmActivity.class)
+                .setAction(ACTION_RING)
                 .putExtra(EXTRA_TAG, tag)
                 .putExtra(EXTRA_ID, id)
                 .putExtra(EXTRA_TITLE, title)
@@ -65,6 +74,7 @@ public class ReminderAlarmActivity extends AppCompatActivity {
     @NonNull
     static Intent dismissIntent(@NonNull Context context, @NonNull String tag, int id) {
         return new Intent(context, ReminderAlarmActivity.class)
+                .setAction(ACTION_DISMISS)
                 .putExtra(EXTRA_TAG, tag)
                 .putExtra(EXTRA_ID, id)
                 .putExtra(EXTRA_DISMISS, true)
