@@ -22,6 +22,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.bitmap.CenterCrop;
 import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
 import com.example.pairup.R;
+import com.example.pairup.core.ui.ChatAvatar;
 import java.util.List;
 import java.util.Objects;
 
@@ -95,14 +96,23 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
     private final OnRetryListener retryListener;
     private final OnAppointmentActionListener appointmentListener;
     private final OnMessageActionListener messageListener;
+    /** Avatar của người đang trò chuyện, dùng cho cột avatar cạnh tin NHẬN. */
+    @Nullable
+    private final String peerAvatarUrl;
+    @NonNull
+    private final String peerName;
 
     public ChatThreadAdapter(@NonNull OnRetryListener retryListener,
                              @NonNull OnAppointmentActionListener appointmentListener,
-                             @NonNull OnMessageActionListener messageListener) {
+                             @NonNull OnMessageActionListener messageListener,
+                             @Nullable String peerAvatarUrl,
+                             @NonNull String peerName) {
         super(DIFF);
         this.retryListener = retryListener;
         this.appointmentListener = appointmentListener;
         this.messageListener = messageListener;
+        this.peerAvatarUrl = peerAvatarUrl;
+        this.peerName = peerName;
     }
 
     @Override
@@ -240,6 +250,9 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         private final TextView statusText;
         private final View translateRow;
         private final TextView translateText;
+        private final View avatarContainer;
+        private final ImageView avatarPhoto;
+        private final TextView avatarLetter;
         /** Kiểu chữ gốc của bong bóng (Inter thường), để trả lại sau khi một dòng được dùng tạm cho tin đã thu hồi (chữ nghiêng). */
         private final Typeface normalTypeface;
 
@@ -252,6 +265,9 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             statusText = itemView.findViewById(R.id.tv_message_status);
             translateRow = itemView.findViewById(R.id.layout_chat_translate);
             translateText = itemView.findViewById(R.id.tv_chat_translate_text);
+            avatarContainer = itemView.findViewById(R.id.layout_message_avatar);
+            avatarPhoto = itemView.findViewById(R.id.iv_chat_avatar);
+            avatarLetter = itemView.findViewById(R.id.tv_chat_avatar_letter);
 
             translateRow.setOnClickListener(v -> {
                 int position = getBindingAdapterPosition();
@@ -298,6 +314,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             boolean firstInGroup = !sameGroup(position - 1, position);
             boolean lastInGroup = !sameGroup(position, position + 1);
             applyGroupSpacing(firstInGroup);
+            bindAvatar(outgoing, lastInGroup);
 
             boolean showImage = message.isImage && !message.deleted;
             LinearLayout.LayoutParams imageParams = (LinearLayout.LayoutParams) image.getLayoutParams();
@@ -347,6 +364,24 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                 params.topMargin = top;
                 itemView.setLayoutParams(params);
             }
+        }
+
+        /**
+         * Cột avatar bên trái chỉ dành cho tin NHẬN và luôn được giữ chỗ, nên các bong bóng trong cùng cụm thẳng lề;
+         * avatar chỉ vẽ ở tin cuối cụm giống Messenger. Tin của MÌNH không có avatar nên cột này ẩn hẳn.
+         */
+        private void bindAvatar(boolean outgoing, boolean lastInGroup) {
+            avatarContainer.setVisibility(outgoing ? View.GONE : View.VISIBLE);
+            if (outgoing) {
+                return;
+            }
+            if (lastInGroup) {
+                ChatAvatar.bind(itemView, peerAvatarUrl, peerName);
+                return;
+            }
+            Glide.with(avatarPhoto).clear(avatarPhoto);
+            avatarPhoto.setVisibility(View.GONE);
+            avatarLetter.setVisibility(View.GONE);
         }
 
         /**

@@ -143,7 +143,9 @@ public class ChatFragment extends Fragment {
                         changeAppointment(atMillis);
                     }
                 },
-                this::showMessageActions);
+                this::showMessageActions,
+                avatarUrl,
+                conversationName);
         threadView.setAdapter(adapter);
         threadView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
