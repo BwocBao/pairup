@@ -20,8 +20,8 @@ import com.google.android.material.imageview.ShapeableImageView;
 /**
  * Màn Chỉnh sửa hồ sơ - Figma 245:1311.
  *
- * <p>Sửa được tên hiển thị (1 đến 50 ký tự) và ảnh đại diện (bấm vào ảnh: chọn ảnh mới hoặc xóa ảnh). Email chỉ để xem. Trình độ do hệ thống
- * quản lý nên không có ở đây. Dữ liệu lấy từ {@link ProfileViewModel} dùng chung với màn Hồ sơ.</p>
+ * <p>Sửa được tên hiển thị (1 đến 50 ký tự) và ảnh đại diện (bấm vào ảnh: chọn ảnh mới hoặc xóa ảnh). Trình độ tiếng Anh và email chỉ để xem: trình độ do
+ * hệ thống xếp qua bài kiểm tra, email là định danh tài khoản. Dữ liệu lấy từ {@link ProfileViewModel} dùng chung với màn Hồ sơ.</p>
  */
 public class EditProfileFragment extends Fragment {
 
@@ -82,6 +82,9 @@ public class EditProfileFragment extends Fragment {
                 nameFilled = true;
             }
             ((TextView) view.findViewById(R.id.tv_email)).setText(user.email);
+            String level = user.level == null ? "" : user.level.trim();
+            ((TextView) view.findViewById(R.id.tv_level)).setText(level.isEmpty()
+                    ? getString(R.string.edit_profile_level_unknown) : level);
             AvatarImages.bind(avatar, user.avatarUrl, user.displayName);
         });
 

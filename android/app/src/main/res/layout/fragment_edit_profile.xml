@@ -116,7 +116,38 @@
                     android:textSize="15sp" />
             </LinearLayout>
 
-            <!-- EMAIL (KHÔNG THỂ ĐỔI) -->
+            <!-- TRÌNH ĐỘ TIẾNG ANH (hệ thống xếp qua bài kiểm tra, không sửa được) -->
+            <TextView
+                style="@style/PairUpSectionLabel"
+                android:layout_marginTop="17dp"
+                android:text="@string/edit_profile_level_label" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_input_field_disabled"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp">
+
+                <TextView
+                    android:id="@+id/tv_level"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_regular"
+                    android:textColor="@color/edit_disabled_text"
+                    android:textSize="13sp"
+                    tools:text="B1" />
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_lock_outline" />
+            </LinearLayout>
+
+            <!-- EMAIL (không đổi được) -->
             <TextView
                 style="@style/PairUpSectionLabel"
                 android:layout_marginTop="17dp"
@@ -140,12 +171,11 @@
                     android:textColor="@color/edit_disabled_text"
                     android:textSize="13sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@string/edit_profile_email_label"
-                    android:text="🔒"
-                    android:textSize="16sp" />
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_lock_outline" />
             </LinearLayout>
 
             <!-- TODO: gọi API cập nhật hồ sơ khi có backend -->
