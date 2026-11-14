@@ -161,7 +161,7 @@
 
             <!--
                 Thẻ chuỗi ngày luyện tập - Figma 287:881.
-                Bấm vào thẻ sẽ mở màn "Mục tiêu hôm nay" (chuỗi hiện tại, dài nhất, tiến độ hôm nay).
+                Bấm vào thẻ sẽ mở màn "Chuỗi ngày luyện" (Figma 287:919).
             -->
             <FrameLayout
                 android:id="@+id/card_streak"

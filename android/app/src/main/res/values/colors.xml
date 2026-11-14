@@ -429,4 +429,11 @@
     <color name="continue_dialog_stroke">#FF352B8C</color>
     <color name="continue_secondary_bg">#FF3C3288</color>
     <color name="continue_secondary_stroke">#FFC28FEF</color>
+
+    <!-- Màn Chuỗi ngày luyện (Figma 287:919) -->
+    <color name="streak_hint_bg">#FF38216B</color>
+    <color name="streak_hint_stroke">#FF8967C4</color>
+    <color name="streak_day_done">#E5F50AAF</color>
+    <color name="streak_legend_dot">#FFF50AAF</color>
+    <color name="streak_record">#B2E0C7EB</color>
 </resources>

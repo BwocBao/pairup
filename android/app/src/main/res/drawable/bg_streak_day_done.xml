@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ngày đã luyện trong lịch Chuỗi ngày luyện - Figma 287:988 (#F50AAF @ 90%, hình tròn) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/streak_day_done" />
+</shape>

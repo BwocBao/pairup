@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn Chuỗi ngày luyện - Figma 287:919.
+    Khung 420x974px quy đổi sang 360dp (hệ số 0.857): lửa 59x81dp, "12 ngày" 34sp,
+    lịch tháng 7 cột (mỗi ô 38dp, chấm ngày đã luyện 30dp), thẻ gợi ý 326x86dp.
+    Số liệu lấy từ GET /api/progress: streak.current, streak.best, today và chart 90 ngày.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".profile.StreakFragment">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp">
+
+            <!-- Header: nút quay lại + tiêu đề -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:paddingHorizontal="14dp">
+
+                <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/forgot_nav_back"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_back" />
+
+                <TextView
+                    style="@style/PairUpScreenTitleSmall"
+                    android:layout_gravity="center"
+                    android:text="@string/streak_title" />
+            </FrameLayout>
+
+            <ImageView
+                android:layout_width="59dp"
+                android:layout_height="81dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="14dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_streak_flame" />
+
+            <TextView
+                android:id="@+id/tv_streak_days"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/poppins_bold"
+                android:includeFontPadding="false"
+                android:textColor="@color/white"
+                android:textSize="34sp"
+                tools:text="12 ngày" />
+
+            <TextView
+                android:id="@+id/tv_streak_record"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/inter_regular"
+                android:textColor="@color/streak_record"
+                android:textSize="14sp"
+                tools:text="Kỷ lục của bạn: 15 ngày" />
+
+            <!-- Chọn tháng: <  Tháng 10, 2026  > -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="18dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="17dp">
+
+                <TextView
+                    android:id="@+id/btn_prev_month"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:clickable="true"
+                    android:contentDescription="@string/streak_prev_month"
+                    android:focusable="true"
+                    android:fontFamily="@font/inter_regular"
+                    android:foreground="?attr/selectableItemBackgroundBorderless"
+                    android:gravity="center"
+                    android:text="&lt;"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/tv_month"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_bold"
+                    android:gravity="center"
+                    android:textColor="@color/white"
+                    android:textSize="17sp"
+                    tools:text="Tháng 10, 2026" />
+
+                <TextView
+                    android:id="@+id/btn_next_month"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:clickable="true"
+                    android:contentDescription="@string/streak_next_month"
+                    android:focusable="true"
+                    android:fontFamily="@font/inter_regular"
+                    android:foreground="?attr/selectableItemBackgroundBorderless"
+                    android:gravity="center"
+                    android:text="&gt;"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <!-- Hàng thứ trong tuần -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="17dp">
+
+                <TextView
+                    style="@style/StreakWeekday"
+                    android:text="@string/profile_day_mon" />
+
+                <TextView
+                    style="@style/StreakWeekday"
+                    android:text="@string/profile_day_tue" />
+
+                <TextView
+                    style="@style/StreakWeekday"
+                    android:text="@string/profile_day_wed" />
+
+                <TextView
+                    style="@style/StreakWeekday"
+                    android:text="@string/profile_day_thu" />
+
+                <TextView
+                    style="@style/StreakWeekday"
+                    android:text="@string/profile_day_fri" />
+
+                <TextView
+                    style="@style/StreakWeekday"
+                    android:text="@string/profile_day_sat" />
+
+                <TextView
+                    style="@style/StreakWeekday"
+                    android:text="@string/profile_day_sun" />
+            </LinearLayout>
+
+            <!-- Lịch tháng: StreakFragment dựng 6 hàng x 7 ô từ dữ liệu thật -->
+            <LinearLayout
+                android:id="@+id/calendar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="vertical"
+                android:paddingHorizontal="17dp" />
+
+            <!-- Chú thích: Đã luyện / Hôm nay -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:background="@drawable/bg_streak_legend_dot" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="@font/inter_regular"
+                    android:text="@string/streak_legend_done"
+                    android:textColor="@color/register_subtitle"
+                    android:textSize="11sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="18dp"
+                    android:layout_marginStart="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_streak_flame_small" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:fontFamily="@font/inter_regular"
+                    android:text="@string/streak_legend_today"
+                    android:textColor="@color/register_subtitle"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- Thẻ gợi ý: luyện thêm để giữ chuỗi -->
+            <LinearLayout
+                android:id="@+id/card_streak_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="17dp"
+                android:layout_marginTop="28dp"
+                android:background="@drawable/bg_streak_hint"
+                android:gravity="center_vertical"
+                android:minHeight="86dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="19dp"
+                android:paddingVertical="14dp">
+
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_streak_target" />
+
+                <TextView
+                    android:id="@+id/tv_streak_hint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/inter_regular"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="@color/register_subtitle"
+                    android:textSize="14sp"
+                    tools:text="Luyện thêm 3 phút hôm nay để giữ chuỗi ngày!" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

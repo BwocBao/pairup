@@ -150,15 +150,22 @@
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
 
-        <!-- Thẻ chuỗi ngày: mở màn Mục tiêu hôm nay (có chuỗi ngày và các buổi đã luyện) -->
+        <!-- Thẻ chuỗi ngày: mở màn Chuỗi ngày luyện (Figma 287:919) -->
         <action
-            android:id="@+id/action_profile_to_today_goal"
-            app:destination="@id/todayGoalFragment"
+            android:id="@+id/action_profile_to_streak"
+            app:destination="@id/streakFragment"
             app:enterAnim="@anim/fade_in"
             app:exitAnim="@anim/fade_out"
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
     </fragment>
+
+    <!-- Màn Chuỗi ngày luyện (Figma 287:919), mở từ thẻ chuỗi ngày ở màn Hồ sơ -->
+    <fragment
+        android:id="@+id/streakFragment"
+        android:name="com.example.pairup.profile.StreakFragment"
+        android:label="@string/streak_title"
+        tools:layout="@layout/fragment_streak" />
 
     <!-- Màn Tiến bộ (Figma 287:1110, 287:1363, 299:1486), mở từ màn Hồ sơ -->
     <fragment

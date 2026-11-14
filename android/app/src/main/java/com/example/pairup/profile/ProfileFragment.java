@@ -24,7 +24,7 @@ import com.google.android.material.imageview.ShapeableImageView;
 /**
  * Tab Hồ sơ - Figma 236:870.
  * Bấm icon bút chì -> Chỉnh sửa hồ sơ; bấm icon cài đặt -> Cài đặt; bấm ảnh -> đổi hoặc xóa ảnh đại diện;
- * "Xem tiến bộ" -> Tiến bộ; hàng "Lịch sử luyện tập" -> Lịch sử; thẻ chuỗi ngày -> Mục tiêu hôm nay.
+ * "Xem tiến bộ" -> Tiến bộ; hàng "Lịch sử luyện tập" -> Lịch sử; thẻ chuỗi ngày -> Chuỗi ngày luyện.
  *
  * <p>Mọi số đều là dữ liệu thật từ server: tên, email, trình độ, ảnh đại diện, chuỗi ngày ({@link ProfileViewModel}) và khối "TUẦN NÀY" cùng hàng icon 7 ngày
  * ({@link ProgressViewModel}). Kỹ năng trung bình do gia sư AI chấm nên CHƯA có: màn chỉ ghi "sẽ có khi bạn luyện với gia sư AI".</p>
@@ -65,9 +65,9 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.row_history).setOnClickListener(v ->
                 navController.navigate(R.id.action_profile_to_history));
 
-        // Chi tiết chuỗi ngày: màn "Mục tiêu hôm nay" đã có sẵn (chuỗi hiện tại, dài nhất, tiến độ hôm nay)
+        // Chi tiết chuỗi ngày: màn "Chuỗi ngày luyện" (Figma 287:919) - lịch tháng, kỷ lục, lời nhắc
         view.findViewById(R.id.card_streak).setOnClickListener(v ->
-                navController.navigate(R.id.action_profile_to_today_goal));
+                navController.navigate(R.id.action_profile_to_streak));
 
         ShapeableImageView avatar = view.findViewById(R.id.iv_profile_avatar);
         avatar.setOnClickListener(v -> avatarActions.showMenu());

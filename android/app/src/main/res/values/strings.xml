@@ -617,6 +617,20 @@
     <string name="home_rank_subtitle">Bài nói 5 phút</string>
     <string name="home_avatar_description">Ảnh đại diện</string>
 
+    <!-- Màn Chuỗi ngày luyện (Figma 287:919) -->
+    <string name="streak_title">Chuỗi ngày luyện</string>
+    <string name="streak_days_format">%1$d ngày</string>
+    <string name="streak_month_format">Tháng %1$d, %2$d</string>
+    <string name="streak_legend_done">Đã luyện</string>
+    <string name="streak_legend_today">Hôm nay</string>
+    <string name="streak_hint_prefix">"Luyện thêm "</string>
+    <string name="streak_minutes_format">%1$d phút</string>
+    <string name="streak_hint_suffix_keep">" hôm nay để giữ chuỗi ngày!"</string>
+    <string name="streak_hint_suffix_start">" hôm nay để bắt đầu chuỗi ngày!"</string>
+    <string name="streak_hint_done">Hôm nay bạn đã đạt mục tiêu, chuỗi ngày được giữ!</string>
+    <string name="streak_prev_month">Tháng trước</string>
+    <string name="streak_next_month">Tháng sau</string>
+
     <!-- Màn Mục tiêu hôm nay (Figma 299:2085, 299:2390, 299:2199) -->
     <string name="goal_title">Mục tiêu hôm nay</string>
     <string name="goal_change">Đổi</string>

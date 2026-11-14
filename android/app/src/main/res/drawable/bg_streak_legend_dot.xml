@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chấm hồng ở chú thích "Đã luyện" - Figma 287:1084 (#F50AAF) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/streak_legend_dot" />
+</shape>
