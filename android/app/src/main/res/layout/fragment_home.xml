@@ -251,13 +251,14 @@
             android:paddingStart="14dp"
             android:paddingEnd="14dp">
 
+            <!-- Mũ tốt nghiệp: Figma 2227:2180 là khung 52x52 trong hàng cao 86 -> theo tỉ lệ hàng 70dp là 42dp -->
             <FrameLayout
-                android:layout_width="38dp"
-                android:layout_height="38dp">
+                android:layout_width="42dp"
+                android:layout_height="42dp">
 
                 <ImageView
-                    android:layout_width="30dp"
-                    android:layout_height="27dp"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_graduation_cap" />

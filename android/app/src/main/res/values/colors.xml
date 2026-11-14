@@ -309,14 +309,14 @@
     <!--
         Tab Trang chủ (Figma 365:2037)
         Thẻ mục tiêu: nền navy, viền #C28FEF, thanh tiến độ #8B52EB -> #FF5CAA,
-        phần chưa luyện phủ #1E1853 @ 80%. "Sửa" #C62828.
+        phần chưa luyện phủ #1E1853 @ 80%. Link "Chi tiết >" #FF383C.
         Thẻ chủ đề: nền #3D3D3C @ 50%, nhãn EASY #2ECC71 / MEDIUM #42ADE2 / HARD #F97316.
         Thẻ hành động: nền #2A2869, viền cam #FF8A00 / xanh #42ADE2.
     -->
     <color name="home_text_muted">#FFE0C7EB</color>
     <color name="home_goal_stroke">#FFC28FEF</color>
     <color name="home_goal_track_overlay">#CC1E1853</color>
-    <color name="home_goal_edit">#FFC62828</color>
+    <color name="home_goal_edit">#FFFF383C</color>
     <color name="home_topic_fill">#803D3D3C</color>
     <color name="home_level_easy">#FF2ECC71</color>
     <color name="home_level_medium">#FF42ADE2</color>

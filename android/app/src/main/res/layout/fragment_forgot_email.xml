@@ -21,13 +21,13 @@
             android:layout_gravity="center_horizontal"
             android:background="@drawable/bg_forgot_icon_circle">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+            <!-- Ổ khoá vàng - Figma 62:184 (vector, không dùng emoji để hiển thị giống nhau trên mọi máy) -->
+            <ImageView
+                android:layout_width="50dp"
+                android:layout_height="58dp"
                 android:layout_gravity="center"
-                android:includeFontPadding="false"
-                android:text="🔒"
-                android:textSize="48sp" />
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_forgot_lock" />
         </FrameLayout>
 
         <TextView
