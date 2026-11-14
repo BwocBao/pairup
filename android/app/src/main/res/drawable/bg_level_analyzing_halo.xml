@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Ba vòng tròn đồng tâm quanh biểu tượng não - Figma 417:2681.
+    260px/200px/140px quy đổi sang 223dp/171dp/120dp.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="223dp"
+        android:height="223dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/level_ring_outer" />
+        </shape>
+    </item>
+    <item
+        android:width="171dp"
+        android:height="171dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/level_ring_middle" />
+        </shape>
+    </item>
+    <item
+        android:width="120dp"
+        android:height="120dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/level_ring_inner" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/level_ring" />
+        </shape>
+    </item>
+</layer-list>

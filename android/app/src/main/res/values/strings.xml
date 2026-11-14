@@ -793,4 +793,28 @@
     <string name="practice_result_score_good">Khá tốt!</string>
     <string name="practice_result_score_need_work">Cần luyện thêm</string>
     <string name="practice_result_tip_default">luyện thêm \"I\'d like to...\" để nói lịch sự hơn</string>
+
+    <!--
+        Xếp trình độ (Figma 412:2718, 412:2758, 412:3012, 415:2442,
+        417:2510, 417:2614, 417:2689).
+    -->
+    <string name="level_test_sheet_title">Bài xếp trình độ</string>
+    <string name="level_test_sheet_subtitle">Gia sư hỏi bạn vài câu bằng giọng nói trong khoảng 5 phút rồi đề xuất trình độ</string>
+    <string name="level_test_point_free">Nói thoải mái, không bị chấm điểm</string>
+    <string name="level_test_quiet">Nên ở nơi yên tĩnh</string>
+    <string name="level_test_duration">Khoảng 5 phút</string>
+    <string name="level_test_start">Bắt đầu kiểm tra</string>
+    <string name="level_test_question_counter">Câu %1$d/%2$d</string>
+    <string name="level_test_analyzing">Đang phân tích...</string>
+    <string name="level_test_analyzing_subtitle">Gia sư AI đang đánh giá phát âm, ngữ pháp và vốn từ của bạn</string>
+    <string name="level_test_analyzing_wait">Chỉ mất vài giây</string>
+    <string name="level_test_result_title">Trình độ đề xuất cho bạn</string>
+    <string name="level_test_pronunciation">Phát âm</string>
+    <string name="level_test_grammar">Ngữ pháp</string>
+    <string name="level_test_vocabulary">Từ vựng</string>
+    <string name="level_test_ok">OK</string>
+    <string name="level_test_percent">%1$d%%</string>
+    <string name="level_test_retry">Làm lại bài test</string>
+    <string name="level_test_finish_title">Bạn muốn thoát khỏi bài kiểm tra?</string>
+    <string name="level_test_finish_message">Bài kiểm tra chưa hoàn thành sẽ không được lưu kết quả</string>
 </resources>

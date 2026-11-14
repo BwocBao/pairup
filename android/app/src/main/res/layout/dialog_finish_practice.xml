@@ -22,6 +22,7 @@
         android:src="@drawable/ic_warning_triangle" />
 
     <TextView
+        android:id="@+id/tv_finish_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
@@ -32,6 +33,7 @@
         android:textSize="17sp" />
 
     <TextView
+        android:id="@+id/tv_finish_message"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

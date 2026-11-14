@@ -14,6 +14,9 @@ import java.util.Locale;
 public final class AndroidTtsPlayer {
 
     public interface Listener {
+        /** Bắt đầu đọc (dùng để chạy hiệu ứng vòng tròn quanh gia sư AI). */
+        void onStart();
+
         void onDone();
     }
 
@@ -54,6 +57,7 @@ public final class AndroidTtsPlayer {
         }
         tts.setSpeechRate(rate);
         tts.speak(trimmed, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID);
+        notifyStart();
     }
 
     public void stop() {
@@ -61,6 +65,7 @@ public final class AndroidTtsPlayer {
         if (tts != null) {
             tts.stop();
         }
+        notifyDone();
     }
 
     public void shutdown() {
@@ -120,6 +125,13 @@ public final class AndroidTtsPlayer {
             String text = pendingText;
             pendingText = null;
             speak(text);
+        }
+    }
+
+    private void notifyStart() {
+        Listener current = listener;
+        if (current != null) {
+            current.onStart();
         }
     }
 

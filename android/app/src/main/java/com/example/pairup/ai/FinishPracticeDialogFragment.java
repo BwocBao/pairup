@@ -25,6 +25,10 @@ public class FinishPracticeDialogFragment extends DialogFragment {
     public static final String TAG = "finish_practice_confirm";
     public static final String REQUEST_KEY = "finish_practice";
     public static final String RESULT_EXIT = "exit";
+    /** Tiêu đề thay thế (bài xếp trình độ dùng câu khác buổi luyện thường). */
+    public static final String ARG_TITLE = "title";
+    /** Nội dung thay thế. */
+    public static final String ARG_MESSAGE = "message";
 
     /** Khung Figma 390px quy đổi sang 360dp (hệ số 0.857). */
     private static final int DIALOG_WIDTH_DP = 334;
@@ -36,6 +40,17 @@ public class FinishPracticeDialogFragment extends DialogFragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        Bundle args = getArguments();
+        if (args != null) {
+            String title = args.getString(ARG_TITLE);
+            if (title != null) {
+                ((android.widget.TextView) view.findViewById(R.id.tv_finish_title)).setText(title);
+            }
+            String message = args.getString(ARG_MESSAGE);
+            if (message != null) {
+                ((android.widget.TextView) view.findViewById(R.id.tv_finish_message)).setText(message);
+            }
+        }
         view.findViewById(R.id.btn_continue).setOnClickListener(v -> dismiss());
         view.findViewById(R.id.btn_exit).setOnClickListener(v -> {
             Bundle result = new Bundle();

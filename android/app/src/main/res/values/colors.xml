@@ -398,4 +398,29 @@
     <color name="practice_ring_arc">#FFEC4899</color>
     <color name="practice_ring_track">#4DEC4899</color>
     <color name="practice_again_end">#FFFFA94D</color>
+
+    <!--
+        Xếp trình độ (Figma 412:2718, 412:2758, 412:3012, 415:2442, 417:2510,
+        417:2614, 417:2689)
+        Bottom sheet #2A2869, thẻ giới thiệu gradient #4F46E5 -> #7C3AED,
+        thẻ kết quả #473E8A viền #C28FEF, chữ trình độ #FF5CAA.
+    -->
+    <color name="level_sheet_bg">#FF2A2869</color>
+    <color name="level_sheet_handle">#FF89818C</color>
+    <color name="level_hero_start">#FF4F46E5</color>
+    <color name="level_hero_end">#807C3AED</color>
+    <color name="level_info_stroke">#FF5B50D6</color>
+    <color name="level_result_card">#FF473E8A</color>
+    <color name="level_result_stroke">#FFC28FEF</color>
+    <color name="level_text_pink">#FFFF5CAA</color>
+    <color name="level_text_stroke">#FFEC67A9</color>
+    <color name="level_metric_value">#FFE0C7EB</color>
+    <color name="level_track">#FFD9D9D9</color>
+    <color name="level_progress_start">#FFEC4899</color>
+    <color name="level_progress_end">#FF7C3AED</color>
+    <color name="level_retry">#FFFF0025</color>
+    <color name="level_ring">#FF8B5CF6</color>
+    <color name="level_ring_outer">#662C2672</color>
+    <color name="level_ring_middle">#B2352B8C</color>
+    <color name="level_ring_inner">#E528246B</color>
 </resources>

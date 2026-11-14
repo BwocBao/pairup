@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn "Đang phân tích..." - Figma 417:2614.
+    Ba vòng tròn đồng tâm quanh não (223/171/120dp) + vòng toả ra (PulseRingsView),
+    thanh tiến độ 220x8px -> 189x7dp.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".ai.LevelTestAnalyzingFragment">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="33dp">
+
+        <FrameLayout
+            android:layout_width="223dp"
+            android:layout_height="223dp">
+
+            <View
+                android:layout_width="223dp"
+                android:layout_height="223dp"
+                android:background="@drawable/bg_level_analyzing_halo" />
+
+            <com.example.pairup.ai.PulseRingsView
+                android:id="@+id/pulse_brain"
+                android:layout_width="223dp"
+                android:layout_height="223dp"
+                app:pulseColor="@color/level_ring"
+                app:pulseDuration="2200"
+                app:pulseInnerFraction="0.54"
+                app:pulseMaxAlpha="0.55"
+                app:pulseStrokeWidth="2dp" />
+
+            <ImageView
+                android:layout_width="69dp"
+                android:layout_height="69dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_level_brain" />
+        </FrameLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:fontFamily="@font/inter_bold"
+            android:gravity="center"
+            android:letterSpacing="-0.02"
+            android:text="@string/level_test_analyzing"
+            android:textColor="@color/white"
+            android:textSize="27sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="35dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="35dp"
+            android:fontFamily="@font/inter_regular"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:text="@string/level_test_analyzing_subtitle"
+            android:textColor="@color/level_metric_value"
+            android:textSize="14sp" />
+
+        <ProgressBar
+            android:id="@+id/pb_analyzing"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="189dp"
+            android:layout_height="7dp"
+            android:layout_marginTop="21dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/progress_level_test" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="@font/inter_regular"
+            android:gravity="center"
+            android:text="@string/level_test_analyzing_wait"
+            android:textColor="@color/level_metric_value"
+            android:textSize="11sp" />
+    </LinearLayout>
+</FrameLayout>

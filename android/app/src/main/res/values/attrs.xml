@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Vòng tròn đồng tâm toả ra quanh biểu tượng AI (robot / não). -->
+    <declare-styleable name="PulseRingsView">
+        <attr name="pulseColor" format="color" />
+        <attr name="pulseStrokeWidth" format="dimension" />
+        <!-- Bán kính trong, tính theo tỉ lệ nửa cạnh ngắn của view (0..1). -->
+        <attr name="pulseInnerFraction" format="float" />
+        <attr name="pulseMaxAlpha" format="float" />
+        <attr name="pulseDuration" format="integer" />
+    </declare-styleable>
+</resources>

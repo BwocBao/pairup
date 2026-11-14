@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bottom sheet xếp trình độ - Figma 412:2718 (#2A2869, góc trên 24px -> 21dp) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/level_sheet_bg" />
+    <corners
+        android:topLeftRadius="21dp"
+        android:topRightRadius="21dp" />
+</shape>

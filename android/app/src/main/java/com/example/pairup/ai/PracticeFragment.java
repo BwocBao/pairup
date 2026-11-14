@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -43,6 +44,10 @@ import com.example.pairup.core.SettingsPrefs;
 public class PracticeFragment extends Fragment {
 
     public static final String ARG_TOPIC_ID = "topicId";
+    /** "topic" (mặc định) hoặc "level_test" - dùng chung màn hội thoại cho cả hai luồng. */
+    public static final String ARG_MODE = "mode";
+    public static final String MODE_TOPIC = "topic";
+    public static final String MODE_LEVEL_TEST = "level_test";
 
     private enum State {
         IDLE,
@@ -54,6 +59,8 @@ public class PracticeFragment extends Fragment {
     private PracticeTopic topic;
     private PracticeSession session;
     private final TutorEngine tutorEngine = new FakeTutorEngine();
+    private boolean levelTest;
+    private String levelQuestion = "";
 
     private AndroidTtsPlayer tts;
     private AndroidSpeechInput speech;
@@ -64,6 +71,7 @@ public class PracticeFragment extends Fragment {
     private boolean cancelRequested;
 
     private TextView tvTimer;
+    private TextView tvTopicTitle;
     private TextView tvAiMessage;
     private TextView tvIdleHint;
     private TextView tvAnswerTitle;
@@ -83,6 +91,8 @@ public class PracticeFragment extends Fragment {
     private ImageView ivMic;
     private WaveformView wvAudio;
     private ScrollView scrollView;
+    private PulseRingsView pulseRings;
+    private ProgressBar pbLevel;
 
     private final ActivityResultLauncher<String> micPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -107,7 +117,11 @@ public class PracticeFragment extends Fragment {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Bundle args = getArguments();
-        topic = PracticeTopics.getOrDefault(args == null ? null : args.getString(ARG_TOPIC_ID));
+        levelTest = args != null && MODE_LEVEL_TEST.equals(args.getString(ARG_MODE));
+        topic = levelTest
+                ? LevelTestQuestions.topic()
+                : PracticeTopics.getOrDefault(args == null ? null : args.getString(ARG_TOPIC_ID));
+        levelQuestion = topic.getOpeningQuestion();
         session = new PracticeSession(topic);
         tts = new AndroidTtsPlayer(requireContext(), voiceRate(requireContext()));
         speech = new AndroidSpeechInput(requireContext(), new SpeechCallback());
@@ -145,10 +159,37 @@ public class PracticeFragment extends Fragment {
         ivMic = view.findViewById(R.id.iv_mic);
         wvAudio = view.findViewById(R.id.wv_audio);
         scrollView = view.findViewById(R.id.practice_scroll);
+        pulseRings = view.findViewById(R.id.pulse_rings);
+        pbLevel = view.findViewById(R.id.pb_level);
 
         TextView title = view.findViewById(R.id.tv_topic_title);
-        title.setText(topic.getName());
-        tvAiMessage.setText(session.getCurrentAiLine());
+        tvTopicTitle = title;
+        tvAiMessage.setText(currentAiLine());
+        if (levelTest) {
+            // Bài xếp trình độ: "Câu 1/3" + thanh tiến độ thay cho tên chủ đề và đồng hồ.
+            tvTimer.setVisibility(View.GONE);
+            pbLevel.setVisibility(View.VISIBLE);
+            title.setText(getString(R.string.level_test_question_counter, 1, LevelTestQuestions.COUNT));
+        } else {
+            title.setText(topic.getName());
+        }
+
+        // Vòng tròn toả ra quanh robot mỗi khi AI bắt đầu đọc.
+        tts.setListener(new AndroidTtsPlayer.Listener() {
+            @Override
+            public void onStart() {
+                if (pulseRings != null) {
+                    pulseRings.start();
+                }
+            }
+
+            @Override
+            public void onDone() {
+                if (pulseRings != null) {
+                    pulseRings.stop();
+                }
+            }
+        });
 
         ImageButton close = view.findViewById(R.id.btn_close);
         close.setOnClickListener(v -> showFinishDialog());
@@ -159,7 +200,9 @@ public class PracticeFragment extends Fragment {
             // trên máy không nói được. Bản release không có lối tắt này.
             btnMic.setOnLongClickListener(v -> {
                 if (state == State.IDLE || state == State.FEEDBACK) {
-                    simulateTranscript("Yes, I have reservation for two");
+                    simulateTranscript(levelTest
+                            ? "I am a student and I live in Ho Chi Minh City"
+                            : "Yes, I have reservation for two");
                     return true;
                 }
                 return false;
@@ -167,7 +210,7 @@ public class PracticeFragment extends Fragment {
         }
         btnConfirm.setOnClickListener(v -> confirmAnswer());
         btnRetry.setOnClickListener(v -> startListening());
-        btnReplay.setOnClickListener(v -> tts.speak(session.getCurrentAiLine()));
+        btnReplay.setOnClickListener(v -> tts.speak(currentAiLine()));
 
         getParentFragmentManager().setFragmentResultListener(
                 FinishPracticeDialogFragment.REQUEST_KEY, getViewLifecycleOwner(),
@@ -179,8 +222,16 @@ public class PracticeFragment extends Fragment {
 
         updateUi();
         handler.post(timerTick);
-        tts.speak(session.getCurrentAiLine());
+        tts.speak(currentAiLine());
         handler.postDelayed(this::warnIfTtsUnavailable, 2000L);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (pulseRings != null) {
+            pulseRings.stop();
+        }
+        super.onDestroyView();
     }
 
     @Override
@@ -224,7 +275,7 @@ public class PracticeFragment extends Fragment {
         cancelRequested = false;
         tts.stop();
         state = State.LISTENING;
-        tvAiMessage.setText(session.getCurrentAiLine());
+        tvAiMessage.setText(currentAiLine());
         tvAnswerTitle.setText(R.string.practice_listening_title);
         tvAnswerText.setText("");
         wvAudio.reset();
@@ -244,6 +295,11 @@ public class PracticeFragment extends Fragment {
 
         TutorReply reply = tutorEngine.reply(topic, session.getHistory(), transcript);
         session.addExchange(transcript, reply);
+
+        if (levelTest) {
+            confirmLevelAnswer();
+            return;
+        }
 
         TutorCorrection correction = reply.getCorrection();
         if (correction == null) {
@@ -265,6 +321,33 @@ public class PracticeFragment extends Fragment {
         tts.speak(reply.getReply());
     }
 
+    /**
+     * Bài xếp trình độ không sửa lỗi từng câu: trả lời xong thì AI đọc câu hỏi kế tiếp,
+     * hết bộ câu hỏi thì sang màn "Đang phân tích...".
+     */
+    private void confirmLevelAnswer() {
+        int answered = session.getUserTurnCount();
+        if (answered >= LevelTestQuestions.COUNT) {
+            LevelTestStore.save(LevelTestResult.fake());
+            tts.stop();
+            NavHostFragment.findNavController(this)
+                    .navigate(R.id.action_practice_to_level_analyzing);
+            return;
+        }
+
+        levelQuestion = LevelTestQuestions.questionAt(answered);
+        tvAiMessage.setText(levelQuestion);
+        state = State.FEEDBACK;
+        updateUi();
+        scrollToBottom();
+        tts.speak(levelQuestion);
+    }
+
+    @NonNull
+    private String currentAiLine() {
+        return levelTest ? levelQuestion : session.getCurrentAiLine();
+    }
+
     private void updateUi() {
         boolean listening = state == State.LISTENING;
         boolean confirming = state == State.CONFIRMING;
@@ -277,9 +360,23 @@ public class PracticeFragment extends Fragment {
         wvAudio.setVisibility(listening ? View.VISIBLE : View.GONE);
         tvIdleHint.setVisibility(state == State.IDLE ? View.VISIBLE : View.GONE);
         llAnswer.setVisibility(listening || confirming ? View.VISIBLE : View.GONE);
-        llCorrection.setVisibility(feedback ? View.VISIBLE : View.GONE);
-        tvAiReply.setVisibility(feedback ? View.VISIBLE : View.GONE);
-        btnFinish.setVisibility(session.getUserTurnCount() > 0 ? View.VISIBLE : View.GONE);
+        // Bài xếp trình độ không hiện sửa lỗi và câu trả lời của AI; chỉ đọc câu hỏi kế tiếp.
+        llCorrection.setVisibility(!levelTest && feedback ? View.VISIBLE : View.GONE);
+        tvAiReply.setVisibility(!levelTest && feedback ? View.VISIBLE : View.GONE);
+        btnFinish.setVisibility(levelTest || session.getUserTurnCount() > 0
+                ? View.VISIBLE
+                : View.GONE);
+
+        if (levelTest) {
+            int current = Math.min(session.getUserTurnCount() + 1, LevelTestQuestions.COUNT);
+            if (tvTopicTitle != null) {
+                tvTopicTitle.setText(getString(
+                        R.string.level_test_question_counter, current, LevelTestQuestions.COUNT));
+            }
+            if (pbLevel != null) {
+                pbLevel.setProgress(Math.round(current * 100f / LevelTestQuestions.COUNT));
+            }
+        }
 
         btnMic.setBackgroundResource(listening
                 ? R.drawable.bg_practice_stop
@@ -309,8 +406,16 @@ public class PracticeFragment extends Fragment {
         if (getParentFragmentManager().findFragmentByTag(FinishPracticeDialogFragment.TAG) != null) {
             return;
         }
-        new FinishPracticeDialogFragment()
-                .show(getParentFragmentManager(), FinishPracticeDialogFragment.TAG);
+        FinishPracticeDialogFragment dialog = new FinishPracticeDialogFragment();
+        if (levelTest) {
+            Bundle args = new Bundle();
+            args.putString(FinishPracticeDialogFragment.ARG_TITLE,
+                    getString(R.string.level_test_finish_title));
+            args.putString(FinishPracticeDialogFragment.ARG_MESSAGE,
+                    getString(R.string.level_test_finish_message));
+            dialog.setArguments(args);
+        }
+        dialog.show(getParentFragmentManager(), FinishPracticeDialogFragment.TAG);
     }
 
     private void finishPractice() {
@@ -326,7 +431,8 @@ public class PracticeFragment extends Fragment {
         }
 
         NavController navController = NavHostFragment.findNavController(this);
-        if (session.getUserTurnCount() == 0) {
+        // Thoát bài xếp trình độ thì không lưu kết quả, chỉ quay về Trang chủ.
+        if (levelTest || session.getUserTurnCount() == 0) {
             navController.popBackStack();
             return;
         }
@@ -348,7 +454,7 @@ public class PracticeFragment extends Fragment {
     /** Bản debug: giả lập kết quả nhận dạng giọng nói để test luồng xác nhận. */
     private void simulateTranscript(@NonNull String text) {
         tts.stop();
-        tvAiMessage.setText(session.getCurrentAiLine());
+        tvAiMessage.setText(currentAiLine());
         tvAnswerTitle.setText(R.string.practice_said_title);
         tvAnswerText.setText(text);
         state = State.CONFIRMING;

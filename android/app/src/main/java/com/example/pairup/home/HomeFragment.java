@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pairup.R;
+import com.example.pairup.ai.LevelTestIntroSheet;
 import com.example.pairup.core.ui.AvatarImages;
 import com.example.pairup.core.ui.GoalProgressView;
 import com.google.android.material.imageview.ShapeableImageView;
@@ -92,8 +93,27 @@ public class HomeFragment extends Fragment {
             // TODO: mở lại buổi luyện gần nhất khi có API lịch sử luyện tập (Module 6).
         });
         view.findViewById(R.id.card_home_rank).setOnClickListener(v -> {
-            // TODO: mở màn xếp trình độ khi có backend.
+            // Bottom sheet giới thiệu (Figma 412:2718); "Bắt đầu kiểm tra" sẽ mở bài test.
+            if (getParentFragmentManager().findFragmentByTag(LevelTestIntroSheet.TAG) == null) {
+                new LevelTestIntroSheet().show(
+                        getParentFragmentManager(), LevelTestIntroSheet.TAG);
+            }
         });
+
+        getParentFragmentManager().setFragmentResultListener(
+                LevelTestIntroSheet.REQUEST_KEY, getViewLifecycleOwner(), (key, bundle) -> {
+                    if (bundle.getBoolean(LevelTestIntroSheet.RESULT_START, false)) {
+                        startLevelTest(view);
+                    }
+                });
+    }
+
+    /** Mở bài kiểm tra trình độ dùng chung màn hội thoại với chế độ level_test. */
+    private void startLevelTest(@NonNull View view) {
+        Bundle bundle = new Bundle();
+        bundle.putString(com.example.pairup.ai.PracticeFragment.ARG_MODE,
+                com.example.pairup.ai.PracticeFragment.MODE_LEVEL_TEST);
+        Navigation.findNavController(view).navigate(R.id.action_home_to_level_test, bundle);
     }
 
     @Override
