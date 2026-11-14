@@ -669,11 +669,19 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <View
+                <FrameLayout
                     android:layout_width="43dp"
                     android:layout_height="34dp"
                     android:layout_marginStart="18dp"
-                    android:background="@drawable/bg_profile_history_icon" />
+                    android:background="@drawable/bg_profile_history_icon">
+
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_profile_history" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon hàng "Lịch sử luyện tập" ở màn Hồ sơ - Figma 2251:2188 (akar-icons:history).
+    Nét trắng 2px, đầu và góc nét bo tròn như icon gốc.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4.266 16.06a8.92 8.92 0 0 0 3.915 3.978a8.7 8.7 0 0 0 5.471 0.832a8.8 8.8 0 0 0 4.887 -2.64a9.07 9.07 0 0 0 2.388 -5.079a9.14 9.14 0 0 0 -1.044 -5.53a8.9 8.9 0 0 0 -4.069 -3.815a8.7 8.7 0 0 0 -5.5 -0.608c-1.85 0.401 -3.366 1.313 -4.62 2.755c-0.151 0.16 -0.735 0.806 -1.22 1.781M7.5 8l-3.609 0.72L3 5m9 4v4l3 2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
