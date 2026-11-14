@@ -1,6 +1,7 @@
 package com.example.pairup.chat;
 
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -11,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
@@ -18,8 +20,9 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.bitmap.CenterCrop;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
+import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
 import com.example.pairup.R;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -30,6 +33,10 @@ import java.util.Objects;
  * "Gửi lỗi, chạm để gửi lại" (chạm vào tin để gửi lại) hoặc "Đã xem" (ở tin cuối mà người kia đã đọc).</p>
  *
  * <p>Danh sách được thay nguyên cả khối bằng {@link #submitList}; DiffUtil so theo {@link ChatMessage#key} nên chỉ dòng đổi mới vẽ lại.</p>
+ *
+ * <p>Các tin liên tiếp của cùng một người được gom thành cụm như Messenger: hai tin cùng loại (nhận/gửi) và cách nhau
+ * không quá 5 phút thì nằm sát nhau (2dp), góc phía tiếp giáp bo nhỏ 6dp để trông liền khối; đổi người gửi hoặc bị ngắt
+ * bởi nhãn ngày / thẻ lịch hẹn thì cách nhau 10dp và bo tròn đủ 18dp.</p>
  */
 public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.ViewHolder> {
 
@@ -73,6 +80,18 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         }
     };
 
+    /** Hai tin liền nhau của cùng một người, cách nhau không quá 5 phút thì coi là cùng một cụm. */
+    private static final long GROUP_WINDOW_MILLIS = 5 * 60 * 1000L;
+    /** Bo góc lớn của bong bóng (dp) - góc ngoài của cụm. */
+    private static final float BUBBLE_RADIUS_LARGE_DP = 18f;
+    /** Bo góc nhỏ (dp) ở phía tiếp giáp với tin liền kề trong cùng cụm. */
+    private static final float BUBBLE_RADIUS_SMALL_DP = 6f;
+    /** Khoảng cách dọc (dp) giữa hai cụm tin, và giữa hai tin trong cùng một cụm. */
+    private static final int GROUP_GAP_DP = 10;
+    private static final int GROUP_INNER_GAP_DP = 2;
+    /** Payload rỗng đánh dấu "chỉ cần vẽ lại góc bo" - có payload nên RecyclerView không chạy hiệu ứng mờ. */
+    private static final Object PAYLOAD_CORNERS = new Object();
+
     private final OnRetryListener retryListener;
     private final OnAppointmentActionListener appointmentListener;
     private final OnMessageActionListener messageListener;
@@ -114,6 +133,63 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
     }
 
     @Override
+    public void submitList(@Nullable List<ChatMessage> list) {
+        submitList(list, null);
+    }
+
+    @Override
+    public void submitList(@Nullable List<ChatMessage> list, @Nullable Runnable commitCallback) {
+        super.submitList(list, () -> {
+            if (commitCallback != null) {
+                commitCallback.run();
+            }
+            refreshGroupBoundary();
+        });
+    }
+
+    /**
+     * Góc bo của bong bóng phụ thuộc tin liền kề (xem {@link MessageViewHolder#bind}), nên sau mỗi lần danh sách đổi
+     * phải vẽ lại hai dòng cuối nếu chúng là tin của cùng một người: tin mới nối vào cụm làm góc dưới của tin trước
+     * nhỏ lại, còn tin cuối bị thay/bỏ thì tin trên phải bo tròn lại.
+     */
+    private void refreshGroupBoundary() {
+        int count = getItemCount();
+        if (count < 2) {
+            return;
+        }
+        int upper = count - 2;
+        int lower = count - 1;
+        if (isMessageRow(upper) && isMessageRow(lower) && getItem(upper).kind == getItem(lower).kind) {
+            notifyItemChanged(upper, PAYLOAD_CORNERS);
+            notifyItemChanged(lower, PAYLOAD_CORNERS);
+        }
+    }
+
+    /** Hai dòng liền nhau là tin của cùng một người (cùng loại) và cách nhau không quá 5 phút. */
+    private boolean sameGroup(int upper, int lower) {
+        if (!isMessageRow(upper) || !isMessageRow(lower)) {
+            return false;
+        }
+        ChatMessage a = getItem(upper);
+        ChatMessage b = getItem(lower);
+        if (a.kind != b.kind) {
+            return false;
+        }
+        if (a.createdAtMillis <= 0 || b.createdAtMillis <= 0) {
+            return true;        // thiếu mốc giờ thì chỉ dựa vào người gửi
+        }
+        return b.createdAtMillis - a.createdAtMillis <= GROUP_WINDOW_MILLIS;
+    }
+
+    private boolean isMessageRow(int position) {
+        if (position < 0 || position >= getItemCount()) {
+            return false;
+        }
+        ChatMessage.Kind kind = getItem(position).kind;
+        return kind == ChatMessage.Kind.INCOMING || kind == ChatMessage.Kind.OUTGOING;
+    }
+
+    @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         ChatMessage message = getItem(position);
         if (holder instanceof DateViewHolder) {
@@ -121,7 +197,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         } else if (holder instanceof TypingViewHolder) {
             ((TypingViewHolder) holder).bind(message);
         } else if (holder instanceof MessageViewHolder) {
-            ((MessageViewHolder) holder).bind(message);
+            ((MessageViewHolder) holder).bind(message, position);
         } else if (holder instanceof AppointmentViewHolder) {
             ((AppointmentViewHolder) holder).bind(message);
         }
@@ -217,8 +293,12 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             });
         }
 
-        void bind(@NonNull ChatMessage message) {
+        void bind(@NonNull ChatMessage message, int position) {
             boolean outgoing = message.kind == ChatMessage.Kind.OUTGOING;
+            boolean firstInGroup = !sameGroup(position - 1, position);
+            boolean lastInGroup = !sameGroup(position, position + 1);
+            applyGroupSpacing(firstInGroup);
+
             boolean showImage = message.isImage && !message.deleted;
             LinearLayout.LayoutParams imageParams = (LinearLayout.LayoutParams) image.getLayoutParams();
             imageParams.gravity = outgoing ? Gravity.END : Gravity.START;
@@ -227,12 +307,12 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             if (showImage) {
                 bubble.setVisibility(View.GONE);
                 image.setVisibility(View.VISIBLE);
-                bindImage(message);
+                bindImage(message, outgoing, firstInGroup, lastInGroup);
             } else {
                 image.setVisibility(View.GONE);
                 Glide.with(image).clear(image);      // dòng được tái sử dụng: bỏ ảnh của tin trước
                 bubble.setVisibility(View.VISIBLE);
-                bindBubble(message, outgoing);
+                bindBubble(message, outgoing, firstInGroup, lastInGroup);
             }
 
             boolean showEdited = message.edited && !message.deleted;
@@ -255,17 +335,54 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                     message.translationExpanded ? View.VISIBLE : View.GONE);
         }
 
+        /** Tin đầu cụm cách cụm trước 10dp; các tin sau trong cùng cụm chỉ cách 2dp cho liền khối. */
+        private void applyGroupSpacing(boolean firstInGroup) {
+            if (!(itemView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
+                return;
+            }
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) itemView.getLayoutParams();
+            int top = Math.round((firstInGroup ? GROUP_GAP_DP : GROUP_INNER_GAP_DP)
+                    * itemView.getResources().getDisplayMetrics().density);
+            if (params.topMargin != top) {
+                params.topMargin = top;
+                itemView.setLayoutParams(params);
+            }
+        }
+
+        /**
+         * Bán kính bốn góc theo thứ tự trên-trái, trên-phải, dưới-phải, dưới-trái. Góc ngoài của cụm bo 18dp;
+         * góc ở phía tiếp giáp với tin liền kề (trái với tin nhận, phải với tin gửi) chỉ bo 6dp để hai bong bóng
+         * trông liền khối.
+         */
+        private float[] cornerRadii(boolean outgoing, boolean firstInGroup, boolean lastInGroup) {
+            float density = itemView.getResources().getDisplayMetrics().density;
+            float large = BUBBLE_RADIUS_LARGE_DP * density;
+            float small = BUBBLE_RADIUS_SMALL_DP * density;
+            float top = firstInGroup ? large : small;
+            float bottom = lastInGroup ? large : small;
+            return outgoing
+                    ? new float[]{large, top, bottom, large}
+                    : new float[]{top, large, large, bottom};
+        }
+
         /** Bong bóng chữ, hoặc câu "Tin nhắn đã được thu hồi" (nghiêng, mờ, màu trung tính cho cả hai bên) khi tin đã bị thu hồi. */
-        private void bindBubble(@NonNull ChatMessage message, boolean outgoing) {
+        private void bindBubble(@NonNull ChatMessage message, boolean outgoing, boolean firstInGroup, boolean lastInGroup) {
             boolean deleted = message.deleted;
             // Chữ nghiêng giả lập chìa nét cuối sang phải, mà TextView chỉ vẽ trong vùng nội dung (kể cả thêm lề cũng bị cắt): nét "i" của "thu hồi" bị mất
             // (đã thấy trên emulator). Thêm một dấu cách cuối câu để chừa chỗ ngay trong nội dung.
             bubble.setText(deleted ? bubble.getContext().getString(R.string.chat_message_deleted) + " " : message.text);
             // tin đã thu hồi dùng nền và màu chữ của tin nhận cho cả hai bên: bong bóng cam với chữ xám sẽ khó đọc
             boolean orange = outgoing && !deleted;
-            bubble.setBackgroundResource(orange
-                    ? R.drawable.bg_chat_bubble_outgoing
-                    : R.drawable.bg_chat_bubble_incoming);
+            float[] radii = cornerRadii(outgoing, firstInGroup, lastInGroup);
+            GradientDrawable background = new GradientDrawable();
+            background.setShape(GradientDrawable.RECTANGLE);
+            background.setColor(ContextCompat.getColor(bubble.getContext(),
+                    orange ? R.color.chat_bubble_outgoing : R.color.chat_bubble_incoming));
+            // setCornerRadii cần 8 giá trị: mỗi góc một cặp (bán kính ngang, dọc)
+            background.setCornerRadii(new float[]{
+                    radii[0], radii[0], radii[1], radii[1],
+                    radii[2], radii[2], radii[3], radii[3]});
+            bubble.setBackground(background);
             bubble.setTextColor(ContextCompat.getColor(bubble.getContext(),
                     orange ? R.color.white : R.color.chat_bubble_incoming_text));
             bubble.setAlpha(deleted ? 0.65f : 1f);
@@ -279,8 +396,8 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             bubble.setLayoutParams(params);
         }
 
-        /** Ảnh của tin ảnh: ảnh trên server nếu đã có, không thì ảnh vừa chọn trên máy (lúc đang tải lên). Bo góc, cắt vừa khung. */
-        private void bindImage(@NonNull ChatMessage message) {
+        /** Ảnh của tin ảnh: ảnh trên server nếu đã có, không thì ảnh vừa chọn trên máy (lúc đang tải lên). Bo góc theo cụm, cắt vừa khung. */
+        private void bindImage(@NonNull ChatMessage message, boolean outgoing, boolean firstInGroup, boolean lastInGroup) {
             Object source = message.imageUrl != null ? message.imageUrl
                     : message.localImage != null ? Uri.parse(message.localImage) : null;
             image.setAlpha(message.status == ChatMessage.Status.SENDING ? 0.6f : 1f);   // mờ đi trong lúc đang tải lên
@@ -288,8 +405,10 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                 Glide.with(image).clear(image);
                 return;
             }
-            int radius = Math.round(15 * image.getResources().getDisplayMetrics().density);
-            Glide.with(image).load(source).transform(new CenterCrop(), new RoundedCorners(radius)).into(image);
+            float[] radii = cornerRadii(outgoing, firstInGroup, lastInGroup);
+            Glide.with(image).load(source)
+                    .transform(new CenterCrop(), new GranularRoundedCorners(radii[0], radii[1], radii[2], radii[3]))
+                    .into(image);
         }
 
         private void bindStatus(@NonNull ChatMessage message, boolean outgoing) {

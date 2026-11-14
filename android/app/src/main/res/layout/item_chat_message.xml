@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Một tin nhắn trong đoạn chat - Figma 361:1785 (nhận) / 361:1813 (gửi).
-    Bong bóng 18px -> 15dp, chữ 16px -> 14sp, lề trong 10px -> 9dp.
-    Hàng "Dịch" nằm ngay dưới bong bóng; bản dịch chỉ hiện khi mở.
+    Bong bóng bo góc lớn 18dp; góc phía tiếp giáp với tin liền kề trong cùng cụm
+    chỉ bo 6dp (ChatThreadAdapter tự vẽ nền theo vị trí), lề trong 14dp x 10dp,
+    chữ 15sp. Hàng "Dịch" nằm ngay dưới bong bóng; bản dịch chỉ hiện khi mở.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -19,18 +20,17 @@
         android:includeFontPadding="false"
         android:lineSpacingExtra="2dp"
         android:maxWidth="270dp"
-        android:paddingHorizontal="9dp"
-        android:paddingVertical="8dp"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
         android:textColor="@color/chat_bubble_incoming_text"
-        android:textSize="14sp"
+        android:textSize="15sp"
         tools:text="Hi! Are you free tomorrow?" />
 
-    <!-- Tin ảnh: hiện thay cho bong bóng chữ (bong bóng ẩn). Khung vuông 220dp, ảnh cắt vừa khung, bo góc bằng Glide. Tin đang gửi hiện ảnh vừa chọn. -->
+    <!-- Tin ảnh: hiện thay cho bong bóng chữ (bong bóng ẩn). Khung vuông 220dp, ảnh cắt vừa khung, bo góc bằng Glide theo cụm tin. Tin đang gửi hiện ảnh vừa chọn. -->
     <ImageView
         android:id="@+id/iv_message_image"
         android:layout_width="220dp"
         android:layout_height="220dp"
-        android:background="@drawable/bg_chat_bubble_incoming"
         android:contentDescription="@string/chat_image_description"
         android:scaleType="centerCrop"
         android:visibility="gone" />
