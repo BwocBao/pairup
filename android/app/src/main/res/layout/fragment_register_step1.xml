@@ -49,6 +49,7 @@
             app:boxCornerRadiusTopEnd="16dp"
             app:boxCornerRadiusTopStart="16dp"
             app:boxStrokeColor="#66EAE7ED"
+            app:errorIconDrawable="@null"
             app:hintEnabled="false">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -87,6 +88,7 @@
             app:boxCornerRadiusTopEnd="16dp"
             app:boxCornerRadiusTopStart="16dp"
             app:boxStrokeColor="#66EAE7ED"
+            app:errorIconDrawable="@null"
             app:hintEnabled="false">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -127,6 +129,7 @@
             app:boxStrokeColor="#66EAE7ED"
             app:endIconMode="password_toggle"
             app:endIconTint="#A6A5A5"
+            app:errorIconDrawable="@null"
             app:hintEnabled="false">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -167,6 +170,7 @@
             app:boxStrokeColor="#66EAE7ED"
             app:endIconMode="password_toggle"
             app:endIconTint="#A6A5A5"
+            app:errorIconDrawable="@null"
             app:hintEnabled="false">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -190,11 +194,14 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.checkbox.MaterialCheckBox
+            <!-- AppCompatCheckBox chứ không phải MaterialCheckBox: MaterialCheckBox tự thay drawable
+                 ô tick nên dấu tick của mình không hiện. Màu tint của theme được bỏ trong
+                 RegisterStep1Fragment (nếu còn tint thì cả nền lẫn dấu tick bị tô cùng một màu). -->
+            <androidx.appcompat.widget.AppCompatCheckBox
                 android:id="@+id/cbAgreeTerms"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:buttonTint="#FF5CAA"
+                android:button="@drawable/cb_terms"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:padding="0dp" />
