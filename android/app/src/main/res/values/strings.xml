@@ -607,6 +607,12 @@
     <string name="home_goal_progress_plain">%1$d/%2$d phút</string>
     <string name="home_continue_title">Tiếp tục buổi trước</string>
     <string name="home_continue_subtitle">Ordering food</string>
+    <!-- Dialog "Tiếp tục buổi trước?" (Figma 417:2973) -->
+    <string name="continue_practice_title">Tiếp tục buổi trước?</string>
+    <string name="continue_practice_message">Những lỗi bạn mắc phải trong chủ đề đang được lưu lại</string>
+    <string name="continue_practice_resume">Tiếp tục</string>
+    <string name="continue_practice_restart">Bắt đầu buổi mới</string>
+    <string name="continue_practice_percent">%1$d%%</string>
     <string name="home_rank_title">Xếp trình độ</string>
     <string name="home_rank_subtitle">Bài nói 5 phút</string>
     <string name="home_avatar_description">Ảnh đại diện</string>

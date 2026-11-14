@@ -48,6 +48,8 @@ public class PracticeFragment extends Fragment {
     public static final String ARG_MODE = "mode";
     public static final String MODE_TOPIC = "topic";
     public static final String MODE_LEVEL_TEST = "level_test";
+    /** true: mở lại buổi luyện bị bỏ dở thay vì bắt đầu từ câu đầu. */
+    public static final String ARG_RESUME = "resume";
 
     private enum State {
         IDLE,
@@ -118,11 +120,27 @@ public class PracticeFragment extends Fragment {
         super.onCreate(savedInstanceState);
         Bundle args = getArguments();
         levelTest = args != null && MODE_LEVEL_TEST.equals(args.getString(ARG_MODE));
+        boolean resume = !levelTest && args != null && args.getBoolean(ARG_RESUME, false);
+        PracticeDraft draft = resume ? PracticeDraftStore.get() : null;
+        String topicId = args == null ? null : args.getString(ARG_TOPIC_ID);
+        if (draft != null) {
+            topicId = draft.getTopicId();
+        }
         topic = levelTest
                 ? LevelTestQuestions.topic()
-                : PracticeTopics.getOrDefault(args == null ? null : args.getString(ARG_TOPIC_ID));
+                : PracticeTopics.getOrDefault(topicId);
         levelQuestion = topic.getOpeningQuestion();
-        session = new PracticeSession(topic);
+        if (draft != null) {
+            // Mở lại đúng chỗ đã dừng: giữ số câu, số từ, lỗi và thời gian đã luyện.
+            session = new PracticeSession(topic, draft.getUserTurns(), draft.getSpokenWords(),
+                    draft.getCorrections(), draft.getElapsedSeconds(), draft.getLastAiLine());
+        } else {
+            session = new PracticeSession(topic);
+            if (!levelTest) {
+                // Bắt đầu buổi mới cùng chủ đề thì bỏ buổi bị dở của chủ đề đó.
+                PracticeDraftStore.clearForTopic(topic.getId());
+            }
+        }
         tts = new AndroidTtsPlayer(requireContext(), voiceRate(requireContext()));
         speech = new AndroidSpeechInput(requireContext(), new SpeechCallback());
     }
@@ -301,6 +319,9 @@ public class PracticeFragment extends Fragment {
             return;
         }
 
+        // Lưu lại buổi đang luyện để Trang chủ mở tiếp đúng chỗ nếu người học thoát giữa buổi.
+        PracticeDraftStore.save(PracticeDraft.from(session));
+
         TutorCorrection correction = reply.getCorrection();
         if (correction == null) {
             tvCorrectionText.setText(R.string.practice_correction_none);
@@ -439,6 +460,8 @@ public class PracticeFragment extends Fragment {
 
         PracticeResult result = PracticeResult.from(session);
         PracticeStore.save(result);
+        // Buổi đã hoàn thành thì không còn gì để "Tiếp tục buổi trước".
+        PracticeDraftStore.clearForTopic(topic.getId());
         Bundle bundle = new Bundle();
         bundle.putString(PracticeResultFragment.ARG_TOPIC_ID, topic.getId());
         navController.navigate(R.id.action_practice_to_result, bundle);

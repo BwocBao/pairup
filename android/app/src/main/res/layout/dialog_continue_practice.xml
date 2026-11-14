@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Dialog "Tiếp tục buổi trước?" - Figma 417:2973 (Frame 322).
+    331x404px quy đổi sang 360dp (hệ số 0.857): rộng 284dp, icon 38dp,
+    thẻ tiến độ 216x61dp, nút 216x51dp.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_continue_dialog"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingStart="21dp"
+    android:paddingTop="17dp"
+    android:paddingEnd="21dp"
+    android:paddingBottom="17dp">
+
+    <ImageView
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_continue_session" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:fontFamily="@font/inter_bold"
+        android:gravity="center"
+        android:text="@string/continue_practice_title"
+        android:textColor="@color/white"
+        android:textSize="17sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:fontFamily="@font/inter_regular"
+        android:gravity="center"
+        android:lineSpacingExtra="2dp"
+        android:text="@string/continue_practice_message"
+        android:textColor="@color/level_metric_value"
+        android:textSize="11sp" />
+
+    <LinearLayout
+        android:layout_width="216dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_continue_progress_card"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_continue_topic"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/inter_medium"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                tools:text="Ordering food" />
+
+            <TextView
+                android:id="@+id/tv_continue_percent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_regular"
+                android:textColor="@color/level_metric_value"
+                android:textSize="11sp"
+                tools:text="60%" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/pb_continue"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="7dp"
+            android:layout_marginTop="9dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/progress_level_test" />
+    </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btn_continue"
+        android:layout_width="216dp"
+        android:layout_height="51dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_button_next_gradient"
+        android:fontFamily="@font/inter_bold"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:padding="0dp"
+        android:text="@string/continue_practice_resume"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="17sp" />
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btn_restart"
+        android:layout_width="216dp"
+        android:layout_height="51dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_continue_secondary"
+        android:fontFamily="@font/inter_medium"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:padding="0dp"
+        android:text="@string/continue_practice_restart"
+        android:textAllCaps="false"
+        android:textColor="@color/level_metric_value"
+        android:textSize="14sp" />
+</LinearLayout>

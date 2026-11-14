@@ -36,6 +36,16 @@
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
 
+        <!-- "Tiếp tục buổi trước" ở Trang chủ: mở lại buổi bị bỏ dở (resume = true)
+             hoặc luyện lại chủ đề đó từ đầu (resume = false). -->
+        <action
+            android:id="@+id/action_home_to_practice_continue"
+            app:destination="@id/practiceFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
         <!-- "Xếp trình độ" ở Trang chủ: mở thẳng bài kiểm tra (mode = level_test). -->
         <action
             android:id="@+id/action_home_to_level_test"
@@ -460,6 +470,12 @@
             android:name="mode"
             android:defaultValue="topic"
             app:argType="string" />
+
+        <!-- true: mở lại buổi luyện bị bỏ dở thay vì bắt đầu từ câu đầu -->
+        <argument
+            android:name="resume"
+            android:defaultValue="false"
+            app:argType="boolean" />
     </fragment>
 
     <fragment

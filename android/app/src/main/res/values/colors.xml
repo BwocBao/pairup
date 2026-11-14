@@ -423,4 +423,10 @@
     <color name="level_ring_outer">#662C2672</color>
     <color name="level_ring_middle">#B2352B8C</color>
     <color name="level_ring_inner">#E528246B</color>
+
+    <!-- Dialog "Tiếp tục buổi trước?" (Figma 417:2973) -->
+    <color name="continue_dialog_bg">#FF2A2869</color>
+    <color name="continue_dialog_stroke">#FF352B8C</color>
+    <color name="continue_secondary_bg">#FF3C3288</color>
+    <color name="continue_secondary_stroke">#FFC28FEF</color>
 </resources>

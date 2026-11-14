@@ -25,6 +25,29 @@ public final class PracticeSession {
         history.add(new TutorTurn(TutorTurn.ROLE_AI, topic.getOpeningQuestion()));
     }
 
+    /**
+     * Khôi phục buổi luyện bị bỏ dở: giữ số câu đã trả lời, số từ, lỗi và thời gian đã luyện,
+     * đồng thời dựng lại lịch sử để {@link FakeTutorEngine} hỏi tiếp đúng câu kế tiếp.
+     */
+    public PracticeSession(@NonNull PracticeTopic topic,
+                           int userTurns,
+                           int spokenWords,
+                           @NonNull List<TutorCorrection> corrections,
+                           long elapsedSeconds,
+                           @NonNull String lastAiLine) {
+        this.topic = topic;
+        this.startedAtMillis = SystemClock.elapsedRealtime() - Math.max(0L, elapsedSeconds) * 1000L;
+        this.userTurns = Math.max(0, userTurns);
+        this.spokenWords = Math.max(0, spokenWords);
+        this.corrections.addAll(corrections);
+        history.add(new TutorTurn(TutorTurn.ROLE_AI, topic.getOpeningQuestion()));
+        for (int i = 0; i < this.userTurns; i++) {
+            // Nội dung câu người học đã nói không cần cho màn luyện; chỉ cần đếm đúng lượt.
+            history.add(new TutorTurn(TutorTurn.ROLE_USER, ""));
+        }
+        history.add(new TutorTurn(TutorTurn.ROLE_AI, lastAiLine));
+    }
+
     @NonNull
     public PracticeTopic getTopic() {
         return topic;

@@ -14,7 +14,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pairup.R;
+import com.example.pairup.ai.ContinuePracticeDialogFragment;
 import com.example.pairup.ai.LevelTestIntroSheet;
+import com.example.pairup.ai.PracticeDraft;
+import com.example.pairup.ai.PracticeDraftStore;
 import com.example.pairup.core.ui.AvatarImages;
 import com.example.pairup.core.ui.GoalProgressView;
 import com.google.android.material.imageview.ShapeableImageView;
@@ -31,6 +34,7 @@ import com.google.android.material.imageview.ShapeableImageView;
 public class HomeFragment extends Fragment {
 
     private GoalViewModel viewModel;
+    private TextView continueSubtitle;
 
     public HomeFragment() {
         super(R.layout.fragment_home);
@@ -89,9 +93,7 @@ public class HomeFragment extends Fragment {
         view.findViewById(R.id.tv_home_goal_edit).setOnClickListener(v ->
                 Navigation.findNavController(v)
                         .navigate(R.id.action_homeFragment_to_todayGoalFragment));
-        view.findViewById(R.id.card_home_continue).setOnClickListener(v -> {
-            // TODO: mở lại buổi luyện gần nhất khi có API lịch sử luyện tập (Module 6).
-        });
+        view.findViewById(R.id.card_home_continue).setOnClickListener(v -> showContinueDialog());
         view.findViewById(R.id.card_home_rank).setOnClickListener(v -> {
             // Bottom sheet giới thiệu (Figma 412:2718); "Bắt đầu kiểm tra" sẽ mở bài test.
             if (getParentFragmentManager().findFragmentByTag(LevelTestIntroSheet.TAG) == null) {
@@ -106,6 +108,52 @@ public class HomeFragment extends Fragment {
                         startLevelTest(view);
                     }
                 });
+
+        getParentFragmentManager().setFragmentResultListener(
+                ContinuePracticeDialogFragment.REQUEST_KEY, getViewLifecycleOwner(),
+                (key, bundle) -> {
+                    PracticeDraft draft = PracticeDraftStore.get();
+                    if (draft == null) {
+                        return;
+                    }
+                    Bundle args = new Bundle();
+                    args.putString(com.example.pairup.ai.PracticeFragment.ARG_TOPIC_ID,
+                            draft.getTopicId());
+                    args.putBoolean(com.example.pairup.ai.PracticeFragment.ARG_RESUME,
+                            bundle.getBoolean(ContinuePracticeDialogFragment.RESULT_RESUME, false));
+                    Navigation.findNavController(view)
+                            .navigate(R.id.action_home_to_practice_continue, args);
+                });
+
+        continueSubtitle = view.findViewById(R.id.tv_home_continue_subtitle);
+        refreshContinueCard();
+    }
+
+    /** Thẻ "Tiếp tục buổi trước" luôn hiện đúng chủ đề của buổi bị bỏ dở. */
+    private void refreshContinueCard() {
+        if (continueSubtitle == null) {
+            return;
+        }
+        PracticeDraft draft = PracticeDraftStore.get();
+        continueSubtitle.setText(draft == null
+                ? getString(R.string.home_continue_subtitle)
+                : draft.getTopicName());
+    }
+
+    private void showContinueDialog() {
+        if (!isAdded()) {
+            return;
+        }
+        if (getParentFragmentManager().findFragmentByTag(ContinuePracticeDialogFragment.TAG) != null) {
+            return;
+        }
+        PracticeDraft draft = PracticeDraftStore.getOrDefault();
+        Bundle args = new Bundle();
+        args.putString(ContinuePracticeDialogFragment.ARG_TOPIC_NAME, draft.getTopicName());
+        args.putInt(ContinuePracticeDialogFragment.ARG_PERCENT, draft.getProgressPercent());
+        ContinuePracticeDialogFragment dialog = new ContinuePracticeDialogFragment();
+        dialog.setArguments(args);
+        dialog.show(getParentFragmentManager(), ContinuePracticeDialogFragment.TAG);
     }
 
     /** Mở bài kiểm tra trình độ dùng chung màn hội thoại với chế độ level_test. */
@@ -121,6 +169,7 @@ public class HomeFragment extends Fragment {
         super.onStart();
         // quay lại tab: có thể đã luyện thêm, hoặc đã sang ngày mới
         viewModel.refresh();
+        refreshContinueCard();
     }
 
     /** "7/10 phút - Giao tiếp, Công việc"; chưa có mục tiêu học nào thì chỉ hiện "7/10 phút". */

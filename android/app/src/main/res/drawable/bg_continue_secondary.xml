@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút "Bắt đầu buổi mới" - Figma 421:3571 (#3C3288, viền #C28FEF, pill) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/continue_secondary_bg" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/continue_secondary_stroke" />
+    <corners android:radius="86dp" />
+</shape>
