@@ -20,5 +20,8 @@ public record GoalTodayResponse(
         @Schema(description = "Chuỗi ngày luyện liên tiếp.")
         StreakResponse streak,
         @Schema(description = "Các buổi đã luyện hôm nay, MỚI NHẤT Ở ĐẦU (tối đa 50). Rỗng khi chưa luyện.")
-        List<PracticeSessionResponse> sessions) {
+        List<PracticeSessionResponse> sessions,
+        @Schema(description = "Số BẠN BÈ đang online với mình lúc gọi API (đang mở app, chưa tắt \"Hiện trạng thái online\", không chặn nhau). Hiện ở thẻ \"N bạn luyện đang online\". "
+                + "Chỉ cập nhật khi tải lại màn.", example = "3")
+        long onlineFriends) {
 }

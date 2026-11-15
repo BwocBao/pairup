@@ -46,6 +46,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
                 "pairup.match.topic-relax-seconds=3",
                 "pairup.match.queue-offline-grace=PT6S",
                 "pairup.match.session-offline-grace=PT3S",
+                "pairup.presence.offline-grace=PT2S",
                 "pairup.match.allow-rematch=true",
                 "pairup.cleanup.initial-delay=PT24H",
                 "pairup.notification.cleanup-initial-delay=PT24H",    // như trên: NotificationPushTest gọi tay purge()
@@ -87,6 +88,7 @@ public abstract class IntegrationTest {
     @Autowired protected CapturingImageStorage images;
     @Autowired protected CapturingPushSender push;
     @Autowired protected com.pairup.realtime.service.WebSocketSessionRegistry wsRegistry;
+    @Autowired protected com.pairup.presence.PresencePublisher presencePublisher;
     @Autowired protected org.springframework.messaging.simp.SimpMessagingTemplate messaging;
     @Autowired protected JwtService jwtService;
     @Autowired @Qualifier("mailExecutor") protected Executor mailExecutor;
@@ -101,6 +103,7 @@ public abstract class IntegrationTest {
         awaitMailIdle();                                  // email của test trước (nếu còn) gửi xong rồi mới xóa
         awaitPushIdle();                                  // thông báo đẩy của test trước (nếu còn) cũng vậy
         jdbc.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
+        presencePublisher.reset();                        // lịch "báo offline" của test trước không được rơi vào test này (mã người dùng được dùng lại)
         flushRedis();
         mail.clear();
         images.clear();

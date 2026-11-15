@@ -1,11 +1,13 @@
 package com.pairup.user.service;
 
 import com.pairup.common.error.ApiException;
+import com.pairup.presence.PresenceVisibilityChanged;
 import com.pairup.user.dto.UpdateSettingsRequest;
 import com.pairup.user.entity.UserPreference;
 import com.pairup.user.repository.UserPreferenceRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,8 +22,11 @@ public class SettingsService {
 
     private final UserPreferenceRepository prefs;
 
-    public SettingsService(UserPreferenceRepository prefs) {
+    private final ApplicationEventPublisher events;
+
+    public SettingsService(UserPreferenceRepository prefs, ApplicationEventPublisher events) {
         this.prefs = prefs;
+        this.events = events;
     }
 
     /**
@@ -71,7 +76,10 @@ public class SettingsService {
         }
         if (req.aiShowSubtitle() != null) p.setAiShowSubtitle(req.aiShowSubtitle());
         if (req.aiShowTranslation() != null) p.setAiShowTranslation(req.aiShowTranslation());
-        if (req.showOnline() != null) p.setShowOnline(req.showOnline());
+        if (req.showOnline() != null && req.showOnline() != p.isShowOnline()) {
+            p.setShowOnline(req.showOnline());
+            events.publishEvent(new PresenceVisibilityChanged(userId, req.showOnline()));   // bạn bè được báo online/offline ngay (PresencePublisher)
+        }
         if (req.allowInvites() != null) p.setAllowInvites(req.allowInvites());
         if (req.aiMemoryEnabled() != null) p.setAiMemoryEnabled(req.aiMemoryEnabled());
         if (req.pushEnabled() != null) p.setPushEnabled(req.pushEnabled());

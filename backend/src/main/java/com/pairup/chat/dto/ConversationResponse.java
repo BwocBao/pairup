@@ -26,5 +26,9 @@ public record ConversationResponse(
                 nullable = true, example = "2026-10-26T08:30:00Z")
         Instant lastMessageAt,
         @Schema(description = "Lúc tạo cuộc trò chuyện.", example = "2026-10-26T08:00:00Z")
-        Instant createdAt) {
+        Instant createdAt,
+        @Schema(description = "Người kia đang online với MÌNH không (lúc gọi API). `true` chỉ khi đủ bốn điều kiện: hai người là **bạn bè** (`friendStatus = FRIENDS`), "
+                + "người kia đang mở app (có kết nối WebSocket), họ **chưa tắt** \"Hiện trạng thái online\" trong Cài đặt, và hai bên không chặn nhau. "
+                + "Với người lạ (chưa là bạn) luôn là `false`. Sau đó cập nhật bằng sự kiện WebSocket `PRESENCE` ở `/user/queue/presence`.", example = "true")
+        boolean peerOnline) {
 }

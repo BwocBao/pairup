@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -45,11 +46,14 @@ public class WebSocketSessionRegistry {
 
     private final Duration maxAge;
     private final Duration connectTimeout;
+    private final ApplicationEventPublisher events;
 
     public WebSocketSessionRegistry(@Value("${pairup.websocket.max-connection-age:24h}") Duration maxAge,
-                                    @Value("${pairup.websocket.connect-timeout:5s}") Duration connectTimeout) {
+                                    @Value("${pairup.websocket.connect-timeout:5s}") Duration connectTimeout,
+                                    ApplicationEventPublisher events) {
         this.maxAge = maxAge;
         this.connectTimeout = connectTimeout;
+        this.events = events;
     }
 
     // ==============================================================================
@@ -65,8 +69,12 @@ public class WebSocketSessionRegistry {
     /** Khách đứt mạng hoặc tự thoát. Xóa mọi dấu vết để giải phóng RAM. */
     public void socketClosed(String sessionId) {
         sockets.remove(sessionId);
-        connections.remove(sessionId);
+        Connection removed = connections.remove(sessionId);
         openedAt.remove(sessionId);
+        // Kết nối CUỐI CÙNG của người này vừa đóng: báo "offline" (PresencePublisher chờ một lúc rồi mới báo cho bạn bè, phòng mạng chập chờn)
+        if (removed != null && countOf(removed.userId()) == 0) {
+            events.publishEvent(new PresenceChanged(removed.userId(), false));
+        }
     }
 
     /**
@@ -91,6 +99,7 @@ public class WebSocketSessionRegistry {
         }
 
         // Bước 2: Chưa đủ mốc max -> Ghi danh kết nối này vào sổ quản lý RAM
+        boolean firstConnection = countOf(auth.userId()) == 0;
         connections.put(sessionId, new Connection(
                 sessionId,
                 auth.userId(),
@@ -98,6 +107,9 @@ public class WebSocketSessionRegistry {
                 auth.issuedAtMs(),
                 Instant.now()
         ));
+        if (firstConnection) {
+            events.publishEvent(new PresenceChanged(auth.userId(), true));   // kết nối đầu tiên của người này: họ vừa online
+        }
 
         return true; // Ghi sổ thành công
     }

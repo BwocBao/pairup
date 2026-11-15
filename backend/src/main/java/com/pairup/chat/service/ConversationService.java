@@ -10,6 +10,7 @@ import com.pairup.chat.repository.BlockedUserRepository;
 import com.pairup.chat.repository.ConversationRepository;
 import com.pairup.chat.repository.DirectMessageRepository;
 import com.pairup.common.error.ApiException;
+import com.pairup.presence.PresenceService;
 import com.pairup.user.entity.User;
 import com.pairup.user.repository.UserRepository;
 import java.util.HashSet;
@@ -44,15 +45,17 @@ public class ConversationService {
     private final BlockedUserRepository blocked;
     private final UserRepository users;
     private final ApplicationEventPublisher events;
+    private final PresenceService presence;
 
     public ConversationService(ConversationRepository conversations, DirectMessageRepository messages,
                                BlockedUserRepository blocked, UserRepository users,
-                               ApplicationEventPublisher events) {
+                               ApplicationEventPublisher events, PresenceService presence) {
         this.conversations = conversations;
         this.messages = messages;
         this.blocked = blocked;
         this.users = users;
         this.events = events;
+        this.presence = presence;
     }
 
     // ------------------------------------------------------------------ tạo (do hệ thống)
@@ -104,8 +107,8 @@ public class ConversationService {
     }
 
     /**
-     * Dựng danh sách trả về bằng NĂM câu truy vấn cố định (cuộc trò chuyện, người kia, tin cuối, số chưa đọc, chặn),
-     * KHÔNG phải vài câu cho MỖI dòng: danh sách 100 dòng vẫn chỉ tốn 5 truy vấn.
+     * Dựng danh sách trả về bằng NĂM câu truy vấn cố định (cuộc trò chuyện, người kia, tin cuối, số chưa đọc, chặn) cộng một câu kiểm tra công tắc online,
+     * KHÔNG phải vài câu cho MỖI dòng: danh sách 100 dòng vẫn chỉ tốn vài truy vấn.
      */
     private List<ConversationResponse> build(Long me, List<Conversation> convs) {
         if (convs.isEmpty()) {
@@ -131,6 +134,11 @@ public class ConversationService {
             }
         }
 
+        // Online chỉ tính cho BẠN BÈ không chặn nhau (xem PresenceService): hỏi một lần cho cả danh sách
+        List<Long> friendPeers = convs.stream().filter(c -> "FRIENDS".equals(c.getFriendStatus())).map(c -> c.peerOf(me))
+                .filter(id -> !blockedByMe.contains(id) && !blockedMe.contains(id)).toList();
+        Set<Long> online = presence.visibleOnlineAmong(friendPeers);
+
         return convs.stream().map(c -> {
             Long peerId = c.peerOf(me);
             User peer = peers.get(peerId);
@@ -141,7 +149,7 @@ public class ConversationService {
             String blockStatus = blockedByMe.contains(peerId) ? "BLOCKED_BY_ME" : blockedMe.contains(peerId) ? "BLOCKED_ME" : "NONE";
             return new ConversationResponse(c.getId(), peerDto, last == null ? null : MessageResponse.from(last),
                     unread.getOrDefault(c.getId(), 0L), friendStatusFor(c, me), blockStatus,
-                    c.getLastMessageAt(), c.getCreatedAt());
+                    c.getLastMessageAt(), c.getCreatedAt(), online.contains(peerId) && "FRIENDS".equals(c.getFriendStatus()) && "NONE".equals(blockStatus));
         }).toList();
     }
 

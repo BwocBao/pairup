@@ -1,6 +1,7 @@
 package com.pairup.progress.service;
 
 import com.pairup.common.error.ApiException;
+import com.pairup.presence.PresenceService;
 import com.pairup.progress.dto.GoalTodayResponse;
 import com.pairup.progress.dto.PracticePeerResponse;
 import com.pairup.progress.dto.PracticeSessionResponse;
@@ -35,11 +36,14 @@ public class GoalService {
     private final PracticeLogRepository logs;
     private final GoalCalendar calendar;
 
-    public GoalService(UserRepository users, DailyActivityRepository days, PracticeLogRepository logs, GoalCalendar calendar) {
+    private final PresenceService presence;
+
+    public GoalService(UserRepository users, DailyActivityRepository days, PracticeLogRepository logs, GoalCalendar calendar, PresenceService presence) {
         this.users = users;
         this.days = days;
         this.logs = logs;
         this.calendar = calendar;
+        this.presence = presence;
     }
 
     /**
@@ -63,7 +67,7 @@ public class GoalService {
         String state = stateOf(achieved, doneSeconds);
         StreakResponse streak = streakOf(user, today, achieved);
 
-        return new GoalTodayResponse(today, state, goalMinutes, doneSeconds, streak, sessionsOf(userId, today));
+        return new GoalTodayResponse(today, state, goalMinutes, doneSeconds, streak, sessionsOf(userId, today), presence.onlineFriendCount(userId));
     }
 
     /** Trạng thái hôm nay: đã đạt là ACHIEVED, chưa có giây nào là NOT_STARTED, còn lại IN_PROGRESS. Dùng chung với màn Tiến bộ (ProgressService). */
