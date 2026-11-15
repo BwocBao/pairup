@@ -28,11 +28,11 @@ import io.agora.rtc2.video.VideoCanvas;
  * <p>{@code uid} của người kia trong phòng luôn bằng mã người dùng của họ (server ký token theo quy ước đó), nên hình của họ được gắn theo {@code remoteUid}
  * từ đầu, không cần chờ SDK báo họ vào phòng.</p>
  */
-final class AgoraCall {
+public final class AgoraCall {
 
     private static final String TAG = "AgoraCall";
 
-    interface Callbacks {
+    public interface Callbacks {
         /** Người kia đã vào phòng. */
         void onRemoteJoined();
 
@@ -54,7 +54,7 @@ final class AgoraCall {
     private boolean left;
 
     /** @throws Exception nếu khởi tạo SDK thất bại (App ID sai, thiếu thư viện hệ thống...). */
-    AgoraCall(@NonNull Context context, @NonNull RtcCredentials credentials, int remoteUid, @NonNull Callbacks callbacks) throws Exception {
+    public AgoraCall(@NonNull Context context, @NonNull RtcCredentials credentials, int remoteUid, @NonNull Callbacks callbacks) throws Exception {
         this.credentials = credentials;
         this.remoteUid = remoteUid;
         this.callbacks = callbacks;
@@ -120,7 +120,7 @@ final class AgoraCall {
     }
 
     /** Vào phòng bằng thông tin server ký. @return false nếu SDK từ chối ngay (tham số sai). */
-    boolean join() {
+    public boolean join() {
         engine.startPreview();
         ChannelMediaOptions options = new ChannelMediaOptions();
         options.channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION;
@@ -138,7 +138,7 @@ final class AgoraCall {
     }
 
     /** Gắn hình của mình và của người kia vào hai khung (gọi lại mỗi lần màn gọi hiện ra: SurfaceView cũ đã bị hủy cùng màn hình). */
-    void attach(@Nullable FrameLayout local, @Nullable FrameLayout remote) {
+    public void attach(@Nullable FrameLayout local, @Nullable FrameLayout remote) {
         if (left) {
             return;
         }
@@ -153,7 +153,7 @@ final class AgoraCall {
     }
 
     /** Tháo hình khỏi các khung (màn gọi bị đóng nhưng cuộc gọi vẫn tiếp tục bằng tiếng). */
-    void detach() {
+    public void detach() {
         if (left) {
             return;
         }
@@ -161,27 +161,27 @@ final class AgoraCall {
         engine.setupRemoteVideo(new VideoCanvas(null, Constants.RENDER_MODE_HIDDEN, remoteUid));
     }
 
-    void setMic(boolean on) {
+    public void setMic(boolean on) {
         if (!left) {
             engine.muteLocalAudioStream(!on);
         }
     }
 
-    void setCamera(boolean on) {
+    public void setCamera(boolean on) {
         if (!left) {
             engine.enableLocalVideo(on);
             engine.muteLocalVideoStream(!on);
         }
     }
 
-    void renewToken(@NonNull String token) {
+    public void renewToken(@NonNull String token) {
         if (!left && !token.isEmpty()) {
             engine.renewToken(token);
         }
     }
 
     /** Rời phòng và hủy engine (giải phóng camera, micro). Gọi lặp lại vô hại. */
-    void leave() {
+    public void leave() {
         if (left) {
             return;
         }

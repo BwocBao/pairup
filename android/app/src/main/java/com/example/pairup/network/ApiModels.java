@@ -289,6 +289,93 @@ public final class ApiModels {
         public String avatarUrl;
     }
 
+    // ------------------------------------------------------------------ luyện với người (ghép cặp)
+
+    /**
+     * Một buổi luyện với người lạ. {@code peer} là NGƯỜI KIA; {@code topic} là chủ đề chung (null nếu không có); {@code conversationId} là cuộc trò chuyện của hai người,
+     * có NGAY khi ghép xong (chat trong lúc gọi chính là chat riêng này); {@code agora} chỉ có khi buổi đang diễn ra (token mới ký cho bạn).
+     * {@code peerMic}, {@code peerCamera}: mic, camera của người kia (true bật, false tắt, null chưa báo).
+     */
+    public static class MatchSessionInfo {
+        public String sessionId;
+        public String status;
+        public String topic;
+        public Peer peer;
+        public Long conversationId;
+        public Boolean peerMic;
+        public Boolean peerCamera;
+        public String startedAt;
+        public RtcCredentials agora;
+    }
+
+    /** Trạng thái ghép cặp của mình. status: IDLE (rảnh), WAITING (đang chờ, có waitingSince), MATCHED (đang trong buổi, có session). */
+    public static class MatchStateInfo {
+        public String status;
+        public String waitingSince;
+        public MatchSessionInfo session;
+    }
+
+    /** Sự kiện ở {@code /user/queue/match}. type: MATCH_FOUND (vào phòng ngay bằng session.agora; chống trùng theo session.sessionId). */
+    public static class MatchFoundEvent {
+        public String type;
+        public MatchSessionInfo session;
+    }
+
+    /**
+     * Sự kiện ở {@code /user/queue/session}. type: PEER_DISCONNECTED, PEER_RECONNECTED, PEER_MEDIA, SESSION_ENDED. Với SESSION_ENDED: reason (END, NEXT, DISCONNECT, BANNED),
+     * byPeer (true nếu NGƯỜI KIA kết thúc), durationSeconds, conversationId. Với PEER_MEDIA: mic, camera là trạng thái ĐẦY ĐỦ của người kia (null = chưa báo).
+     */
+    public static class SessionSignal {
+        public String type;
+        public String sessionId;
+        public String reason;
+        public Boolean byPeer;
+        public Integer durationSeconds;
+        public Long conversationId;
+        public Boolean mic;
+        public Boolean camera;
+    }
+
+    /** Kết quả khi kết thúc một buổi (màn kết thúc buổi). */
+    public static class SessionSummary {
+        public String sessionId;
+        public String reason;
+        public int durationSeconds;
+        public long conversationId;
+    }
+
+    /** Bộ lọc ghép cặp. Ghép theo BẬC (A = A1 và A2, B = B1 và B2, C = C1 và C2): matchSame = cùng bậc, matchLower = bậc thấp hơn, matchHigher = bậc cao hơn. topics rỗng = chủ đề nào cũng được. */
+    public static class MatchPreferences {
+        public boolean matchSame;
+        public boolean matchLower;
+        public boolean matchHigher;
+        public List<String> topics;
+    }
+
+    /** Sửa bộ lọc, từng phần: trường nào để null thì giữ nguyên. Ít nhất một cờ trình độ phải bật; tối đa 5 chủ đề. */
+    public static class UpdateMatchPreferencesRequest {
+        public Boolean matchSame;
+        public Boolean matchLower;
+        public Boolean matchHigher;
+        public List<String> topics;
+
+        public UpdateMatchPreferencesRequest(Boolean matchSame, Boolean matchLower, Boolean matchHigher, List<String> topics) {
+            this.matchSame = matchSame;
+            this.matchLower = matchLower;
+            this.matchHigher = matchHigher;
+            this.topics = topics;
+        }
+    }
+
+    /** Đánh giá buổi vừa kết thúc: 1 (thích) hoặc -1 (không thích). */
+    public static class RatingRequest {
+        public int rating;
+
+        public RatingRequest(int rating) {
+            this.rating = rating;
+        }
+    }
+
     public static class Message {
         public long id;
         public long conversationId;

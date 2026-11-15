@@ -58,6 +58,14 @@ public final class AuthErrors {
                 return "Chưa thu hồi được tin. Vui lòng thử lại.";
             case "BLOCKED":
                 return "Bạn không thể làm việc này khi đang chặn nhau.";
+            case "ALREADY_IN_CALL":
+                return "Bạn đang trong một cuộc gọi hoặc buổi luyện khác.";
+            case "CALL_NOT_CONFIGURED":
+                return "Máy chủ chưa bật gọi video.";
+            case "SESSION_NOT_FOUND":
+                return "Buổi luyện không còn nữa.";
+            case "SESSION_NOT_ENDED":
+                return "Buổi luyện chưa kết thúc.";
             case "VALIDATION_ERROR": {
                 String detail = firstDetailOr(error, null);
                 if (detail != null) {

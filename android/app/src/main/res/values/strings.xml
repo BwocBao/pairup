@@ -768,6 +768,47 @@
     <string name="finding_partner_cancel">Hủy tìm kiếm</string>
     <string name="finding_partner_no_topic">Chưa chọn chủ đề</string>
 
+    <!-- Luyện với người: ghép cặp thật -->
+    <string name="find_partner_topics_max">Chọn tối đa 5 chủ đề</string>
+    <string name="match_left_queue">Bạn đã rời hàng đợi vì mất kết nối. Hãy tìm lại.</string>
+    <string name="match_connect_failed">Chưa kết nối được máy chủ để tìm bạn luyện. Kiểm tra mạng rồi thử lại.</string>
+    <string name="match_join_failed">Không vào được phòng luyện. Vui lòng thử lại.</string>
+    <string name="match_save_prefs_failed">Chưa lưu được bộ lọc: %1$s</string>
+    <string name="match_peer_disconnected">%1$s mất kết nối, đang chờ bạn ấy quay lại...</string>
+    <string name="match_next_desc">Tìm người khác</string>
+    <string name="match_finding_summary_next">Đang tìm người khác...</string>
+    <string name="match_ended_title">Buổi luyện đã kết thúc</string>
+    <string name="match_ended_self">Bạn đã kết thúc buổi luyện.</string>
+    <string name="match_ended_peer">%1$s đã kết thúc buổi luyện.</string>
+    <string name="match_ended_peer_next">%1$s đã chuyển sang luyện với người khác.</string>
+    <string name="match_ended_disconnect">Buổi luyện kết thúc vì mất kết nối.</string>
+    <string name="match_ended_banned">Buổi luyện kết thúc vì một tài khoản bị khóa.</string>
+    <string name="match_ended_duration">Thời lượng %1$02d : %2$02d</string>
+    <string name="match_ended_duration_unknown">Thời lượng chưa rõ</string>
+    <string name="match_ended_rate_title">Buổi luyện thế nào?</string>
+    <string name="match_ended_like_desc">Thích buổi luyện</string>
+    <string name="match_ended_dislike_desc">Không thích buổi luyện</string>
+    <string name="match_ended_rated">Cảm ơn bạn đã đánh giá</string>
+    <string name="match_ended_save_friend">Lưu bạn luyện</string>
+    <string name="match_ended_friend_sent">Đã gửi lời mời kết bạn</string>
+    <string name="match_ended_friend_done">Hai bạn đã là bạn</string>
+    <string name="match_ended_message">Nhắn tin</string>
+    <string name="match_ended_report">Báo cáo</string>
+    <string name="match_ended_block">Chặn</string>
+    <string name="match_ended_again">Tìm bạn luyện khác</string>
+    <string name="match_ended_close">Đóng</string>
+    <string name="match_ended_close_desc">Đóng</string>
+    <string name="match_topic_TECH">Công nghệ</string>
+    <string name="match_topic_TRAVEL">Du lịch</string>
+    <string name="match_topic_WORK">Công việc</string>
+    <string name="match_topic_MOVIES">Phim ảnh</string>
+    <string name="match_topic_MUSIC">Âm nhạc</string>
+    <string name="match_topic_FOOD">Ẩm thực</string>
+    <string name="match_topic_SPORTS">Thể thao</string>
+    <string name="match_topic_STUDY">Học tập</string>
+    <string name="match_topic_HEALTH">Sức khỏe</string>
+    <string name="match_topic_GAMES">Trò chơi</string>
+
     <!--
         Luyện nói với AI (Figma 417:2978, 417:3049, 417:3097, 417:3241,
         417:3344, 417:3415, 421:3480, 421:3755).

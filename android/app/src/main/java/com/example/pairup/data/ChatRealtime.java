@@ -13,6 +13,8 @@ import com.example.pairup.network.ApiModels.CallEvent;
 import com.example.pairup.network.ApiModels.DmEvent;
 import com.example.pairup.network.ApiModels.DmSendRequest;
 import com.example.pairup.network.ApiModels.DmTypingRequest;
+import com.example.pairup.network.ApiModels.MatchFoundEvent;
+import com.example.pairup.network.ApiModels.SessionSignal;
 import com.example.pairup.network.ApiModels.WsError;
 import com.example.pairup.network.PairUpStompClient;
 import com.google.gson.Gson;
@@ -47,6 +49,14 @@ public final class ChatRealtime {
 
         /** Sự kiện cuộc gọi video ở /user/queue/call: INVITE, ACCEPTED, REJECTED, CANCELLED, EXPIRED, ENDED. */
         default void onCallEvent(@NonNull CallEvent event) {
+        }
+
+        /** Sự kiện luyện với người ở kênh /user/queue/match: MATCH_FOUND (đã tìm được người, vào phòng ngay bằng session.agora). */
+        default void onMatchEvent(@NonNull MatchFoundEvent event) {
+        }
+
+        /** Sự kiện của buổi luyện đang diễn ra ở kênh /user/queue/session: PEER_DISCONNECTED, PEER_RECONNECTED, PEER_MEDIA, SESSION_ENDED. */
+        default void onSessionEvent(@NonNull SessionSignal event) {
         }
 
         /** Lỗi khi gửi ({@code details.clientMsgId} cho biết lỗi của tin nào), ví dụ BLOCKED, TOO_MANY_REQUESTS. */
@@ -159,6 +169,8 @@ public final class ChatRealtime {
         created.subscribe("err", "/user/queue/errors");
         created.subscribe("friend", "/user/queue/friend");
         created.subscribe("call", "/user/queue/call");
+        created.subscribe("match", "/user/queue/match");
+        created.subscribe("session", "/user/queue/session");
         return created;
     }
 
@@ -238,6 +250,20 @@ public final class ChatRealtime {
                 }
                 for (Listener l : listeners) {
                     l.onNotificationHint();
+                }
+            } else if (destination != null && destination.endsWith("/queue/match")) {
+                MatchFoundEvent event = gson.fromJson(body, MatchFoundEvent.class);
+                if (event != null && event.type != null) {
+                    for (Listener l : listeners) {
+                        l.onMatchEvent(event);
+                    }
+                }
+            } else if (destination != null && destination.endsWith("/queue/session")) {
+                SessionSignal event = gson.fromJson(body, SessionSignal.class);
+                if (event != null && event.type != null) {
+                    for (Listener l : listeners) {
+                        l.onSessionEvent(event);
+                    }
                 }
             } else if (destination != null && destination.endsWith("/queue/errors")) {
                 WsError error = gson.fromJson(body, WsError.class);

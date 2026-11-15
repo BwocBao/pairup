@@ -187,6 +187,7 @@ public final class AuthRepository {
                 ChatRealtime.stopIfInitialized();
                 PushTokens.onLoggedOut();
                 CallController.onLoggedOut();
+                com.example.pairup.match.MatchController.onLoggedOut();
                 ReminderScheduler.onLoggedOut();
                 postSuccess(callback, null);
             }
@@ -199,6 +200,7 @@ public final class AuthRepository {
         ChatRealtime.stopIfInitialized();
         PushTokens.onLoggedOut();
         CallController.onLoggedOut();
+        com.example.pairup.match.MatchController.onLoggedOut();
         ReminderScheduler.onLoggedOut();
     }
 

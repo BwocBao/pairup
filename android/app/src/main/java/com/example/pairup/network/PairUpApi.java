@@ -235,6 +235,46 @@ public interface PairUpApi {
     @PUT("api/calls/{callId}/status")
     Call<Void> callMediaStatus(@Path("callId") String callId, @Body com.example.pairup.network.ApiModels.MediaStatusRequest body);
 
+    // ------------------------------------------------------------------ luyện với người (ghép cặp; sự kiện qua WebSocket /user/queue/match và /user/queue/session)
+
+    /**
+     * Bấm tìm bạn luyện (phải đang nối WebSocket). Kết quả MATCHED (vào phòng ngay bằng session.agora) hoặc WAITING (chờ sự kiện MATCH_FOUND). Bấm lặp lại vô hại.
+     * Lỗi: 409 ALREADY_IN_CALL (đang trong cuộc gọi bạn bè), 503 CALL_NOT_CONFIGURED.
+     */
+    @POST("api/match/join")
+    Call<ApiModels.MatchStateInfo> matchJoin();
+
+    /** Hủy tìm. Thường trả IDLE; trả MATCHED nếu đúng lúc đó đã được ghép (phải vào phòng, đừng bỏ qua). */
+    @POST("api/match/leave")
+    Call<ApiModels.MatchStateInfo> matchLeave();
+
+    /** Hỏi lại trạng thái (mở app, nối lại mạng) và xin token MỚI khi sắp hết hạn (session.agora.expiresAt). */
+    @GET("api/match/current")
+    Call<ApiModels.MatchStateInfo> matchCurrent();
+
+    /** Next: kết thúc buổi (lý do NEXT) rồi vào hàng đợi lại. Kết quả WAITING hoặc MATCHED. */
+    @POST("api/match/sessions/{id}/next")
+    Call<ApiModels.MatchStateInfo> matchNext(@Path("id") String sessionId);
+
+    /** Kết thúc buổi (lý do END). Gọi lặp lại vô hại, trả kết quả cuối. conversationId dùng cho Lưu bạn luyện, nhắn tin, chặn. */
+    @POST("api/match/sessions/{id}/end")
+    Call<ApiModels.SessionSummary> matchEnd(@Path("id") String sessionId);
+
+    /** Báo mic/camera của mình (204). Người kia nhận PEER_MEDIA. 409 SESSION_ENDED nếu buổi đã kết thúc. */
+    @PUT("api/match/sessions/{id}/status")
+    Call<Void> matchMediaStatus(@Path("id") String sessionId, @Body ApiModels.MediaStatusRequest body);
+
+    /** Thích (1) hoặc không thích (-1) sau khi buổi kết thúc (204). 409 SESSION_NOT_ENDED nếu buổi còn đang diễn ra; đánh giá lại thì ghi đè. */
+    @POST("api/match/sessions/{id}/rating")
+    Call<Void> matchRate(@Path("id") String sessionId, @Body ApiModels.RatingRequest body);
+
+    @GET("api/match/preferences")
+    Call<ApiModels.MatchPreferences> matchPreferences();
+
+    /** Sửa từng phần. 400 VALIDATION_ERROR: tắt hết cờ trình độ, chủ đề lạ, quá 5 chủ đề. */
+    @PUT("api/match/preferences")
+    Call<ApiModels.MatchPreferences> updateMatchPreferences(@Body ApiModels.UpdateMatchPreferencesRequest body);
+
     /** Gửi góp ý hoặc báo lỗi (201). Tối đa 5 lần mỗi giờ; quá thì 429. */
     @POST("api/feedback")
     Call<FeedbackResponse> sendFeedback(@Body FeedbackRequest request);

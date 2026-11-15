@@ -7,6 +7,7 @@ import android.os.Looper;
 
 import com.example.pairup.auth.login.LoginActivity;
 import com.example.pairup.call.CallController;
+import com.example.pairup.match.MatchController;
 import com.example.pairup.core.reminder.ReminderScheduler;
 import com.example.pairup.data.ChatRealtime;
 import com.example.pairup.data.EncryptedTokenStore;
@@ -22,6 +23,7 @@ public class PairUpApp extends Application {
         ApiClient.init(new EncryptedTokenStore(this), this::openLoginScreen);
         ChatRealtime.init(this);
         CallController.init(this);
+        MatchController.init(this);
         PushTokens.init(this);
         ReminderScheduler.init(this);
         ReminderScheduler.rescheduleAll(this);      // báo thức mất khi máy khởi động lại hoặc app được cập nhật: đặt lại từ cài đặt đã lưu
@@ -36,6 +38,7 @@ public class PairUpApp extends Application {
             ChatRealtime.stopIfInitialized();
             PushTokens.onLoggedOut();
             CallController.onLoggedOut();
+            MatchController.onLoggedOut();
             ReminderScheduler.onLoggedOut();
             Intent intent = new Intent(this, LoginActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
