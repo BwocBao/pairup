@@ -8,8 +8,9 @@ import java.util.Objects;
 /**
  * Một cuộc trò chuyện trong tab Tin nhắn, dựng từ {@code GET /api/conversations} (xem {@link MessagesViewModel}).
  *
- * <p>{@link #unread} = true hiển thị chấm xanh dương và nội dung cuối in đậm (giống Hana trong Figma 363:1886). {@link #online} luôn false
- * cho tới khi server có trạng thái online của người khác (hiện chưa có API).</p>
+ * <p>{@link #unread} = true hiển thị chấm xanh dương và nội dung cuối in đậm (giống Hana trong Figma 363:1886). {@link #online} = true khi người kia là BẠN BÈ
+ * đang mở app và cho phép hiện trạng thái (server quyết định, xem {@code peerOnline} của {@code GET /api/conversations}); người lạ luôn false. Cập nhật tức thì
+ * bằng sự kiện PRESENCE (xem {@link PresenceUpdates}).</p>
  */
 public class ChatConversation {
 
@@ -52,6 +53,15 @@ public class ChatConversation {
         this.online = online;
         this.blockStatus = blockStatus;
         this.friendStatus = friendStatus;
+    }
+
+    /** Bản sao với trạng thái online khác (đối tượng bất biến); trả chính nó nếu không đổi. */
+    @NonNull
+    public ChatConversation withOnline(boolean newOnline) {
+        if (newOnline == online) {
+            return this;
+        }
+        return new ChatConversation(id, peerId, name, preview, time, avatarUrl, avatarLetter, unread, newOnline, blockStatus, friendStatus);
     }
 
     /** Hai dòng giống hệt nhau về nội dung hiển thị (cho DiffUtil). */

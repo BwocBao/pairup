@@ -78,10 +78,12 @@ public final class GoalSummary {
     public final String lastAiTopic;
     @Nullable
     public final String lastAiTime;
+    /** Số bạn bè đang online với mình lúc tải (thẻ "N bạn luyện đang online"); 0 thì không hiện thẻ. */
+    public final int onlineFriends;
 
     private GoalSummary(String state, int goalMinutes, int nextGoalMinutes, long doneSeconds, int streakCurrent, int streakBest,
                         boolean streakAtRisk, int aiSeconds, int peopleSeconds, List<TopicRow> aiTopics, List<PersonRow> people,
-                        String lastAiTopic, String lastAiTime) {
+                        String lastAiTopic, String lastAiTime, int onlineFriends) {
         this.state = state;
         this.goalMinutes = goalMinutes;
         this.nextGoalMinutes = nextGoalMinutes;
@@ -96,6 +98,7 @@ public final class GoalSummary {
         this.people = people;
         this.lastAiTopic = lastAiTopic;
         this.lastAiTime = lastAiTime;
+        this.onlineFriends = onlineFriends;
     }
 
     /**
@@ -137,7 +140,7 @@ public final class GoalSummary {
         boolean atRisk = today.streak != null && today.streak.atRisk;
         return new GoalSummary(today.state == null ? NOT_STARTED : today.state, today.goalMinutes,
                 nextGoalMinutes > 0 ? nextGoalMinutes : today.goalMinutes, today.doneSeconds, streakCurrent, streakBest, atRisk,
-                aiSeconds, peopleSeconds, topics, people, lastAiTopic, lastAiTime);
+                aiSeconds, peopleSeconds, topics, people, lastAiTopic, lastAiTime, (int) Math.max(0, Math.min(today.onlineFriends, Integer.MAX_VALUE)));
     }
 
     /** Số phút làm tròn xuống của một khoảng thời gian tính bằng giây. */

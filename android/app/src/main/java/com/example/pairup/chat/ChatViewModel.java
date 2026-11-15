@@ -17,6 +17,7 @@ import com.example.pairup.data.AuthRepository;
 import com.example.pairup.data.ChatRealtime;
 import com.example.pairup.data.ChatRepository;
 import com.example.pairup.network.ApiModels.DmEvent;
+import com.example.pairup.network.ApiModels.PresenceEvent;
 import com.example.pairup.network.ApiModels.MarkReadResponse;
 import com.example.pairup.network.ApiModels.Message;
 import com.example.pairup.network.ApiModels.MessagePage;
@@ -135,6 +136,8 @@ public class ChatViewModel extends AndroidViewModel {
     /** NONE, REQUEST_SENT, REQUEST_RECEIVED, FRIENDS; {@code null} khi chưa tải xong (giao diện chưa hiện gì về kết bạn). */
     private final MutableLiveData<String> friendStatus = new MutableLiveData<>();
     private boolean friendBusy;
+    /** Người kia đang online với mình không (bạn bè, đang mở app, chưa tắt "Hiện trạng thái online"). Mở màn thì lấy từ server, sau đó theo sự kiện PRESENCE. */
+    private final MutableLiveData<Boolean> peerOnline = new MutableLiveData<>(false);
     private final MutableLiveData<Event<String>> toast = new MutableLiveData<>();
 
     private final Runnable clearTyping = () -> {
@@ -155,6 +158,14 @@ public class ChatViewModel extends AndroidViewModel {
         @Override
         public void onNotificationHint() {
             refreshFriend();
+        }
+
+        /** Người kia vừa online hoặc offline: đổi dòng "Online" ở đầu đoạn chat ngay. Sự kiện của người khác bỏ qua. */
+        @Override
+        public void onPresenceEvent(@NonNull PresenceEvent event) {
+            if (event.userId == peerId) {
+                peerOnline.setValue(event.online);
+            }
         }
 
         /** Sự kiện ở /user/queue/dm. Kênh này chung cho mọi cuộc trò chuyện của mình nên trước hết lọc đúng cuộc đang mở, rồi xử lý theo loại. */
@@ -256,6 +267,11 @@ public class ChatViewModel extends AndroidViewModel {
 
     public LiveData<String> getFriendStatus() {
         return friendStatus;
+    }
+
+    /** true khi người kia đang online với mình (hiện dòng "Online" và chấm xanh ở đầu đoạn chat). */
+    public LiveData<Boolean> getPeerOnline() {
+        return peerOnline;
     }
 
     public LiveData<Event<String>> getToast() {
@@ -690,6 +706,7 @@ public class ChatViewModel extends AndroidViewModel {
 
     private void applyFriend(com.example.pairup.network.ApiModels.Conversation c) {
         friendStatus.setValue(c.friendStatus == null ? "NONE" : c.friendStatus);
+        peerOnline.setValue(c.peerOnline);
     }
 
     // ------------------------------------------------------------------ chặn

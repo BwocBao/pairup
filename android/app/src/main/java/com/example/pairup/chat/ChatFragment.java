@@ -72,6 +72,8 @@ public class ChatFragment extends Fragment {
     private String blockStatus = "NONE";
     /** NONE, REQUEST_SENT, REQUEST_RECEIVED, FRIENDS; null khi chưa tải xong. */
     private String friendStatus;
+    /** Người kia đang online với mình (bạn bè, đang mở app, chưa tắt công tắc): hiện dòng "Online" và chấm xanh ở đầu đoạn chat. */
+    private boolean peerOnline;
     private boolean firstLoad = true;
     /** Khóa của tin đầu tiên đang thấy khi bắt đầu tải tin cũ: để giữ nguyên vị trí cuộn sau khi tin cũ được chèn lên trên. */
     @Nullable
@@ -254,6 +256,10 @@ public class ChatFragment extends Fragment {
                 Toast.makeText(requireContext(), getString(R.string.chat_unblock_done, conversationName), Toast.LENGTH_SHORT).show();
             }
         });
+        viewModel.getPeerOnline().observe(getViewLifecycleOwner(), online -> {
+            peerOnline = Boolean.TRUE.equals(online);
+            applyPeerOnline();
+        });
         viewModel.getFriendStatus().observe(getViewLifecycleOwner(), status -> {
             friendStatus = status;
             applyFriendState();
@@ -348,9 +354,8 @@ public class ChatFragment extends Fragment {
                 new ChatOptionsBottomSheetFragment()
                         .show(getChildFragmentManager(), ChatOptionsBottomSheetFragment.TAG));
 
-        // Server chưa có trạng thái online của người khác: ẩn "Online"
-        view.findViewById(R.id.layout_chat_online).setVisibility(View.GONE);
-        view.findViewById(R.id.v_chat_online_dot).setVisibility(View.GONE);
+        // "Online" ở đầu đoạn chat theo trạng thái server báo (xem observer getPeerOnline bên trên); chưa biết thì ẩn
+        applyPeerOnline();
 
         // Đang gọi thì header đổi sang thẻ xanh, có đồng hồ "Đang trong phòng" (Figma 403:3175)
         inCall = false;   // header trong XML là header thường; trạng thái gọi do observer dưới đây áp lại
@@ -384,7 +389,7 @@ public class ChatFragment extends Fragment {
     private void bindCallHeader(@NonNull View view) {
         view.findViewById(R.id.layout_chat_header)
                 .setBackgroundResource(inCall ? R.drawable.bg_chat_header_call : R.drawable.bg_chat_header);
-        view.findViewById(R.id.layout_chat_online).setVisibility(inCall ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.layout_chat_online).setVisibility(inCall || peerOnline ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.v_chat_online_dot_small).setVisibility(inCall ? View.GONE : View.VISIBLE);
         view.findViewById(R.id.btn_chat_call).setVisibility(headerActionsVisible() ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.btn_chat_more).setVisibility(headerActionsVisible() ? View.VISIBLE : View.GONE);
@@ -403,8 +408,18 @@ public class ChatFragment extends Fragment {
         if (inCall) {
             callTickHandler.post(callTick);
         } else {
-            view.findViewById(R.id.v_chat_online_dot).setVisibility(View.GONE);
+            view.findViewById(R.id.v_chat_online_dot).setVisibility(peerOnline ? View.VISIBLE : View.GONE);
         }
+    }
+
+    /** Header thường: hiện "Online" và chấm xanh trên avatar khi người kia đang online, ẩn khi không. Đang gọi thì header gọi tự quản (bindCallHeader). */
+    private void applyPeerOnline() {
+        View view = getView();
+        if (view == null || inCall) {
+            return;
+        }
+        view.findViewById(R.id.layout_chat_online).setVisibility(peerOnline ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.v_chat_online_dot).setVisibility(peerOnline ? View.VISIBLE : View.GONE);
     }
 
     /** Nút gọi / "..." chỉ hiện ở header thường, và chỉ khi chưa chặn nhau. */

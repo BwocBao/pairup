@@ -151,8 +151,14 @@ public class TodayGoalFragment extends Fragment {
                     .navigate(R.id.action_goal_to_practice_topic, bundle);
         }));
 
-        // Server chưa có trạng thái online của người khác: ẩn thẻ "bạn luyện đang online"
-        root.findViewById(R.id.card_goal_people).setVisibility(View.GONE);
+        // Thẻ "N bạn luyện đang online" chỉ hiện khi có ít nhất một bạn bè đang online với mình (server tính lúc tải màn)
+        View peopleCard = root.findViewById(R.id.card_goal_people);
+        if (s.onlineFriends > 0) {
+            ((TextView) root.findViewById(R.id.tv_goal_people_online)).setText(getString(R.string.goal_people_online, s.onlineFriends));
+            peopleCard.setVisibility(View.VISIBLE);
+        } else {
+            peopleCard.setVisibility(View.GONE);
+        }
     }
 
     private void renderAchieved(@NonNull GoalSummary s) {

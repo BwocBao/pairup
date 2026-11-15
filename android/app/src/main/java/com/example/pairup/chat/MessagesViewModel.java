@@ -14,6 +14,7 @@ import com.example.pairup.data.ChatRealtime;
 import com.example.pairup.data.ChatRepository;
 import com.example.pairup.network.ApiModels.Conversation;
 import com.example.pairup.network.ApiModels.DmEvent;
+import com.example.pairup.network.ApiModels.PresenceEvent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -48,6 +49,19 @@ public class MessagesViewModel extends AndroidViewModel {
             // TYPING không đổi gì trong danh sách
             if (!"TYPING".equals(event.type)) {
                 scheduleRefresh();
+            }
+        }
+
+        /** Một người bạn vừa online hoặc offline: đổi chấm xanh của dòng đó ngay, không cần tải lại cả danh sách. */
+        @Override
+        public void onPresenceEvent(@NonNull PresenceEvent event) {
+            List<ChatConversation> current = conversations.getValue();
+            if (current == null) {
+                return;
+            }
+            List<ChatConversation> updated = PresenceUpdates.apply(current, event.userId, event.online);
+            if (updated != current) {
+                conversations.setValue(updated);
             }
         }
     };
@@ -125,7 +139,7 @@ public class MessagesViewModel extends AndroidViewModel {
         String time = ChatTimes.listTime(app, c.lastMessageAt != null ? c.lastMessageAt : c.createdAt);
         String letter = name.isEmpty() ? "?" : new String(Character.toChars(name.codePointAt(0))).toUpperCase();
         return new ChatConversation(c.id, peerId, name, preview, time, c.peer == null ? null : c.peer.avatarUrl, letter,
-                c.unreadCount > 0, false,
+                c.unreadCount > 0, c.peerOnline,
                 c.blockStatus == null ? "NONE" : c.blockStatus, c.friendStatus == null ? "NONE" : c.friendStatus);
     }
 

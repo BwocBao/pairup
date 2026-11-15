@@ -132,6 +132,16 @@ public class GoalSummaryTest {
     }
 
     @Test
+    public void onlineFriendsPassesThroughAndNeverGoesNegative() {
+        GoalToday t = today(GoalSummary.NOT_STARTED, 10, 0);
+        assertEquals("server cũ chưa có trường này thì là 0", 0, GoalSummary.from(t, 0, VN).onlineFriends);
+        t.onlineFriends = 3;
+        assertEquals(3, GoalSummary.from(t, 0, VN).onlineFriends);
+        t.onlineFriends = -5;
+        assertEquals(0, GoalSummary.from(t, 0, VN).onlineFriends);
+    }
+
+    @Test
     public void timeHandlesBadInput() {
         assertEquals("", GoalSummary.time(null, VN));
         assertEquals("", GoalSummary.time("khong-phai-gio", VN));

@@ -14,6 +14,7 @@ import com.example.pairup.network.ApiModels.DmEvent;
 import com.example.pairup.network.ApiModels.DmSendRequest;
 import com.example.pairup.network.ApiModels.DmTypingRequest;
 import com.example.pairup.network.ApiModels.MatchFoundEvent;
+import com.example.pairup.network.ApiModels.PresenceEvent;
 import com.example.pairup.network.ApiModels.SessionSignal;
 import com.example.pairup.network.ApiModels.WsError;
 import com.example.pairup.network.PairUpStompClient;
@@ -28,7 +29,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Mất mạng thì {@link PairUpStompClient} tự nối lại; mỗi lần nối lại {@link Listener#onConnected()} được gọi để màn hình lấy bù tin đã lỡ.</p>
  *
  * <p><b>Kênh đang nghe:</b> {@code /user/queue/dm} (tin nhắn, xác nhận, đã đọc, đang nhập), {@code /user/queue/errors} (lỗi khi gửi tin), và
- * {@code /user/queue/friend}, {@code /user/queue/call} (chỉ để biết "có thông báo mới": nội dung do màn Thông báo tải lại từ server).
+ * {@code /user/queue/presence} (bạn bè online hoặc offline), {@code /user/queue/friend}, {@code /user/queue/call} (chỉ để biết "có thông báo mới": nội dung do màn Thông báo tải lại từ server).
  * Mọi sự kiện được chuyển sang MAIN THREAD trước khi tới {@link Listener}.</p>
  */
 public final class ChatRealtime {
@@ -57,6 +58,10 @@ public final class ChatRealtime {
 
         /** Sự kiện của buổi luyện đang diễn ra ở kênh /user/queue/session: PEER_DISCONNECTED, PEER_RECONNECTED, PEER_MEDIA, SESSION_ENDED. */
         default void onSessionEvent(@NonNull SessionSignal event) {
+        }
+
+        /** Một người bạn vừa online hoặc offline (kênh /user/queue/presence). Chỉ có với bạn bè đã cho phép hiện trạng thái. */
+        default void onPresenceEvent(@NonNull PresenceEvent event) {
         }
 
         /** Lỗi khi gửi ({@code details.clientMsgId} cho biết lỗi của tin nào), ví dụ BLOCKED, TOO_MANY_REQUESTS. */
@@ -171,6 +176,7 @@ public final class ChatRealtime {
         created.subscribe("call", "/user/queue/call");
         created.subscribe("match", "/user/queue/match");
         created.subscribe("session", "/user/queue/session");
+        created.subscribe("presence", "/user/queue/presence");
         return created;
     }
 
@@ -263,6 +269,13 @@ public final class ChatRealtime {
                 if (event != null && event.type != null) {
                     for (Listener l : listeners) {
                         l.onSessionEvent(event);
+                    }
+                }
+            } else if (destination != null && destination.endsWith("/queue/presence")) {
+                PresenceEvent event = gson.fromJson(body, PresenceEvent.class);
+                if (event != null && event.userId > 0) {
+                    for (Listener l : listeners) {
+                        l.onPresenceEvent(event);
                     }
                 }
             } else if (destination != null && destination.endsWith("/queue/errors")) {

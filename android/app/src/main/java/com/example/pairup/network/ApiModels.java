@@ -219,6 +219,8 @@ public final class ApiModels {
         public long doneSeconds;
         public Streak streak;
         public List<PracticeSession> sessions;
+        /** Số bạn bè đang online với mình lúc tải (thẻ "N bạn luyện đang online"). */
+        public long onlineFriends;
     }
 
     /** Thân của register-token và unregister-token. */
@@ -418,6 +420,15 @@ public final class ApiModels {
         public String blockStatus;            // NONE, BLOCKED_BY_ME, BLOCKED_ME
         public String lastMessageAt;
         public String createdAt;
+        /** Người kia đang online với mình (bạn bè, đang mở app, chưa tắt "Hiện trạng thái online", không chặn nhau). Người lạ luôn false. */
+        public boolean peerOnline;
+    }
+
+    /** Sự kiện ở kênh /user/queue/presence: một người bạn vừa online (online = true) hoặc offline. type luôn là PRESENCE. */
+    public static class PresenceEvent {
+        public String type;
+        public long userId;
+        public boolean online;
     }
 
     /**
