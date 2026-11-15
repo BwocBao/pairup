@@ -26,9 +26,11 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -55,6 +57,8 @@ import java.util.concurrent.Executors;
  *   <li>Mọi tin sắp theo mã tin của server, loại trùng theo mã và theo {@code clientMsgId}: tin có thể đến sai thứ tự hoặc hai lần (ACK + lấy bù).</li>
  *   <li>Mỗi lần nối lại WebSocket: gửi lại tin đang chờ và LẤY BÙ tin đã lỡ ({@code after = mã tin lớn nhất đã có}).</li>
  *   <li>Tin của ai: so {@code senderId} với mã người kia ({@code peerId}); cuộc trò chuyện luôn chỉ có hai người.</li>
+ *   <li>Dịch: tin chữ không phải tiếng Việt có hàng "Dịch" ({@link #onTranslate}); bản dịch chạy trên máy bằng
+ *       {@link ChatTranslation} và được giữ theo khóa tin để không mất khi danh sách được dựng lại.</li>
  * </ul>
  */
 public class ChatViewModel extends AndroidViewModel {
@@ -84,6 +88,24 @@ public class ChatViewModel extends AndroidViewModel {
         boolean deleted;
     }
 
+    /** Trạng thái hàng "Dịch" của một tin; sống qua các lần {@link #rebuild()} nhờ được giữ theo khóa tin. */
+    private static final class TranslationState {
+        /** Nội dung lúc bắt đầu nhận diện; tin bị sửa thì nội dung khác nên phải xóa bản dịch cũ. */
+        String text;
+        /** Ngôn ngữ nguồn dịch được; null khi tin là tiếng Việt, không nhận ra, hoặc chưa nhận diện xong. */
+        String sourceLanguage;
+        /** Đã hỏi nhận diện ngôn ngữ chưa (tránh hỏi lại mỗi lần dựng danh sách). */
+        boolean detected;
+        String translated;
+        boolean expanded;
+        boolean loading;
+        boolean failed;
+
+        boolean canTranslate() {
+            return sourceLanguage != null;
+        }
+    }
+
     private final long conversationId;
     private final long peerId;
     private final ChatRepository repository = new ChatRepository();
@@ -93,6 +115,12 @@ public class ChatViewModel extends AndroidViewModel {
     private final ExecutorService imageWorker = Executors.newSingleThreadExecutor();
 
     private final List<Msg> msgs = new ArrayList<>();
+    /** Trạng thái hàng "Dịch" của từng tin, giữ theo khóa tin vì {@link #rebuild()} dựng lại toàn bộ {@link ChatMessage}. */
+    private final Map<String, TranslationState> translations = new HashMap<>();
+    private final ChatTranslation translator = ChatTranslation.get();
+    /** Đã có một lần dựng lại danh sách đang chờ; gộp nhiều callback dịch trong cùng lúc thành một lần. */
+    private boolean rebuildQueued;
+    private boolean cleared;
     private long localSeq;
     private boolean hasMore;
     private boolean loadingMore;
@@ -232,6 +260,49 @@ public class ChatViewModel extends AndroidViewModel {
 
     public LiveData<Event<String>> getToast() {
         return toast;
+    }
+
+    /**
+     * Chạm hàng "Dịch" của một tin: đã có bản dịch thì mở/ẩn, chưa có thì dịch sang tiếng Việt.
+     * Lần đầu dịch một ngôn ngữ, ML Kit tải bộ dịch về nên hàng hiện "Đang dịch…" trong giây lát.
+     */
+    public void onTranslate(@NonNull ChatMessage message) {
+        if (message.key == null) {
+            return;
+        }
+        TranslationState state = translations.get(message.key);
+        if (state == null || !state.canTranslate() || state.loading) {
+            return;
+        }
+        if (state.translated != null) {
+            state.expanded = !state.expanded;
+            rebuild();
+            return;
+        }
+        String text = state.text;
+        if (text == null) {
+            return;
+        }
+        state.expanded = true;
+        state.failed = false;
+        state.loading = true;
+        rebuild();
+
+        translator.translate(text, result -> {
+            TranslationState current = translations.get(message.key);
+            if (current == null || !text.equals(current.text)) {
+                return;     // tin đã bị sửa trong lúc dịch: bỏ kết quả cũ
+            }
+            current.loading = false;
+            if (result == null) {
+                current.failed = true;
+                current.expanded = false;
+            } else {
+                current.translated = result;
+                current.expanded = true;
+            }
+            postRebuild();
+        });
     }
 
     /** Màn chat đang hiện: tin của người kia đến lúc này được coi là đã đọc. */
@@ -784,9 +855,12 @@ public class ChatViewModel extends AndroidViewModel {
                         appointment.atMillis,
                         appointment.cancelled));
             } else {
-                out.add(ChatMessage.real(m.mine, m.mine ? "c" + m.clientMsgId : "m" + m.id, m.content, m.mine ? m.clientMsgId : null, status,
+                String key = m.mine ? "c" + m.clientMsgId : "m" + m.id;
+                TranslationState translation = translationState(key, m);
+                out.add(ChatMessage.real(m.mine, key, m.content, m.mine ? m.clientMsgId : null, status,
                         m.id, m.createdAt.toEpochMilli(), m.image, m.imageUrl, m.localImage == null ? null : m.localImage.toString(),
-                        m.edited, m.deleted));
+                        m.edited, m.deleted, translation.canTranslate(), translation.translated,
+                        translation.expanded, translation.loading, translation.failed));
             }
         }
         if (peerTyping) {
@@ -795,8 +869,72 @@ public class ChatViewModel extends AndroidViewModel {
         rows.setValue(out);
     }
 
+    /**
+     * Trạng thái hàng "Dịch" của một tin, tạo mới nếu chưa có. Lần đầu thấy nội dung này thì hỏi Language Identification
+     * xem có phải tiếng Việt không; kết quả về thì dựng lại danh sách để hàng "Dịch" xuất hiện.
+     * Tin ảnh, tin đã thu hồi và tin rỗng không có gì để dịch.
+     */
+    @NonNull
+    private TranslationState translationState(@NonNull String key, @NonNull Msg message) {
+        TranslationState state = translations.get(key);
+        if (state == null) {
+            state = new TranslationState();
+            translations.put(key, state);
+        }
+
+        boolean hasText = !message.image && !message.deleted
+                && message.content != null && !message.content.trim().isEmpty();
+        if (!hasText) {
+            state.text = null;
+            state.sourceLanguage = null;
+            state.detected = true;
+            state.translated = null;
+            state.expanded = false;
+            state.loading = false;
+            state.failed = false;
+            return state;
+        }
+
+        if (!message.content.equals(state.text)) {
+            // Tin mới, hoặc tin vừa được sửa: bản dịch cũ không còn đúng nên nhận diện và dịch lại từ đầu.
+            state.text = message.content;
+            state.sourceLanguage = null;
+            state.detected = false;
+            state.translated = null;
+            state.expanded = false;
+            state.loading = false;
+            state.failed = false;
+        }
+
+        if (!state.detected) {
+            state.detected = true;
+            String text = message.content;
+            translator.sourceLanguage(text, source -> {
+                TranslationState current = translations.get(key);
+                if (current != null && text.equals(current.text)) {
+                    current.sourceLanguage = source;
+                    postRebuild();
+                }
+            });
+        }
+        return state;
+    }
+
+    /** Dựng lại danh sách sau khi có kết quả dịch; gộp nhiều callback đến cùng lúc thành một lần dựng. */
+    private void postRebuild() {
+        if (cleared || rebuildQueued) {
+            return;
+        }
+        rebuildQueued = true;
+        main.post(() -> {
+            rebuildQueued = false;
+            rebuild();
+        });
+    }
+
     @Override
     protected void onCleared() {
+        cleared = true;
         realtime.removeListener(listener);
         main.removeCallbacksAndMessages(null);
         imageWorker.shutdown();

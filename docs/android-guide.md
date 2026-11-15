@@ -28,7 +28,7 @@ Tài liệu bao **toàn bộ đồ án**, không chỉ phần backend đã làm 
 | 5a | Tin nhắn riêng (danh sách, lịch sử, gửi/nhận thời gian thực, đã đọc, chặn, gửi ảnh, sửa, thu hồi) | ✅ | Toàn bộ. Cuộc trò chuyện sinh ra khi ghép cặp (mục 6.3) |
 | 5b | Kết bạn trong màn chat (gửi lời mời, chấp nhận, từ chối, hủy bạn) | ✅ | Toàn bộ, xem mục 6.7. Không có tìm kiếm người dùng |
 | 2 | Ghép cặp luyện nói với người lạ (tìm, bộ lọc, Next, kết thúc), phòng nói chuyện, mic/camera của đối phương, đánh giá 👍/👎, báo cáo | ✅ | Toàn bộ, xem mục 6.10 |
-| 3 | Dịch tin nhắn (chat trong phòng chính là tin nhắn riêng, mục 6.10) | 🚧 | Dịch trên máy (ML Kit), không cần backend (mục 7.3) |
+| 3 | Dịch tin nhắn (chat trong phòng chính là tin nhắn riêng, mục 6.10) | — | ✅ Dịch trên máy (ML Kit), không cần backend (mục 7.3) |
 | 4 | Gia sư AI (nói với AI, sửa lỗi, gợi ý, lịch sử) | 🚧 | Nhận diện giọng nói + đọc to (TTS) làm độc lập; phần gọi AI chờ backend |
 | 5c | Gọi video cho bạn bè từ khung chat, cuộc gọi đến (FCM), cuộc gọi lỡ | ✅ | Toàn bộ, xem mục 6.8 (cần App ID Agora từ bạn backend) |
 | 6a | Màn Thông báo (danh sách, chưa đọc, đánh dấu đọc, cuộc gọi lỡ, lời mời kết bạn) | ✅ | Toàn bộ, xem mục 6.9 |
@@ -44,7 +44,8 @@ Bảng trên nói về **backend**. Bảng này nói về **app** trong `android
 | **Đã nối, đã thử trên máy ảo** | Tài khoản, hồ sơ, cài đặt, thiết bị, ảnh đại diện; Mục tiêu hôm nay; tin nhắn riêng (chữ), kết bạn, chặn; gọi video bạn bè (Agora, kể cả báo mic/camera); màn Thông báo và thông báo đẩy FCM; Tiến bộ, hành trình trình độ, Lịch sử luyện tập; góp ý kèm ảnh; báo cáo người dùng trong màn gọi; nhắc luyện tập và hẹn lịch luyện (báo thức trên máy) |
 | **Đã nối (11/11/2026), chưa thử trên điện thoại** | Gửi ảnh, sửa, thu hồi tin nhắn (mục 6.4b). Đã biên dịch và có test cho quy tắc nút Sửa/Thu hồi; chưa chạy trên máy thật |
 | **Đã nối (15/11/2026), đã thử trên máy ảo với người kia là script** | Ghép cặp ngẫu nhiên từ nút "+": tìm, phòng nói chuyện, Next, kết thúc, màn kết thúc (đánh giá, lưu bạn, nhắn tin, báo cáo, chặn), Lịch sử luyện tập có dữ liệu thật (mục 6.10). Chưa thử hai máy thật (hình và tiếng giữa hai người) |
-| **Chưa có backend** | Gia sư AI (mục 7.4). Dịch tin nhắn làm trên máy (mục 7.3), chưa làm |
+| **Đã nối (15/11/2026), đã thử trên máy thật** | Dịch tin nhắn (mục 7.3): hàng "Dịch" dưới tin chữ không phải tiếng Việt, chạm để dịch sang tiếng Việt rồi mở/ẩn bản dịch; chạy trên máy bằng ML Kit, bộ dịch tải một lần |
+| **Chưa có backend** | Gia sư AI (mục 7.4) |
 | **Chưa thử thật** | Thông báo đẩy trên điện thoại thật (máy ảo không có tài khoản Google nên Firebase báo mã hết hiệu lực); gọi video giữa hai điện thoại thật |
 
 ---
@@ -505,7 +506,7 @@ Mỗi lần gọi `POST` trả `counted` (false nếu dưới 30 giây) và `tod
 ### 6.2 Vòng đời kết nối WebSocket
 Tạo **một** `PairUpStompClient` dùng chung cả app (ví dụ trong một lớp `RealtimeManager`), không tạo mỗi màn một cái (server giới hạn 5 kết nối mỗi người).
 
-> **Đã làm sẵn trong app:** `data/ChatRealtime.java` (nối khi có màn đang hiện và đã đăng nhập, ngắt khi ra nền hoặc đăng xuất, mỗi lần nối tạo client mới, phát sự kiện về main thread), `data/ChatRepository.java` (REST), `chat/MessagesViewModel` (danh sách) và `chat/ChatViewModel` (một đoạn chat: gửi với `clientMsgId`, đang gửi / gửi lỗi / đã xem, đang nhập, lấy bù, tải tin cũ, chặn). Màn Tin nhắn, Tìm chat và Đoạn chat đã dùng dữ liệu thật; dữ liệu mẫu `ChatSampleData` đã bỏ. Đã có thêm: nút kết bạn, hẹn lịch luyện (báo thức trên máy). Gửi ảnh, sửa, thu hồi tin (mục 6.4b) đã nối ngày 11/11/2026. Chưa làm: dịch bằng ML Kit; trạng thái online của người khác (server chưa có, dải "đang online" đang ẩn); xem ảnh chat phóng to toàn màn hình.
+> **Đã làm sẵn trong app:** `data/ChatRealtime.java` (nối khi có màn đang hiện và đã đăng nhập, ngắt khi ra nền hoặc đăng xuất, mỗi lần nối tạo client mới, phát sự kiện về main thread), `data/ChatRepository.java` (REST), `chat/MessagesViewModel` (danh sách) và `chat/ChatViewModel` (một đoạn chat: gửi với `clientMsgId`, đang gửi / gửi lỗi / đã xem, đang nhập, lấy bù, tải tin cũ, chặn). Màn Tin nhắn, Tìm chat và Đoạn chat đã dùng dữ liệu thật; dữ liệu mẫu `ChatSampleData` đã bỏ. Đã có thêm: nút kết bạn, hẹn lịch luyện (báo thức trên máy). Gửi ảnh, sửa, thu hồi tin (mục 6.4b) đã nối ngày 11/11/2026. Dịch bằng ML Kit đã làm ngày 15/11/2026 (mục 7.3). Chưa làm: trạng thái online của người khác (server chưa có, dải "đang online" đang ẩn); xem ảnh chat phóng to toàn màn hình.
 
 ```java
 PairUpStompClient ws = new PairUpStompClient(BuildConfig.WS_URL, client.http, client.session, new PairUpStompClient.Listener() {
@@ -806,10 +807,16 @@ Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (m
 
 Đã làm đủ: xem mục 6.10 (ghép cặp, bộ lọc, Next, kết thúc, mic/camera, đánh giá 👍/👎, báo cáo, chặn).
 
-### 7.3 Dịch tin nhắn (Module 3) 🚧
+### 7.3 Dịch tin nhắn (Module 3) ✅
 **Chat trong phòng không có kênh riêng** (đã chốt): chat lúc gọi chính là tin nhắn riêng với `session.conversationId` (mục 6.10), nên các kênh `/app/chat/*` và API `/api/chat/*` trong bản phác thảo cũ **không làm**. Phần còn lại của Module 3 là dịch, làm **trên máy**: ML Kit Language ID để đoán ngôn ngữ, ML Kit Translation để dịch. Không cần API.
 
-Làm phần dịch bằng ML Kit ngay được: tải mô hình tiếng Anh ↔ tiếng Việt một lần (`RemoteModelManager`), sau đó dịch ngoại tuyến. Nên tải khi có Wi-Fi.
+Đã làm ngày 15/11/2026:
+- `chat/ChatTranslation.java`: nhận diện ngôn ngữ nguồn (bỏ qua tiếng Việt, "und" và ngôn ngữ ML Kit chưa hỗ trợ), dịch sang tiếng Việt, nhớ kết quả theo nội dung tin bằng `LruCache` và gộp các lần gọi trùng.
+- `chat/ChatViewModel`: giữ bản dịch và trạng thái mở/ẩn theo khóa tin, nên danh sách dựng lại (tin mới, đang nhập, đã xem) không làm mất; tin bị sửa thì xóa bản dịch cũ và nhận diện lại.
+- Hàng "Dịch" hiện ở **mọi tin chữ không phải tiếng Việt**, cả tin nhận lẫn tin gửi; tin ảnh, tin đã thu hồi và thẻ lịch hẹn không có hàng này. Chạm lần đầu hiện "Đang dịch…"; lần đầu với một ngôn ngữ, ML Kit tải bộ dịch qua `DownloadManager` (khoảng 35 MB cho en→vi), sau đó dịch ngoại tuyến. Lỗi thì hiện "Không dịch được, chạm để thử lại".
+- Không cần quyền mới; máy cần có Google Play Services.
+
+Bộ dịch nằm trong `no_backup/com.google.mlkit.translate.models/` của app; xóa dữ liệu app thì phải tải lại.
 
 ### 7.4 Gia sư AI (Module 4) 🚧
 > API chính thức theo đặc tả `PairUp-v2-DacTa-Module.md` (Module 4, Module 8); bảng dưới là phác thảo. App hiện chỉ có `ai/AiVoiceFragment` (cài đặt giọng: `aiSpeed`, phụ đề, dịch), và `home/HomeSampleData` (chủ đề gợi ý giả) chờ thay bằng API chủ đề.
@@ -960,7 +967,7 @@ Gói `core/reminder/`: `ReminderPlan` tính giờ báo kế tiếp (thuần, có
 2. ~~Firebase~~ **Đã chốt:** dự án `pairup-d46bb`. Khóa của server và `google-services.json` do bạn backend giữ, đưa riêng, không commit.
 3. **Tên miền + HTTPS** cho bản chạy thật (Android chặn HTTP thường và `ws://` ngoài bản debug): **chưa có**, làm cùng lúc triển khai VPS.
 4. ~~`minSdk`~~ **Đã chốt:** 26 (dùng được `java.time`, không cần desugaring).
-5. **Còn mở:** làm gia sư AI (Module 4, 8) và dịch ML Kit (Module 3). Gửi ảnh, sửa, thu hồi tin đã nối ngày 11/11/2026.
+5. **Còn mở:** làm gia sư AI (Module 4, 8). Dịch ML Kit (Module 3) đã làm ngày 15/11/2026. Gửi ảnh, sửa, thu hồi tin đã nối ngày 11/11/2026.
 
 ---
 
@@ -969,7 +976,7 @@ Gói `core/reminder/`: `ReminderPlan` tính giờ báo kế tiếp (thuần, có
 1. **Đã xong:** dựng dự án, Module 1, tin nhắn, kết bạn, gọi video, thông báo và FCM, Tiến bộ, lịch sử, góp ý, nhắc luyện tập.
 2. **Tiếp theo:** gia sư AI. Làm trước SpeechRecognizer + TextToSpeech với "AI giả" (mục 7.4) trong lúc chờ backend Module 4.
 3. ~~Nối ghép cặp từ nút "+"~~ **Đã nối** ngày 15/11/2026 (mục 6.10); còn thử hai điện thoại thật.
-4. Dịch tin nhắn bằng ML Kit (mục 7.3).
+4. ~~Dịch tin nhắn bằng ML Kit~~ **Đã làm** ngày 15/11/2026 (mục 7.3).
 5. Trước khi phát hành: thử thông báo đẩy và gọi video trên hai điện thoại thật; đổi địa chỉ server sang HTTPS.
 6. Xong phần nào: đối chiếu Swagger và cập nhật bảng ở mục 1.1 của tài liệu này.
 

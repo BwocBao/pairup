@@ -14,6 +14,8 @@ retrofit = "2.11.0"
 okhttp = "4.12.0"
 securityCrypto = "1.1.0-alpha06"
 glide = "4.16.0"
+mlkitTranslate = "17.0.3"
+mlkitLanguageId = "17.0.6"
 firebaseBom = "35.1.0"
 googleServices = "4.5.0"
 agora = "4.6.4"
@@ -36,6 +38,8 @@ retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
 glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
+mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref = "mlkitTranslate" }
+mlkit-language-id = { group = "com.google.mlkit", name = "language-id", version.ref = "mlkitLanguageId" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
 agora-full-sdk = { group = "io.agora.rtc", name = "full-sdk", version.ref = "agora" }

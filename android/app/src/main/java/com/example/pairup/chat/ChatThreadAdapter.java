@@ -51,6 +51,11 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         void onMessageLongPress(@NonNull ChatMessage message);
     }
 
+    /** Người dùng chạm hàng "Dịch": mở/ẩn bản dịch, hoặc bắt đầu dịch nếu chưa có. */
+    public interface OnTranslateListener {
+        void onTranslate(@NonNull ChatMessage message);
+    }
+
     /** Hai hành động trên thẻ lịch hẹn của chính mình. */
     public interface OnAppointmentActionListener {
         void onCancelAppointment(long atMillis);
@@ -68,7 +73,11 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         public boolean areContentsTheSame(@NonNull ChatMessage oldItem, @NonNull ChatMessage newItem) {
             return Objects.equals(oldItem.text, newItem.text)
                     && Objects.equals(oldItem.status, newItem.status)
+                    && oldItem.canTranslate == newItem.canTranslate
+                    && Objects.equals(oldItem.translation, newItem.translation)
                     && oldItem.translationExpanded == newItem.translationExpanded
+                    && oldItem.translationLoading == newItem.translationLoading
+                    && oldItem.translationFailed == newItem.translationFailed
                     && oldItem.mine == newItem.mine
                     && oldItem.appointmentAtMillis == newItem.appointmentAtMillis
                     && oldItem.appointmentCancelled == newItem.appointmentCancelled
@@ -96,6 +105,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
     private final OnRetryListener retryListener;
     private final OnAppointmentActionListener appointmentListener;
     private final OnMessageActionListener messageListener;
+    private final OnTranslateListener translateListener;
     /** Avatar của người đang trò chuyện, dùng cho cột avatar cạnh tin NHẬN. */
     @Nullable
     private final String peerAvatarUrl;
@@ -105,12 +115,14 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
     public ChatThreadAdapter(@NonNull OnRetryListener retryListener,
                              @NonNull OnAppointmentActionListener appointmentListener,
                              @NonNull OnMessageActionListener messageListener,
+                             @NonNull OnTranslateListener translateListener,
                              @Nullable String peerAvatarUrl,
                              @NonNull String peerName) {
         super(DIFF);
         this.retryListener = retryListener;
         this.appointmentListener = appointmentListener;
         this.messageListener = messageListener;
+        this.translateListener = translateListener;
         this.peerAvatarUrl = peerAvatarUrl;
         this.peerName = peerName;
     }
@@ -249,6 +261,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         private final TextView editedText;
         private final TextView statusText;
         private final View translateRow;
+        private final TextView translateLabel;
         private final TextView translateText;
         private final View avatarContainer;
         private final ImageView avatarPhoto;
@@ -264,6 +277,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             normalTypeface = bubble.getTypeface();
             statusText = itemView.findViewById(R.id.tv_message_status);
             translateRow = itemView.findViewById(R.id.layout_chat_translate);
+            translateLabel = itemView.findViewById(R.id.tv_chat_translate_label);
             translateText = itemView.findViewById(R.id.tv_chat_translate_text);
             avatarContainer = itemView.findViewById(R.id.layout_message_avatar);
             avatarPhoto = itemView.findViewById(R.id.iv_chat_avatar);
@@ -275,11 +289,10 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                     return;
                 }
                 ChatMessage message = getItem(position);
-                if (message.translation == null) {
+                if (!message.canTranslate || message.translationLoading) {
                     return;
                 }
-                message.translationExpanded = !message.translationExpanded;
-                notifyItemChanged(position);
+                translateListener.onTranslate(message);
             });
 
             // Tin gửi lỗi: chạm vào cả tin để gửi lại
@@ -341,15 +354,40 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             }
 
             bindStatus(message, outgoing);
+            bindTranslation(message, outgoing);
+        }
 
-            if (message.translation == null) {
+        /**
+         * Hàng "Dịch" dưới bong bóng: chỉ có ở tin chữ không phải tiếng Việt. Đang dịch thì nhãn đổi thành "Đang dịch…",
+         * lỗi thì "Không dịch được, chạm để thử lại"; dịch xong thì mở/ẩn bản dịch theo trạng thái.
+         */
+        private void bindTranslation(@NonNull ChatMessage message, boolean outgoing) {
+            if (!message.canTranslate) {
                 translateRow.setVisibility(View.GONE);
                 return;
             }
             translateRow.setVisibility(View.VISIBLE);
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) translateRow.getLayoutParams();
+            params.gravity = outgoing ? Gravity.END : Gravity.START;
+            translateRow.setLayoutParams(params);
+
+            if (message.translationLoading) {
+                translateLabel.setText(R.string.chat_translate_loading);
+                translateText.setVisibility(View.GONE);
+                return;
+            }
+            if (message.translationFailed) {
+                translateLabel.setText(R.string.chat_translate_failed);
+                translateText.setVisibility(View.GONE);
+                return;
+            }
+            translateLabel.setText(R.string.chat_thread_translate);
+            if (message.translation == null) {
+                translateText.setVisibility(View.GONE);
+                return;
+            }
             translateText.setText(message.translation);
-            translateText.setVisibility(
-                    message.translationExpanded ? View.VISIBLE : View.GONE);
+            translateText.setVisibility(message.translationExpanded ? View.VISIBLE : View.GONE);
         }
 
         /** Tin đầu cụm cách cụm trước 10dp; các tin sau trong cùng cụm chỉ cách 2dp cho liền khối. */

@@ -207,6 +207,8 @@
     <string name="chat_thread_more">Tùy chọn trò chuyện</string>
     <string name="chat_thread_today">Hôm nay</string>
     <string name="chat_thread_translate">Dịch</string>
+    <string name="chat_translate_loading">Đang dịch…</string>
+    <string name="chat_translate_failed">Không dịch được, chạm để thử lại</string>
     <string name="chat_thread_typing">Đang nhập</string>
     <string name="chat_status_sending">Đang gửi...</string>
     <string name="chat_status_failed">Gửi lỗi, chạm để gửi lại</string>

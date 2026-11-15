@@ -165,6 +165,7 @@ public class ChatFragment extends Fragment {
                     }
                 },
                 this::showMessageActions,
+                viewModel::onTranslate,
                 avatarUrl,
                 conversationName);
         threadView.setAdapter(adapter);
