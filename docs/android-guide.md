@@ -846,7 +846,7 @@ Màn hình: Luyện nói theo chủ đề, Chi tiết buổi luyện AI, Bài h�
 
 | Bước | API / kênh dự kiến |
 |---|---|
-| Chọn kịch bản | `GET` kịch bản đề xuất / tìm kiếm |
+| Chọn kịch bản | **Backend đã có, app chưa nối:** `GET /api/ai/scenarios/recommended` (gợi ý theo mục tiêu và trình độ trong hồ sơ, ngang hoặc khó hơn trình độ, tối đa 10) và `GET /api/ai/scenarios?query=&level=` (tìm kiếm, chọn mức khó, kể cả dễ hơn trình độ). Mỗi chủ đề có `id`, `title`, `level`, `goals`, `setting`, `learnerGoal`, `estimatedMinutes`, `countsForLevel`; `countsForLevel = false` thì hiện nhãn "Không tính vào tiến độ lên trình độ". Danh mục nằm ở bảng `scenario` (migration V18, 36 chủ đề nháp), thay cho `HomeSampleData` |
 | Bắt đầu buổi | `POST /api/ai/sessions {scenario, correctionMode, mode}` (`mode`: `TURN` bấm nói từng lượt, `HANDSFREE` rảnh tay) |
 | Người dùng nói | `SpeechRecognizer` ra chữ → WS gửi `/app/ai/say` |
 | AI trả lời | WS nhận `/user/queue/ai`: `REPLY_SENTENCE` (từng câu), `REPLY_END`, `CORRECTION` (sửa lỗi), `LIMIT_REACHED`, `ERROR` |
