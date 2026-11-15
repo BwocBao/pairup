@@ -43,7 +43,7 @@ Bảng trên nói về **backend**. Bảng này nói về **app** trong `android
 |---|---|
 | **Đã nối, đã thử trên máy ảo** | Tài khoản, hồ sơ, cài đặt, thiết bị, ảnh đại diện; Mục tiêu hôm nay; tin nhắn riêng (chữ), kết bạn, chặn; gọi video bạn bè (Agora, kể cả báo mic/camera); màn Thông báo và thông báo đẩy FCM; Tiến bộ, hành trình trình độ, Lịch sử luyện tập; góp ý kèm ảnh; báo cáo người dùng trong màn gọi; nhắc luyện tập và hẹn lịch luyện (báo thức trên máy) |
 | **Đã nối (11/11/2026), chưa thử trên điện thoại** | Gửi ảnh, sửa, thu hồi tin nhắn (mục 6.4b). Đã biên dịch và có test cho quy tắc nút Sửa/Thu hồi; chưa chạy trên máy thật |
-| **Backend có, app CHƯA nối (tạm hoãn có chủ đích)** | Ghép cặp ngẫu nhiên từ nút "+" (mục 6.10) |
+| **Đã nối (15/11/2026), đã thử trên máy ảo với người kia là script** | Ghép cặp ngẫu nhiên từ nút "+": tìm, phòng nói chuyện, Next, kết thúc, màn kết thúc (đánh giá, lưu bạn, nhắn tin, báo cáo, chặn), Lịch sử luyện tập có dữ liệu thật (mục 6.10). Chưa thử hai máy thật (hình và tiếng giữa hai người) |
 | **Chưa có backend** | Gia sư AI (mục 7.4). Dịch tin nhắn làm trên máy (mục 7.3), chưa làm |
 | **Chưa thử thật** | Thông báo đẩy trên điện thoại thật (máy ảo không có tài khoản Google nên Firebase báo mã hết hiệu lực); gọi video giữa hai điện thoại thật |
 
@@ -126,7 +126,7 @@ Người **làm backend** thì dùng `deploy/docker-compose.dev.yml` (chỉ bậ
 
 > **App hiện tại KHÔNG cần mục này.** `android/` đã chép 4 file vào `network/` từ lâu và từ đó **bản trong app đã đi xa hơn bản mẫu** (thêm API cuộc gọi, tiến bộ, lịch sử, góp ý...). Khi thêm API mới, sửa thẳng `network/PairUpApi.java` và `network/ApiModels.java` theo Swagger, **đừng chép đè bằng bản mẫu**.
 >
-> Bản mẫu còn giữ vì: (1) bộ test của nó kiểm tra hợp đồng API từ phía app; (2) nó có sẵn khai báo Retrofit cho **ghép cặp** (`api/match/*`, `api/topics`) mà app chưa nối. Bản mẫu **không có** API gửi ảnh, sửa, thu hồi tin (làm sau khi viết mẫu): lấy từ Swagger. Phần dưới dành cho ai dựng dự án mới.
+> Bản mẫu còn giữ vì: (1) bộ test của nó kiểm tra hợp đồng API từ phía app; (2) nó có sẵn khai báo Retrofit cũ cho ghép cặp (app thật đã có bản riêng ở `PairUpApi`). Bản mẫu **không có** API gửi ảnh, sửa, thu hồi tin (làm sau khi viết mẫu): lấy từ Swagger. Phần dưới dành cho ai dựng dự án mới.
 
 Thư mục `backend/src/test/java/com/pairup/reference/` có sẵn các file **Java 8, đã test với server thật**. Chép và **đổi tên gói**:
 
@@ -729,7 +729,7 @@ Màn Thông báo lấy dữ liệu từ server thay cho `NotificationSampleData`
 - Công tắc "Bật thông báo khi không mở app" trong sheet tùy chọn tương ứng với `pushEnabled` trong cài đặt (mục 5.3).
 - Tin nhắn mới **không** nằm trong danh sách này (chỉ có thông báo đẩy FCM, xem mục 10.2). Thông báo cũ hơn 90 ngày bị server xóa.
 
-### 6.10 Luyện với người (ghép cặp) ✅ (Module 2, Bước A; backend xong, app CHƯA nối nút "+")
+### 6.10 Luyện với người (ghép cặp) ✅ (Module 2, Bước A; backend xong, app đã nối nút "+" ngày 15/11/2026)
 
 Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (mục 6.2): server coi "đang kết nối WebSocket" là "đang online". Chi tiết sự kiện ở `docs/websocket.md` mục 13.
 
@@ -746,6 +746,13 @@ Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (m
 | **👍 / 👎** ở màn kết thúc buổi | `POST /api/match/sessions/{sessionId}/rating` với `{"rating":1}` hoặc `{"rating":-1}` (204; chỉ sau khi buổi kết thúc) |
 | **Báo cáo** người kia | `POST /api/reports` với `{"sessionId":"...","reason":"HARASSMENT","description":"..."}` (201) |
 | **Chặn** người kia | `POST /api/conversations/{conversationId}/block` (mục 6.6): buổi đang diễn ra kết thúc ngay |
+
+**Cách app đã nối (15/11/2026), để người sau đọc code:**
+- `match/MatchController` (singleton, như `CallController`) giữ trạng thái buổi ghép (`MatchState`: IDLE, SEARCHING, MATCHED, ENDED) và gọi `MatchRepository`; nhận `MATCH_FOUND` ở `/user/queue/match` và `PEER_DISCONNECTED/PEER_RECONNECTED/PEER_MEDIA/SESSION_ENDED` ở `/user/queue/session` qua `ChatRealtime`. Quy tắc thuần (không cần Android) nằm ở `MatchSignals`, `MatchRange` và có test JVM.
+- Màn: `FindPartnerFragment` (bộ lọc, nút "Tìm bạn luyện"), `FindingPartnerFragment` (đang tìm, hủy), `MatchRoomFragment` (phòng Agora dùng lại `AgoraCall`), `MatchEndedFragment` (kết thúc, đánh giá, lưu bạn, nhắn tin, báo cáo, chặn, tìm tiếp). Điều hướng gom ở `MatchNavigation.route`, gọi từ `MainActivity`.
+- Server bắt buộc có WebSocket đang mở: bấm tìm thì app nối WS trước (chờ tối đa 8 giây), đang tìm thì hỏi `GET /api/match/current` mỗi 6 giây phòng mất sự kiện, nối lại thì tự đồng bộ.
+- **Bộ lọc trình độ khớp một-một với server:** ba nút "Cùng bậc / Thấp hơn / Cao hơn" (chọn nhiều, luôn phải bật ít nhất một) là ba cờ `matchSame`, `matchLower`, `matchHigher`. Server ghép theo **bậc** (A, B, C), "thấp hơn" là mọi bậc thấp hơn, "cao hơn" là mọi bậc cao hơn. Dòng "Ghép cùng với người từ ... đến ..." tính theo các nút đang bật (bỏ "Cùng bậc" mà bật cả hai nút kia thì ra hai dải, ví dụ "A1 đến A2 và từ C1 đến C2"). Giao diện có 6 trong 10 chủ đề của server.
+- Đã thử trên máy ảo (người kia là script có WebSocket thật nhưng **không vào phòng Agora**, nên chưa thấy hình/tiếng của người kia): chờ rồi được ghép, vào hàng đợi khi người kia đã chờ sẵn, bộ lọc trình độ (người bậc A không ghép được với người chỉ nhận "cao hơn" ở bậc B, người bậc C thì ghép được), hủy tìm kiếm, mic/camera, người kia mất kết nối (buổi bị kết thúc sau ~30 giây), người kia kết thúc, người kia Next, mình Next, mình kết thúc, đánh giá 👍, mở chat từ màn kết thúc, Lịch sử luyện tập có dữ liệu thật. Chưa thử: hai điện thoại thật, thông báo đang trong buổi, mất mạng giữa buổi, Azure.
 
 **Chat trong lúc gọi chính là chat riêng (mục 6.4), không có chat riêng của phòng:** dùng `session.conversationId` để gửi `SEND /app/dm/send`, nhận ở `/user/queue/dm`, lấy lịch sử bằng `GET /api/conversations/{id}/messages` (như mọi cuộc trò chuyện khác), và báo "đang nhập" bằng `SEND /app/dm/typing` (mục 6.4). Hai người **chưa là bạn vẫn nhắn được, kể cả sau khi buổi kết thúc**.
 
@@ -953,7 +960,7 @@ Gói `core/reminder/`: `ReminderPlan` tính giờ báo kế tiếp (thuần, có
 2. ~~Firebase~~ **Đã chốt:** dự án `pairup-d46bb`. Khóa của server và `google-services.json` do bạn backend giữ, đưa riêng, không commit.
 3. **Tên miền + HTTPS** cho bản chạy thật (Android chặn HTTP thường và `ws://` ngoài bản debug): **chưa có**, làm cùng lúc triển khai VPS.
 4. ~~`minSdk`~~ **Đã chốt:** 26 (dùng được `java.time`, không cần desugaring).
-5. **Còn mở:** khi nào nối ghép cặp từ nút "+" (backend đã xong, app tạm hoãn); làm gia sư AI (Module 4, 8) và dịch ML Kit (Module 3). Gửi ảnh, sửa, thu hồi tin đã nối ngày 11/11/2026.
+5. **Còn mở:** làm gia sư AI (Module 4, 8) và dịch ML Kit (Module 3). Gửi ảnh, sửa, thu hồi tin đã nối ngày 11/11/2026.
 
 ---
 
@@ -961,7 +968,7 @@ Gói `core/reminder/`: `ReminderPlan` tính giờ báo kế tiếp (thuần, có
 
 1. **Đã xong:** dựng dự án, Module 1, tin nhắn, kết bạn, gọi video, thông báo và FCM, Tiến bộ, lịch sử, góp ý, nhắc luyện tập.
 2. **Tiếp theo:** gia sư AI. Làm trước SpeechRecognizer + TextToSpeech với "AI giả" (mục 7.4) trong lúc chờ backend Module 4.
-3. Khi nhóm quyết định: nối ghép cặp từ nút "+" (mục 6.10; khai báo Retrofit có sẵn trong bản mẫu, mục 3.3). (Gửi ảnh, sửa, thu hồi tin, mục 6.4b, đã nối.)
+3. ~~Nối ghép cặp từ nút "+"~~ **Đã nối** ngày 15/11/2026 (mục 6.10); còn thử hai điện thoại thật.
 4. Dịch tin nhắn bằng ML Kit (mục 7.3).
 5. Trước khi phát hành: thử thông báo đẩy và gọi video trên hai điện thoại thật; đổi địa chỉ server sang HTTPS.
 6. Xong phần nào: đối chiếu Swagger và cập nhật bảng ở mục 1.1 của tài liệu này.
