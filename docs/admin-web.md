@@ -1,6 +1,6 @@
 # Web admin PairUp
 
-Ứng dụng React riêng (`admin-web/`) để quản trị: xem số liệu, quản lý người dùng, xử lý báo cáo, xem phiên, nhật ký thao tác và góp ý. Gọi backend qua REST `/api/admin/**` (Swagger, nhóm **"9. Quản trị (admin)"**). Không thuộc app Android.
+Ứng dụng React riêng (`admin-web/`) để quản trị: xem số liệu, quản lý người dùng, xử lý báo cáo, xem phiên, nhật ký thao tác, góp ý và quản lý chủ đề ghép cặp. Gọi backend qua REST `/api/admin/**` (Swagger, nhóm **"9. Quản trị (admin)"**). Không thuộc app Android.
 
 ## Chạy
 
@@ -41,6 +41,7 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 | Phiên | Buổi ghép cặp và cuộc gọi bạn bè, mới nhất trước | `GET /sessions` |
 | Nhật ký | Mọi thao tác của admin (ai, làm gì, đối tượng, lý do, IP) | `GET /logs` |
 | Góp ý | Góp ý và báo lỗi từ app, lọc theo loại và khu vực; có liên kết xem ảnh chụp màn hình nếu người dùng đính kèm | `GET /feedback` |
+| Chủ đề | Chủ đề muốn nói ở màn "Luyện với người": **thêm**, **đổi tên**, **ẩn và hiện lại**, **đổi thứ tự** (nút lên/xuống); mỗi chủ đề kèm số người đang chọn. Có hiệu lực ngay, app không cần cập nhật | `GET /topics`, `POST /topics`, `PUT /topics/{code}`, `POST /topics/{code}/move` |
 
 ## Bảo mật
 
@@ -51,6 +52,17 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 - Không khóa được tài khoản admin (`409 CANNOT_BAN_ADMIN`). Mỗi thao tác ghi một dòng nhật ký **cùng giao dịch** với chính thao tác.
 - Admin chỉ đọc được tin nhắn của cuộc trò chuyện **đã bị báo cáo**, và chỉ đến lúc báo cáo. Tin đã **sửa** hiện cả bản mới và bản gốc (bản gốc chỉ admin thấy, người dùng thì không). Tin đã **thu hồi**: người gửi thu hồi **sau khi** người kia báo cáo thì nội dung và ảnh vẫn còn cho admin (người dùng không thấy); thu hồi **trước khi** bị báo cáo thì đã xóa thật, admin chỉ thấy dấu "đã thu hồi". Ảnh hiện ngay trong đoạn chat, bấm vào để mở ảnh gốc.
 - Nginx đặt `X-Frame-Options: DENY`, `Content-Security-Policy` chặt, `Referrer-Policy: no-referrer`.
+
+## Chủ đề ghép cặp do admin quản lý
+
+Danh sách chủ đề nằm trong bảng `match_topic` (migration V17, nạp sẵn 10 chủ đề), không còn nằm trong code. App Android **không giữ danh sách cứng**: mỗi lần mở màn "Luyện với người" gọi `GET /api/topics` rồi tự vẽ nút theo đúng thứ tự và tên server trả về. Vì vậy admin thêm hoặc sửa trên trang **Chủ đề** thì người dùng thấy ở lần mở màn kế tiếp, không cần phát hành lại app.
+
+Quy tắc:
+- **Mã chủ đề** (ví dụ `TRAVEL`): chữ in hoa, số, dấu gạch dưới, bắt đầu bằng chữ cái, 2 đến 30 ký tự. **Không đổi được sau khi tạo** vì bộ lọc của người dùng, hàng đợi và các buổi ghép đều lưu theo mã. Chỉ đổi được tên.
+- **Không có nút xóa.** Muốn bỏ một chủ đề thì **ẩn**: chủ đề biến khỏi app và không chọn thêm được (`400 VALIDATION_ERROR` nếu cố lưu), người đã chọn từ trước vẫn giữ mã trong bộ lọc (vô hại), các buổi cũ vẫn ghi mã đó. Cột "Số người chọn" giúp cân nhắc trước khi ẩn.
+- Chủ đề mới nằm cuối danh sách; đổi thứ tự bằng nút ▲ ▼ (đổi chỗ với chủ đề liền kề, kể cả chủ đề đã ẩn).
+- Mỗi thao tác ghi nhật ký (`CREATE_TOPIC`, `UPDATE_TOPIC`, `HIDE_TOPIC`, `SHOW_TOPIC`, `MOVE_TOPIC`), đối tượng loại `TOPIC`; đổi tên ghi cả tên cũ và tên mới trong cột lý do.
+- Tên chủ đề của một buổi đang diễn ra (`session.topic` chỉ là mã) app tra từ danh sách đã tải lần gần nhất; chủ đề vừa bị ẩn thì phòng không hiện tên chủ đề.
 
 ## Khóa tài khoản làm gì (một giao dịch)
 
