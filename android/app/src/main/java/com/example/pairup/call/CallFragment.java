@@ -28,9 +28,12 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.NavBackStackEntry;
+import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
+import com.example.pairup.chat.ChatFragment;
 import com.example.pairup.core.ui.ChatAvatar;
 import com.example.pairup.data.AuthRepository;
 import com.example.pairup.data.ChatRepository;
@@ -284,8 +287,9 @@ public class CallFragment extends Fragment {
         view.findViewById(R.id.btn_call_accept).setOnClickListener(v ->
                 ((MainActivity) requireActivity()).withCallPermissions(controller::accept));
 
-        // Mở đoạn chat trong lúc gọi: thu nhỏ màn gọi, cuộc gọi vẫn tiếp tục (nút gọi trong đoạn chat đưa quay lại)
-        view.findViewById(R.id.btn_call_chat).setOnClickListener(v -> navigateUp());
+        // Mở đoạn chat trong lúc gọi: thu nhỏ màn gọi, cuộc gọi vẫn tiếp tục. Đoạn chat nhận ra đang gọi nên header thành thẻ xanh,
+        // nút quay lại đưa về màn gọi (Figma 403:3173).
+        view.findViewById(R.id.btn_call_chat).setOnClickListener(v -> openChat());
 
         view.findViewById(R.id.btn_call_mic).setOnClickListener(v -> controller.toggleMic());
         view.findViewById(R.id.btn_call_camera).setOnClickListener(v -> controller.toggleCamera());
@@ -361,6 +365,25 @@ public class CallFragment extends Fragment {
         }
         closing = true;
         NavHostFragment.findNavController(this).navigateUp();
+    }
+
+    /**
+     * Mở đoạn chat của người đang gọi. Cuộc gọi thường bắt đầu từ đoạn chat nên chỉ cần đóng màn gọi để lộ đoạn chat bên dưới;
+     * nếu màn gọi mở từ chỗ khác (cuộc gọi đến) thì mở đoạn chat lên trên, để nút quay lại của đoạn chat về đúng màn gọi.
+     */
+    private void openChat() {
+        NavController nav = NavHostFragment.findNavController(this);
+        NavBackStackEntry previous = nav.getPreviousBackStackEntry();
+        boolean previousIsThisChat = previous != null
+                && previous.getDestination().getId() == R.id.chatThreadFragment
+                && previous.getArguments() != null
+                && previous.getArguments().getLong(ChatFragment.ARG_ID) == state.conversationId;
+        if (previousIsThisChat) {
+            navigateUp();
+            return;
+        }
+        nav.navigate(R.id.chatThreadFragment,
+                ChatFragment.argsFor(state.conversationId, state.peerId, state.peerName, state.peerAvatar, "NONE"));
     }
 
     /**

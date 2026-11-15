@@ -155,6 +155,10 @@
     <color name="chat_header_fill">#993B3578</color>
     <color name="chat_header_stroke">#544C4996</color>
     <color name="chat_header_online">#FF25F27C</color>
+    <!-- Header đoạn chat khi đang gọi - Figma 403:3175 (xanh #34C759 @ 70%) -->
+    <color name="chat_header_call_fill">#B334C759</color>
+    <color name="chat_header_call_stroke">#334C4996</color>
+    <color name="chat_header_call_subtitle">#FFE0C7EB</color>
     <color name="chat_header_phone_bg">#FFDBEBC7</color>
     <color name="chat_header_phone_icon">#FF2ECC71</color>
     <color name="chat_more_pill">#80787296</color>

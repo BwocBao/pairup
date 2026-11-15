@@ -200,6 +200,8 @@
 
     <!-- Màn Đoạn chat (Figma 361:1763) -->
     <string name="chat_thread_back">Quay lại</string>
+    <string name="chat_thread_back_to_call">Quay lại cuộc gọi</string>
+    <string name="chat_thread_in_call">Đang trong phòng %1$02d:%2$02d</string>
     <string name="chat_thread_online">Online</string>
     <string name="chat_thread_call_button">Gọi</string>
     <string name="chat_thread_more">Tùy chọn trò chuyện</string>

@@ -15,7 +15,8 @@
     android:background="@color/bg_navy"
     tools:context=".chat.ChatFragment">
 
-    <!-- Header: quay lại + avatar + tên/online + gọi + "..." - Figma 361:1765 -->
+    <!-- Header: quay lại + avatar + tên/online + gọi + "..." - Figma 361:1765.
+         Đang gọi thì thành thẻ xanh "Đang trong phòng" - Figma 403:3175 (xem ChatFragment#applyCallState). -->
     <LinearLayout
         android:id="@+id/layout_chat_header"
         android:layout_width="0dp"
@@ -105,11 +106,13 @@
                 android:orientation="horizontal">
 
                 <View
+                    android:id="@+id/v_chat_online_dot_small"
                     android:layout_width="4dp"
                     android:layout_height="4dp"
                     android:background="@drawable/bg_chat_online_dot_small" />
 
                 <TextView
+                    android:id="@+id/tv_chat_subtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"

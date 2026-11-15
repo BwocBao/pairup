@@ -2,8 +2,11 @@ package com.example.pairup.chat;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -21,11 +24,14 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavBackStackEntry;
+import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
 import com.example.pairup.call.CallController;
+import com.example.pairup.call.CallState;
 import com.example.pairup.core.reminder.ReminderScheduler;
 import com.example.pairup.main.MainActivity;
 import com.example.pairup.core.ui.ChatAvatar;
@@ -74,6 +80,21 @@ public class ChatFragment extends Fragment {
     private boolean expectUnblockToast;
     /** Mốc giờ của lịch đang sửa (nút "Thay đổi"): đặt lịch mới xong thì hủy lịch cũ. 0 khi đặt lịch mới. */
     private long changingAppointmentMillis;
+
+    /** Đang gọi với chính người của đoạn chat này: header thành thẻ xanh "Đang trong phòng" (Figma 403:3173). */
+    private boolean inCall;
+    @Nullable
+    private CallState callState;
+    private final Handler callTickHandler = new Handler(Looper.getMainLooper());
+    private final Runnable callTick = new Runnable() {
+        @Override
+        public void run() {
+            updateCallSubtitle();
+            if (inCall) {
+                callTickHandler.postDelayed(this, 1_000L);
+            }
+        }
+    };
 
     /**
      * Bộ chọn ảnh của hệ thống (không cần xin quyền đọc ảnh), chỉ cho chọn ảnh. Chọn xong thì gửi ngay một tin ảnh; thoát không chọn thì {@code uri} là null.
@@ -212,6 +233,12 @@ public class ChatFragment extends Fragment {
         viewModel.setVisible(false);
     }
 
+    @Override
+    public void onDestroyView() {
+        callTickHandler.removeCallbacksAndMessages(null);
+        super.onDestroyView();
+    }
+
     private void observeViewModel() {
         viewModel.getRows().observe(getViewLifecycleOwner(), this::showRows);
         viewModel.getBlockStatus().observe(getViewLifecycleOwner(), status -> {
@@ -291,8 +318,13 @@ public class ChatFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tv_chat_name)).setText(conversationName);
         ChatAvatar.bind(view, avatarUrl, conversationName);
 
-        view.findViewById(R.id.btn_chat_back).setOnClickListener(v ->
-                NavHostFragment.findNavController(this).navigateUp());
+        view.findViewById(R.id.btn_chat_back).setOnClickListener(v -> {
+            if (inCall) {
+                openCallScreen();
+            } else {
+                NavHostFragment.findNavController(this).navigateUp();
+            }
+        });
 
         // Gọi video người đang trò chuyện. Đang có cuộc gọi thì nút này đưa quay lại màn gọi (cuộc gọi vẫn chạy khi thu nhỏ).
         // MainActivity tự mở màn gọi khi cuộc gọi bắt đầu, nên ở đây chỉ cần xin quyền camera, micro rồi bắt đầu.
@@ -318,6 +350,92 @@ public class ChatFragment extends Fragment {
         // Server chưa có trạng thái online của người khác: ẩn "Online"
         view.findViewById(R.id.layout_chat_online).setVisibility(View.GONE);
         view.findViewById(R.id.v_chat_online_dot).setVisibility(View.GONE);
+
+        // Đang gọi thì header đổi sang thẻ xanh, có đồng hồ "Đang trong phòng" (Figma 403:3175)
+        inCall = false;   // header trong XML là header thường; trạng thái gọi do observer dưới đây áp lại
+        CallController.get().state().observe(getViewLifecycleOwner(), this::applyCallState);
+    }
+
+    /**
+     * Header đoạn chat theo cuộc gọi đang diễn ra - Figma 403:3173: nền xanh @ 70%, chỉ còn nút quay lại cuộc gọi + avatar + tên +
+     * "Đang trong phòng MM:SS"; nút gọi và "..." ẩn đi. Cuộc gọi kết thúc (hoặc đang gọi người khác) thì trả lại header thường.
+     */
+    private void applyCallState(@Nullable CallState call) {
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        boolean active = call != null
+                && call.phase == CallState.Phase.CONNECTED
+                && call.conversationId == requireArguments().getLong(ARG_ID);
+        callState = active ? call : null;
+        boolean changed = inCall != active;
+        inCall = active;
+        if (changed) {
+            bindCallHeader(view);
+        }
+        if (active) {
+            updateCallSubtitle();
+        }
+    }
+
+    /** Đổi header giữa thường và đang gọi; đồng hồ trong phòng chạy mỗi giây khi đang gọi. */
+    private void bindCallHeader(@NonNull View view) {
+        view.findViewById(R.id.layout_chat_header)
+                .setBackgroundResource(inCall ? R.drawable.bg_chat_header_call : R.drawable.bg_chat_header);
+        view.findViewById(R.id.layout_chat_online).setVisibility(inCall ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.v_chat_online_dot_small).setVisibility(inCall ? View.GONE : View.VISIBLE);
+        view.findViewById(R.id.btn_chat_call).setVisibility(headerActionsVisible() ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btn_chat_more).setVisibility(headerActionsVisible() ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btn_chat_back).setContentDescription(
+                getString(inCall ? R.string.chat_thread_back_to_call : R.string.chat_thread_back));
+        ((TextView) view.findViewById(R.id.tv_chat_name))
+                .setTextSize(TypedValue.COMPLEX_UNIT_SP, inCall ? 16 : 14);
+        TextView subtitle = view.findViewById(R.id.tv_chat_subtitle);
+        subtitle.setTextColor(requireContext().getColor(
+                inCall ? R.color.chat_header_call_subtitle : R.color.chat_header_online));
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, inCall ? 13 : 11);
+        if (!inCall) {
+            subtitle.setText(R.string.chat_thread_online);
+        }
+        callTickHandler.removeCallbacksAndMessages(null);
+        if (inCall) {
+            callTickHandler.post(callTick);
+        } else {
+            view.findViewById(R.id.v_chat_online_dot).setVisibility(View.GONE);
+        }
+    }
+
+    /** Nút gọi / "..." chỉ hiện ở header thường, và chỉ khi chưa chặn nhau. */
+    private boolean headerActionsVisible() {
+        return !inCall && "NONE".equals(blockStatus);
+    }
+
+    /** "Đang trong phòng MM:SS" tính từ lúc nhận cuộc gọi; chấm xanh trên avatar chỉ hiện khi người kia đã vào phòng. */
+    private void updateCallSubtitle() {
+        View view = getView();
+        CallState call = callState;
+        if (view == null || call == null) {
+            return;
+        }
+        long elapsed = call.acceptedAtMillis > 0
+                ? Math.max(0, (System.currentTimeMillis() - call.acceptedAtMillis) / 1000)
+                : 0;
+        ((TextView) view.findViewById(R.id.tv_chat_subtitle))
+                .setText(getString(R.string.chat_thread_in_call, elapsed / 60, elapsed % 60));
+        view.findViewById(R.id.v_chat_online_dot)
+                .setVisibility(call.remoteJoined ? View.VISIBLE : View.GONE);
+    }
+
+    /** Quay về màn gọi: đang nằm ngay trên màn gọi (mở từ màn gọi) thì đóng màn này, còn không thì mở màn gọi lên. */
+    private void openCallScreen() {
+        NavController nav = NavHostFragment.findNavController(this);
+        NavBackStackEntry previous = nav.getPreviousBackStackEntry();
+        if (previous != null && previous.getDestination().getId() == R.id.callFragment) {
+            nav.navigateUp();
+        } else {
+            nav.navigate(R.id.callFragment);
+        }
     }
 
     /** Nhận hành động từ bottom sheet "..." và mở dialog/màn hình tương ứng. */
@@ -443,7 +561,7 @@ public class ChatFragment extends Fragment {
         }
         boolean blocked = !"NONE".equals(blockStatus);
         boolean byMe = "BLOCKED_BY_ME".equals(blockStatus);
-        int headerActionVisibility = blocked ? View.GONE : View.VISIBLE;
+        int headerActionVisibility = blocked || inCall ? View.GONE : View.VISIBLE;
 
         view.findViewById(R.id.layout_chat_blocked)
                 .setVisibility(blocked ? View.VISIBLE : View.GONE);

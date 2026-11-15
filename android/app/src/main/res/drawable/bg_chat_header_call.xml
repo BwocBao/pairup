@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ header đoạn chat khi đang gọi - Figma 403:3175 (nền #34C759 @ 70%, viền #4C4996 @ 20%, bo 15px) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/chat_header_call_fill" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/chat_header_call_stroke" />
+    <corners android:radius="13dp" />
+</shape>
