@@ -399,18 +399,50 @@
         android:label="@string/finding_partner_title"
         tools:layout="@layout/fragment_finding_partner">
 
+        <!-- Tóm tắt lựa chọn từ màn bộ lọc. Mặc định RỖNG: sau khi bấm Next hoặc mở lại giữa lúc đang tìm không có tóm tắt, màn đang tìm hiện câu "Đang tìm người khác..." -->
         <argument
             android:name="level"
-            android:defaultValue="B1"
+            android:defaultValue=""
             app:argType="string" />
         <argument
             android:name="range"
-            android:defaultValue="Cùng bậc"
+            android:defaultValue=""
             app:argType="string" />
         <argument
             android:name="topics"
             android:defaultValue=""
             app:argType="string" />
+    </fragment>
+
+    <!-- Phòng "Luyện với người" (đang nói chuyện với người lạ vừa ghép). Mở và đóng bởi MatchNavigation.route theo trạng thái của MatchController. -->
+    <fragment
+        android:id="@+id/matchRoomFragment"
+        android:name="com.example.pairup.match.MatchRoomFragment"
+        tools:layout="@layout/fragment_match_room">
+
+        <!-- Đoạn chat riêng của hai người (đã có từ lúc ghép); tham số do MatchRoomFragment truyền bằng ChatFragment.argsFor -->
+        <action
+            android:id="@+id/action_match_room_to_chat"
+            app:destination="@id/chatThreadFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
+
+    <!-- Màn kết thúc buổi: đánh giá, lưu bạn luyện, nhắn tin, báo cáo, chặn, tìm tiếp -->
+    <fragment
+        android:id="@+id/matchEndedFragment"
+        android:name="com.example.pairup.match.MatchEndedFragment"
+        tools:layout="@layout/fragment_match_ended">
+
+        <action
+            android:id="@+id/action_match_ended_to_chat"
+            app:destination="@id/chatThreadFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <!--

@@ -26,6 +26,9 @@ import com.example.pairup.call.CallController;
 import com.example.pairup.call.CallState;
 import com.example.pairup.data.ProfileRepository;
 import com.example.pairup.data.SettingsSync;
+import com.example.pairup.match.MatchController;
+import com.example.pairup.match.MatchNavigation;
+import com.example.pairup.match.MatchState;
 import com.example.pairup.network.ApiClient;
 import com.example.pairup.push.PushTokens;
 import com.example.pairup.core.BaseActivity;
@@ -63,6 +66,7 @@ public class MainActivity extends BaseActivity {
                 }
             });
     private CallState.Phase lastCallPhase = CallState.Phase.IDLE;
+    private MatchState.Phase lastMatchPhase = MatchState.Phase.IDLE;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,7 +104,7 @@ public class MainActivity extends BaseActivity {
         // Nút "+" (btn_create) nằm trong bottom_bar_container nên ẩn/hiện theo thanh.
         View bottomBarContainer = findViewById(R.id.bottom_bar_container);
 
-        // Nút "+" mở màn Luyện với người (Figma 376:3710).
+        // Nút "+" mở màn Luyện với người (Figma 376:3710): chọn bộ lọc rồi ghép cặp thật với người lạ (MatchController). Đang trong buổi hoặc đang tìm thì FindPartnerFragment đi thẳng tới màn đó.
         findViewById(R.id.btn_create).setOnClickListener(v ->
                 navController.navigate(R.id.findPartnerFragment));
 
@@ -118,12 +122,11 @@ public class MainActivity extends BaseActivity {
             applyRootPadding(root);
         });
 
-        // TODO: nút "+" chưa có tính năng (tạo phòng / bắt đầu trò chuyện) -> chờ backend.
-
         // Thông báo đẩy: xin quyền (Android 13+), báo server mã thiết bị của máy này, và mở đoạn chat nếu app được mở từ một thông báo
         requestNotificationPermission();
         PushTokens.register();
         observeCall();
+        observeMatch();
         if (savedInstanceState == null) {
             handleIntent(getIntent());
         }
@@ -208,6 +211,32 @@ public class MainActivity extends BaseActivity {
         });
     }
 
+    /**
+     * Theo dõi LUYỆN VỚI NGƯỜI cho cả ứng dụng (như {@link #observeCall} với cuộc gọi bạn bè): mỗi lần giai đoạn đổi thì {@link MatchNavigation#route} đưa người dùng tới đúng màn
+     * (ghép được thì mở phòng, Next thì sang màn đang tìm, kết thúc thì mở màn kết thúc), dù họ đang ở màn nào. Chỉ phản ứng khi GIAI ĐOẠN đổi (trạng thái còn phát lại mỗi khi mic hoặc
+     * camera đổi), nên người dùng thu nhỏ phòng sang màn khác thì không bị kéo về. Lời báo lỗi của {@link MatchController} (không tìm được, Next lỗi...) hiện thành Toast ở đây.
+     */
+    private void observeMatch() {
+        MatchController controller = MatchController.get();
+        controller.state().observe(this, state -> {
+            MatchState.Phase phase = state.phase;
+            if (phase == lastMatchPhase) {
+                return;
+            }
+            MatchState.Phase before = lastMatchPhase;
+            lastMatchPhase = phase;
+            if (navController != null) {
+                MatchNavigation.route(navController, state, before == MatchState.Phase.MATCHED);
+            }
+        });
+        controller.messages().observe(this, event -> {
+            String message = event == null ? null : event.getContentIfNotHandled();
+            if (message != null) {
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     /** Câu báo khi cuộc gọi kết thúc không bình thường (không ai nghe, lỡ cuộc, lỗi); kết thúc bình thường thì trả null để không hiện gì. */
     private String callEndMessage(CallState state) {
         switch (state.endReason) {
@@ -240,6 +269,10 @@ public class MainActivity extends BaseActivity {
             if (CallController.get().isActive() && navController != null && navController.getCurrentDestination() != null
                     && navController.getCurrentDestination().getId() != R.id.callFragment) {
                 navController.navigate(R.id.callFragment);
+            } else if (MatchController.get().state().getValue() != null && navController != null
+                    && MatchController.get().state().getValue().phase == MatchState.Phase.MATCHED) {
+                // thông báo "đang trong cuộc gọi" cũng được dịch vụ nền bật cho buổi luyện với người: quay lại phòng
+                MatchNavigation.route(navController, MatchController.get().state().getValue(), false);
             }
         }
         openChatFromIntent(intent);

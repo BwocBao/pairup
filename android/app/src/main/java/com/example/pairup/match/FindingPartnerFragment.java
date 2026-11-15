@@ -25,8 +25,8 @@ import java.io.IOException;
 /**
  * Màn Đang tìm bạn luyện - Figma 379:2040.
  *
- * <p>Chỉ dựng giao diện chờ ghép cặp: nền GIF động giống màn chờ gọi video, hiển thị lại lựa chọn
- * ở màn trước và nút hủy. Chưa gọi API ghép cặp.
+ * <p>Màn chờ ghép cặp: nền GIF động giống màn chờ gọi video, hiển thị lại lựa chọn ở màn trước và nút hủy. Việc tìm do {@link MatchController} làm (màn này chỉ quan sát
+ * trạng thái): hủy thì {@link MatchController#leave}; trạng thái về rảnh thì tự lùi; ghép được thì {@code MainActivity} mở phòng.</p>
  */
 public class FindingPartnerFragment extends Fragment {
 
@@ -42,19 +42,30 @@ public class FindingPartnerFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         Bundle args = getArguments();
-        String level = args != null ? args.getString("level", "B1") : "B1";
-        String range = args != null
-                ? args.getString("range", getString(R.string.find_partner_range_same))
-                : getString(R.string.find_partner_range_same);
+        String level = args != null ? args.getString("level", "") : "";
+        String range = args != null ? args.getString("range", "") : "";
         String topics = args != null ? args.getString("topics", "") : "";
 
-        ((TextView) view.findViewById(R.id.tv_finding_summary))
-                .setText(getString(R.string.finding_partner_subtitle, level, range, topics));
+        // Có tóm tắt lựa chọn (đi từ màn bộ lọc) thì hiện; sau khi bấm Next hoặc khi mở lại giữa lúc đang tìm thì không có, hiện câu "Đang tìm người khác..."
+        TextView summary = view.findViewById(R.id.tv_finding_summary);
+        if (range.isEmpty()) {
+            summary.setText(R.string.match_finding_summary_next);
+        } else {
+            summary.setText(getString(R.string.finding_partner_subtitle, level, range, topics));
+        }
 
         setupBackdrop(view);
 
-        view.findViewById(R.id.btn_cancel).setOnClickListener(v ->
-                NavHostFragment.findNavController(this).navigateUp());
+        // Màn này chỉ ở khi đang tìm: đã hủy hoặc tìm lỗi (trạng thái về rảnh) thì lùi về; có người thì MainActivity#observeMatch mở phòng, đã kết thúc thì mở màn kết thúc
+        MatchController controller = MatchController.get();
+        controller.state().observe(getViewLifecycleOwner(), state -> {
+            if (state.phase == MatchState.Phase.IDLE) {
+                NavHostFragment.findNavController(this).navigateUp();
+            }
+        });
+
+        // Hủy tìm: về rảnh ngay (màn tự lùi theo trạng thái), server được báo; nếu đúng lúc đó đã ghép được thì server trả MATCHED và vào phòng luôn
+        view.findViewById(R.id.btn_cancel).setOnClickListener(v -> controller.leave());
     }
 
     @Override

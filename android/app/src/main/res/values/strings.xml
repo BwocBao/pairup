@@ -750,11 +750,13 @@
     <string name="find_partner_close_desc">Đóng</string>
     <string name="find_partner_level_title">Trình độ của bạn: %1$s</string>
     <string name="find_partner_level_subtitle">Ghép cùng với người từ %1$s đến %2$s</string>
-    <string name="find_partner_range_section">ĐỘ LỆCH TRÌNH ĐỘ CHẤP NHẬN</string>
+    <string name="find_partner_range_section">TRÌNH ĐỘ CHẤP NHẬN</string>
     <string name="find_partner_range_same">Cùng bậc</string>
-    <string name="find_partner_range_1">±1 bậc</string>
-    <string name="find_partner_range_2">±2 bậc</string>
-    <string name="find_partner_range_hint">Chọn rộng hơn sẽ ghép nhanh hơn</string>
+    <string name="find_partner_range_lower">Thấp hơn</string>
+    <string name="find_partner_range_higher">Cao hơn</string>
+    <string name="find_partner_range_hint">Chọn nhiều hơn sẽ ghép nhanh hơn</string>
+    <string name="find_partner_range_min">Chọn ít nhất một mục</string>
+    <string name="find_partner_level_subtitle_more">và từ %1$s đến %2$s</string>
     <string name="find_partner_topics_section">CHỦ ĐỀ MUỐN NÓI</string>
     <string name="find_partner_topic_tech">Công nghệ</string>
     <string name="find_partner_topic_work">Công việc</string>

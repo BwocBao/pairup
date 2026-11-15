@@ -303,4 +303,15 @@
         <item name="android:textSize">27sp</item>
     </style>
 
+    <!-- Nút chữ của màn kết thúc buổi "Luyện với người": chỉ đặt kiểu chữ; kích thước và lề (layout_*) khai báo ở từng nút vì style không đặt được layout_* -->
+    <style name="MatchEndedButton">
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">@font/inter_medium</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
 </resources>

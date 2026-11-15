@@ -3,35 +3,50 @@ package com.example.pairup.match;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
-
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
-
 import com.example.pairup.R;
-
+import com.example.pairup.data.AuthRepository;
+import com.example.pairup.data.MatchRepository;
+import com.example.pairup.data.ProfileRepository;
+import com.example.pairup.main.MainActivity;
+import com.example.pairup.network.ApiModels.MatchPreferences;
+import com.example.pairup.network.ApiModels.User;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Màn Luyện với người - Figma 376:3710.
+ * Màn Luyện với người - Figma 376:3710: chọn trình độ chấp nhận ("Cùng bậc / Thấp hơn / Cao hơn", chọn nhiều, ít nhất một) và chủ đề muốn nói (nhiều lựa chọn), bấm "Tìm bạn luyện" để vào hàng đợi.
  *
- * <p>Chỉ dựng giao diện: chọn độ lệch trình độ (một lựa chọn) và chủ đề muốn nói (nhiều lựa chọn),
- * bấm "Tìm bạn luyện" để sang màn đang tìm. Chưa gọi API ghép cặp.
+ * <p>Nối với backend: trình độ của mình lấy từ hồ sơ ({@code GET /api/users/me}), bộ lọc đã lưu lấy từ {@code GET /api/match/preferences} và lưu lại bằng
+ * {@code PUT /api/match/preferences} trước khi tìm. Bấm tìm: lưu bộ lọc, xin quyền camera và micro, rồi {@link MatchController#join} và sang màn đang tìm. Đã có buổi hoặc đang tìm
+ * (ví dụ vừa thu nhỏ phòng rồi bấm "+") thì đi thẳng tới màn tương ứng thay vì hiện bộ lọc.</p>
+ *
+ * <p>Hai điều cần biết về cách quy đổi sang server (xem {@link MatchRange}): (1) server ghép theo BẬC (A, B, C), ba nút trình độ khớp một-một với ba cờ matchSame, matchLower, matchHigher;
+ * (2) giao diện có sáu chủ đề, server có mười, sáu chủ đề này khớp mã {@code TECH, WORK, TRAVEL, MUSIC, MOVIES, FOOD}; tối đa 5 chủ đề mỗi lần chọn.</p>
  */
 public class FindPartnerFragment extends Fragment {
 
-    /** Trình độ hiện tại - tạm cố định cho phần giao diện. */
-    private static final String LEVEL = "B1";
-    private static final String LEVEL_NEXT = "B2";
+    private static final int MAX_TOPICS = 5;
 
-    private final Map<Integer, String> rangeChips = new LinkedHashMap<>();
+    private final MatchRepository matches = new MatchRepository();
+    private final ProfileRepository profile = new ProfileRepository();
+
+    /** Ba chip trình độ theo thứ tự: cùng bậc, thấp hơn, cao hơn (chỉ số khớp với {@link #rangeOn}). */
+    private final int[] rangeChips = {R.id.chip_range_same, R.id.chip_range_lower, R.id.chip_range_higher};
+    /** Cờ đang bật của ba chip trên; mặc định chỉ cùng bậc (giống mặc định của server). */
+    private final boolean[] rangeOn = {true, false, false};
+    /** Chip chủ đề -> mã chủ đề của server. */
     private final Map<Integer, String> topicChips = new LinkedHashMap<>();
     private final List<String> selectedTopics = new ArrayList<>();
-    private String selectedRange;
+    /** Trình độ của mình ("B1"); null khi chưa tải xong. */
+    @Nullable
+    private String level;
 
     public FindPartnerFragment() {
         super(R.layout.fragment_find_partner);
@@ -41,75 +56,231 @@ public class FindPartnerFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        ((TextView) view.findViewById(R.id.tv_level_title))
-                .setText(getString(R.string.find_partner_level_title, LEVEL));
-        ((TextView) view.findViewById(R.id.tv_level_subtitle))
-                .setText(getString(R.string.find_partner_level_subtitle, LEVEL, LEVEL_NEXT));
-
-        rangeChips.put(R.id.chip_range_same, getString(R.string.find_partner_range_same));
-        rangeChips.put(R.id.chip_range_1, getString(R.string.find_partner_range_1));
-        rangeChips.put(R.id.chip_range_2, getString(R.string.find_partner_range_2));
-        if (selectedRange == null) {
-            selectedRange = getString(R.string.find_partner_range_same);
-        }
-        for (Integer chipId : rangeChips.keySet()) {
-            view.findViewById(chipId).setOnClickListener(v -> selectRange(view, chipId));
-            if (rangeChips.get(chipId).equals(selectedRange)) {
-                selectRange(view, chipId);
+        // Đang trong buổi hoặc đang tìm (ví dụ thu nhỏ rồi bấm "+" lại): đi thẳng tới màn đó, không hiện bộ lọc
+        MatchState current = MatchController.get().state().getValue();
+        if (current != null) {
+            if (current.phase == MatchState.Phase.MATCHED) {
+                MatchNavigation.route(NavHostFragment.findNavController(this), current, false);
+                return;
+            }
+            if (current.phase == MatchState.Phase.SEARCHING) {
+                // không có tóm tắt (bộ lọc đang áp dụng chưa tải): màn đang tìm tự ẩn dòng tóm tắt khi thiếu tham số
+                NavHostFragment.findNavController(this).navigate(R.id.action_findPartner_to_finding, new Bundle());
+                return;
             }
         }
 
-        topicChips.put(R.id.chip_topic_tech, getString(R.string.find_partner_topic_tech));
-        topicChips.put(R.id.chip_topic_work, getString(R.string.find_partner_topic_work));
-        topicChips.put(R.id.chip_topic_travel, getString(R.string.find_partner_topic_travel));
-        topicChips.put(R.id.chip_topic_music, getString(R.string.find_partner_topic_music));
-        topicChips.put(R.id.chip_topic_film, getString(R.string.find_partner_topic_film));
-        topicChips.put(R.id.chip_topic_food, getString(R.string.find_partner_topic_food));
+        for (int i = 0; i < rangeChips.length; i++) {
+            final int index = i;
+            view.findViewById(rangeChips[i]).setOnClickListener(v -> toggleRange(view, index));
+        }
+        paintRange(view);
+
+        topicChips.put(R.id.chip_topic_tech, "TECH");
+        topicChips.put(R.id.chip_topic_work, "WORK");
+        topicChips.put(R.id.chip_topic_travel, "TRAVEL");
+        topicChips.put(R.id.chip_topic_music, "MUSIC");
+        topicChips.put(R.id.chip_topic_film, "MOVIES");
+        topicChips.put(R.id.chip_topic_food, "FOOD");
         for (Integer chipId : topicChips.keySet()) {
             view.findViewById(chipId).setOnClickListener(v -> toggleTopic(view, chipId));
-            if (selectedTopics.contains(topicChips.get(chipId))) {
-                view.findViewById(chipId)
-                        .setBackgroundResource(R.drawable.bg_partner_topic_chip_selected);
-            }
         }
 
-        view.findViewById(R.id.btn_close).setOnClickListener(v ->
-                NavHostFragment.findNavController(this).navigateUp());
+        view.findViewById(R.id.btn_close).setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
+        view.findViewById(R.id.btn_find).setOnClickListener(v -> onFind(view));
 
-        view.findViewById(R.id.btn_find).setOnClickListener(v -> openFindingScreen());
+        showLevel(view);
+        loadLevel(view);
+        loadPreferences(view);
     }
 
-    private void selectRange(View root, int chipId) {
-        selectedRange = rangeChips.get(chipId);
-        for (Integer id : rangeChips.keySet()) {
-            root.findViewById(id).setBackgroundResource(id == chipId
-                    ? R.drawable.bg_partner_level_chip_selected
-                    : R.drawable.bg_partner_level_chip);
+    // ------------------------------------------------------------------ dữ liệu từ server
+
+    /** Trình độ của mình lấy từ hồ sơ; lỗi thì giữ dấu "…" (vẫn tìm được, server dùng trình độ trong hồ sơ). */
+    private void loadLevel(@NonNull View view) {
+        profile.me(new AuthRepository.Callback<User>() {
+            @Override
+            public void onSuccess(User user) {
+                if (!isAdded()) {
+                    return;
+                }
+                level = user.level;
+                showLevel(view);
+            }
+
+            @Override
+            public void onError(String message) {
+            }
+        });
+    }
+
+    /** Bộ lọc đã lưu: chọn lại trình độ và chủ đề như lần trước. */
+    private void loadPreferences(@NonNull View view) {
+        matches.preferences(new AuthRepository.Callback<MatchPreferences>() {
+            @Override
+            public void onSuccess(MatchPreferences prefs) {
+                if (!isAdded()) {
+                    return;
+                }
+                rangeOn[0] = prefs.matchSame;
+                rangeOn[1] = prefs.matchLower;
+                rangeOn[2] = prefs.matchHigher;
+                if (rangeFlags().isNone()) {
+                    rangeOn[0] = true;      // server luôn có ít nhất một cờ; phòng dữ liệu lạ
+                }
+                paintRange(view);
+                selectedTopics.clear();
+                if (prefs.topics != null) {
+                    for (String code : prefs.topics) {
+                        if (topicChips.containsValue(code) && selectedTopics.size() < MAX_TOPICS) {
+                            selectedTopics.add(code);
+                        }
+                    }
+                }
+                for (Map.Entry<Integer, String> e : topicChips.entrySet()) {
+                    paintTopic(view, e.getKey(), selectedTopics.contains(e.getValue()));
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                // chưa tải được bộ lọc cũ: dùng lựa chọn mặc định, người dùng chọn lại được
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ chọn trên giao diện
+
+    /** Bật hoặc tắt một chip trình độ. Chip cuối cùng đang bật không tắt được (server cần ít nhất một cờ): báo nhẹ và giữ nguyên. */
+    private void toggleRange(View root, int index) {
+        if (rangeOn[index] && !hasAnotherRangeOn(index)) {
+            Toast.makeText(requireContext(), R.string.find_partner_range_min, Toast.LENGTH_SHORT).show();
+            return;
         }
+        rangeOn[index] = !rangeOn[index];
+        paintRange(root);
+    }
+
+    private boolean hasAnotherRangeOn(int index) {
+        for (int i = 0; i < rangeOn.length; i++) {
+            if (i != index && rangeOn[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void paintRange(View root) {
+        for (int i = 0; i < rangeChips.length; i++) {
+            root.findViewById(rangeChips[i]).setBackgroundResource(rangeOn[i] ? R.drawable.bg_partner_level_chip_selected : R.drawable.bg_partner_level_chip);
+        }
+        showLevel(root);
+    }
+
+    private MatchRange.Flags rangeFlags() {
+        return new MatchRange.Flags(rangeOn[0], rangeOn[1], rangeOn[2]);
     }
 
     private void toggleTopic(View root, int chipId) {
-        String topic = topicChips.get(chipId);
-        boolean selected = !selectedTopics.remove(topic);
+        String code = topicChips.get(chipId);
+        boolean selected = !selectedTopics.remove(code);
         if (selected) {
-            selectedTopics.add(topic);
+            if (selectedTopics.size() >= MAX_TOPICS) {
+                Toast.makeText(requireContext(), R.string.find_partner_topics_max, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            selectedTopics.add(code);
         }
-        root.findViewById(chipId).setBackgroundResource(selected
-                ? R.drawable.bg_partner_topic_chip_selected
-                : R.drawable.bg_partner_topic_chip);
+        paintTopic(root, chipId, selected);
     }
 
-    private void openFindingScreen() {
-        String topics = selectedTopics.isEmpty()
-                ? getString(R.string.finding_partner_no_topic)
-                : String.join(", ", selectedTopics);
+    private void paintTopic(View root, int chipId, boolean selected) {
+        root.findViewById(chipId).setBackgroundResource(selected ? R.drawable.bg_partner_topic_chip_selected : R.drawable.bg_partner_topic_chip);
+    }
 
+    /** "Trình độ của bạn: B1" và "Ghép cùng với người từ B1 đến B2" theo các chip đang bật (hai dải nếu các bậc chọn không liền nhau). */
+    private void showLevel(@NonNull View view) {
+        String shown = level == null ? "…" : level;
+        ((TextView) view.findViewById(R.id.tv_level_title)).setText(getString(R.string.find_partner_level_title, shown));
+        TextView subtitle = (TextView) view.findViewById(R.id.tv_level_subtitle);
+        if (level == null) {
+            subtitle.setText(getString(R.string.find_partner_level_subtitle, "…", "…"));
+            return;
+        }
+        List<String[]> spans = MatchRange.levelSpans(level, rangeFlags());
+        StringBuilder text = new StringBuilder(getString(R.string.find_partner_level_subtitle, spans.get(0)[0], spans.get(0)[1]));
+        for (int i = 1; i < spans.size(); i++) {
+            text.append(' ').append(getString(R.string.find_partner_level_subtitle_more, spans.get(i)[0], spans.get(i)[1]));
+        }
+        subtitle.setText(text);
+    }
+
+    // ------------------------------------------------------------------ bấm tìm
+
+    /** Lưu bộ lọc lên server (lỗi thì báo và không tìm), xin quyền camera và micro, rồi vào hàng đợi và sang màn đang tìm. */
+    private void onFind(@NonNull View view) {
+        View button = view.findViewById(R.id.btn_find);
+        button.setEnabled(false);
+        MatchRange.Flags flags = rangeFlags();
+        List<String> topics = new ArrayList<>();
+        for (String code : topicChips.values()) {
+            if (selectedTopics.contains(code)) {
+                topics.add(code);       // giữ thứ tự chip trên màn hình
+            }
+        }
+        matches.updatePreferences(flags.same, flags.lower, flags.higher, topics, new AuthRepository.Callback<MatchPreferences>() {
+            @Override
+            public void onSuccess(MatchPreferences saved) {
+                if (!isAdded()) {
+                    return;
+                }
+                ((MainActivity) requireActivity()).withCallPermissions(FindPartnerFragment.this::startSearching);
+                button.setEnabled(true);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isAdded()) {
+                    Toast.makeText(requireContext(), getString(R.string.match_save_prefs_failed, message), Toast.LENGTH_SHORT).show();
+                    button.setEnabled(true);
+                }
+            }
+        });
+    }
+
+    private void startSearching() {
+        if (!isAdded()) {
+            return;
+        }
+        MatchController.get().join();
+        NavHostFragment.findNavController(this).navigate(R.id.action_findPartner_to_finding, summaryArgs());
+    }
+
+    /** Dòng tóm tắt lựa chọn cho màn đang tìm: trình độ, các chip trình độ chấp nhận, chủ đề. */
+    @NonNull
+    private Bundle summaryArgs() {
+        List<String> names = new ArrayList<>();
+        for (String code : selectedTopics) {
+            String name = MatchTopicNames.nameOf(requireContext(), code);
+            if (name != null) {
+                names.add(name);
+            }
+        }
+        List<String> ranges = new ArrayList<>();
+        if (rangeOn[0]) {
+            ranges.add(getString(R.string.find_partner_range_same));
+        }
+        if (rangeOn[1]) {
+            ranges.add(getString(R.string.find_partner_range_lower));
+        }
+        if (rangeOn[2]) {
+            ranges.add(getString(R.string.find_partner_range_higher));
+        }
+        String range = String.join(", ", ranges);
         Bundle args = new Bundle();
-        args.putString("level", LEVEL);
-        args.putString("range", selectedRange);
-        args.putString("topics", topics);
-
-        NavHostFragment.findNavController(this)
-                .navigate(R.id.action_findPartner_to_finding, args);
+        args.putString("level", level == null ? "" : level);
+        args.putString("range", range);
+        args.putString("topics", names.isEmpty() ? getString(R.string.finding_partner_no_topic) : String.join(", ", names));
+        return args;
     }
 }

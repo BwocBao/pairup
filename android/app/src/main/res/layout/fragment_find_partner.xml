@@ -137,7 +137,7 @@
                     android:textSize="14sp" />
 
                 <TextView
-                    android:id="@+id/chip_range_1"
+                    android:id="@+id/chip_range_lower"
                     android:layout_width="wrap_content"
                     android:layout_height="33dp"
                     android:layout_marginStart="17dp"
@@ -148,12 +148,12 @@
                     android:gravity="center"
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
-                    android:text="@string/find_partner_range_1"
+                    android:text="@string/find_partner_range_lower"
                     android:textColor="@color/white"
                     android:textSize="14sp" />
 
                 <TextView
-                    android:id="@+id/chip_range_2"
+                    android:id="@+id/chip_range_higher"
                     android:layout_width="wrap_content"
                     android:layout_height="33dp"
                     android:layout_marginStart="17dp"
@@ -164,7 +164,7 @@
                     android:gravity="center"
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
-                    android:text="@string/find_partner_range_2"
+                    android:text="@string/find_partner_range_higher"
                     android:textColor="@color/white"
                     android:textSize="14sp" />
             </LinearLayout>
