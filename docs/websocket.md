@@ -89,6 +89,7 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | Server trả | `/user/queue/call` | `{"type":"INVITE" / "ACCEPTED" / "REJECTED" / "CANCELLED" / "EXPIRED" / "ENDED", "callId":"...", "conversationId":12, "peer":{...}, ...}` | Cuộc gọi video: đổ chuông, đã nhận, từ chối, hủy, hết hạn, kết thúc (mục 12) |
 | Server trả | `/user/queue/match` | `{"type":"MATCH_FOUND","session":{...}}` | Đã tìm được người luyện, kèm `conversationId` (chat trong lúc gọi) và thông tin vào phòng gọi của riêng bạn (mục 13) |
 | Server trả | `/user/queue/session` | `{"type":"PEER_DISCONNECTED" / "PEER_RECONNECTED" / "PEER_MEDIA" / "SESSION_ENDED", "sessionId":"...", ...}` | Người kia rớt mạng, quay lại, bật/tắt mic hoặc camera, hoặc buổi luyện đã kết thúc (mục 13) |
+| Server trả | `/user/queue/presence` | `{"type":"PRESENCE","userId":7,"online":true}` | Một **người bạn** vừa online hoặc offline (mục 14) |
 
 Gia sư AI (Module 4, chưa làm) sẽ thêm `/app/ai/say`, `/app/ai/interrupt`, `/app/ai/hint` và `/user/queue/ai` vào bảng này (xem đặc tả). Không có kênh chat riêng cho phòng luyện: chat lúc gọi dùng chính tin nhắn riêng (mục 9, 13).
 
@@ -341,3 +342,34 @@ Sự kiện **chỉ đẩy sau khi dữ liệu đã lưu xong**, và người b�
 
 ### Ghi chú vận hành
 Việc theo dõi mất kết nối nằm trong RAM của từng bản server: chạy nhiều bản server cùng lúc thì mỗi bản chỉ thấy kết nối của chính nó. Hiện chỉ chạy một bản nên chưa vấn đề; khi mở rộng cần chuyển sổ này sang Redis.
+
+## 14. Trạng thái online của bạn bè
+
+Server biết ai đang online nhờ chính kết nối WebSocket (không có API "ping" riêng): **online = đang có ít nhất một kết nối WebSocket đã `CONNECT`**. App chỉ nối khi đang mở và ngắt khi ra nền, nên "online" nghĩa là **đang mở app**, người đã thu nhỏ app hiện offline.
+
+### Ai thấy ai
+
+Người A thấy người B online khi **cả bốn** điều kiện cùng đúng: A và B là **bạn bè** (`friendStatus = FRIENDS`, người lạ vừa ghép cặp không thấy nhau), B đang có kết nối, B **chưa tắt** công tắc "Hiện trạng thái online" (`showOnline` trong `PUT /api/users/me/settings`, mặc định bật), và hai bên **không chặn nhau**. Không có "hoạt động lần cuối": chủ ý không lưu và không hiện.
+
+### Lấy trạng thái lúc mở màn (REST)
+
+- `GET /api/conversations` và `GET /api/conversations/{id}`: mỗi cuộc trò chuyện có `peerOnline` (true/false) cho **người kia đối với mình**.
+- `GET /api/goals/today`: `onlineFriends` là **số bạn bè đang online** (thẻ "N bạn luyện đang online").
+
+### Cập nhật trực tiếp: `/user/queue/presence`
+
+Đăng ký kênh này sau khi kết nối. Mỗi sự kiện: `{"type":"PRESENCE","userId":7,"online":true}`, `userId` so với `peer.id` của cuộc trò chuyện. Server chỉ gửi cho **bạn bè đang online** của người đó.
+
+| Khi nào | Sự kiện |
+|---|---|
+| Bạn bè mở kết nối đầu tiên | `online: true` **ngay** |
+| Bạn bè đóng kết nối cuối cùng | `online: false` sau **10 giây** (`pairup.presence.offline-grace`), và chỉ khi lúc đó họ vẫn chưa nối lại. Mạng chập chờn hoặc nối lại nhanh thì **không có sự kiện nào**, chấm xanh không nhấp nháy |
+| Bạn bè đổi công tắc "Hiện trạng thái online" | Tắt: `online: false` ngay. Bật (khi đang online): `online: true` ngay |
+| Hai người vừa thành bạn | Mỗi người nhận `online: true` của người kia nếu họ đang online |
+| Hủy bạn hoặc chặn | Mỗi người nhận `online: false` của người kia (chấm biến mất) |
+
+Nên: tải `peerOnline` từ REST khi mở màn rồi cộng sự kiện này; **nối lại WebSocket thì tải lại** danh sách (sự kiện lỡ trong lúc mất mạng không được gửi bù, app tự đồng bộ bằng REST).
+
+### Ghi chú vận hành
+
+Sổ "ai đang có kết nối" nằm trong RAM của MỘT bản server (`WebSocketSessionRegistry`), đọc qua giao diện `PresenceStore`. Chạy nhiều bản backend thì phải viết thêm bản dùng Redis (khóa `presence:{userId}` có hạn sống) **và** chuyển cả tầng WebSocket sang bộ trung chuyển dùng chung; chỉ đổi riêng phần online thì chưa đủ. Lịch "chờ báo offline" cũng nằm trong RAM, khởi động lại server thì mất, app tự đồng bộ lại khi nối lại.

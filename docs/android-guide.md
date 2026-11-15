@@ -452,7 +452,7 @@ Thẻ "Mục tiêu hôm nay" ở **Trang chủ** và màn **Mục tiêu hôm nay
 
 | `state` | Màn hình | Hiển thị |
 |---|---|---|
-| `NOT_STARTED` | Mục tiêu hôm nay: **Chưa đạt** | `0/10 phút`. Nếu `streak.atRisk` thì hiện khung cảnh báo "Chuỗi **N** ngày sẽ mất nếu bạn không luyện trước 24:00 hôm nay" (N = `streak.current`). Mục "Bắt đầu nhanh": hai nút điều hướng sang màn luyện với AI / luyện với người (backend chưa có gợi ý kịch bản và số bạn đang online, nên dùng nút tĩnh) |
+| `NOT_STARTED` | Mục tiêu hôm nay: **Chưa đạt** | `0/10 phút`. Nếu `streak.atRisk` thì hiện khung cảnh báo "Chuỗi **N** ngày sẽ mất nếu bạn không luyện trước 24:00 hôm nay" (N = `streak.current`). Mục "Bắt đầu nhanh": hai nút điều hướng sang màn luyện với AI / luyện với người (backend chưa có gợi ý kịch bản nên dùng nút tĩnh; số bạn đang online lấy từ `onlineFriends`, mục 6.12) |
 | `IN_PROGRESS` | Mục tiêu hôm nay: **Đang đạt** | Vòng tròn `7/10 phút`. Dòng "Còn **3 phút** để giữ chuỗi **12 ngày**" (chỉ hiện khi `streak.current > 0`). Mục "Hôm nay bạn đã luyện" = `sessions` |
 | `ACHIEVED` | Mục tiêu hôm nay: **Đã đạt** | "Đạt mục tiêu hôm nay! Bạn đã luyện nói **10 phút**", thẻ "**12** ngày liên tiếp / Kỷ lục của bạn: **15** ngày" (`streak.current`, `streak.best`) |
 
@@ -506,7 +506,7 @@ Mỗi lần gọi `POST` trả `counted` (false nếu dưới 30 giây) và `tod
 ### 6.2 Vòng đời kết nối WebSocket
 Tạo **một** `PairUpStompClient` dùng chung cả app (ví dụ trong một lớp `RealtimeManager`), không tạo mỗi màn một cái (server giới hạn 5 kết nối mỗi người).
 
-> **Đã làm sẵn trong app:** `data/ChatRealtime.java` (nối khi có màn đang hiện và đã đăng nhập, ngắt khi ra nền hoặc đăng xuất, mỗi lần nối tạo client mới, phát sự kiện về main thread), `data/ChatRepository.java` (REST), `chat/MessagesViewModel` (danh sách) và `chat/ChatViewModel` (một đoạn chat: gửi với `clientMsgId`, đang gửi / gửi lỗi / đã xem, đang nhập, lấy bù, tải tin cũ, chặn). Màn Tin nhắn, Tìm chat và Đoạn chat đã dùng dữ liệu thật; dữ liệu mẫu `ChatSampleData` đã bỏ. Đã có thêm: nút kết bạn, hẹn lịch luyện (báo thức trên máy). Gửi ảnh, sửa, thu hồi tin (mục 6.4b) đã nối ngày 11/11/2026. Dịch bằng ML Kit đã làm ngày 15/11/2026 (mục 7.3). Chưa làm: trạng thái online của người khác (server chưa có, dải "đang online" đang ẩn); xem ảnh chat phóng to toàn màn hình.
+> **Đã làm sẵn trong app:** `data/ChatRealtime.java` (nối khi có màn đang hiện và đã đăng nhập, ngắt khi ra nền hoặc đăng xuất, mỗi lần nối tạo client mới, phát sự kiện về main thread), `data/ChatRepository.java` (REST), `chat/MessagesViewModel` (danh sách) và `chat/ChatViewModel` (một đoạn chat: gửi với `clientMsgId`, đang gửi / gửi lỗi / đã xem, đang nhập, lấy bù, tải tin cũ, chặn). Màn Tin nhắn, Tìm chat và Đoạn chat đã dùng dữ liệu thật; dữ liệu mẫu `ChatSampleData` đã bỏ. Đã có thêm: nút kết bạn, hẹn lịch luyện (báo thức trên máy). Gửi ảnh, sửa, thu hồi tin (mục 6.4b) đã nối ngày 11/11/2026. Dịch bằng ML Kit đã làm ngày 15/11/2026 (mục 7.3). Trạng thái online của bạn bè đã nối ngày 15/11/2026 (mục 6.12). Chưa làm: xem ảnh chat phóng to toàn màn hình.
 
 ```java
 PairUpStompClient ws = new PairUpStompClient(BuildConfig.WS_URL, client.http, client.session, new PairUpStompClient.Listener() {
@@ -793,6 +793,27 @@ Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (m
 **`POST /api/feedback`:** body `{ "type": "SUGGESTION" | "BUG", "content": "...", "rating": 4, "areas": ["CALL", "NOTIFICATION"] }` (`rating` và `areas` tùy chọn). Nối với `FeedbackFragment`: tab Góp ý gửi `type = SUGGESTION` kèm số sao (`rating` 1 đến 5); tab Báo lỗi gửi `type = BUG` kèm các chip đã chọn (`areas`: `LOGIN`, `MATCHING`, `AI_TUTOR`, `CALL`, `NOTIFICATION`, chọn nhiều được). `content` 1 đến 2000 ký tự. Trả `201` kèm `id`; sai dữ liệu `400 VALIDATION_ERROR`; tối đa 5 lần mỗi giờ (`429`).
 
 **`POST /api/feedback/{id}/screenshot`** (phần "Ảnh chụp màn hình (nếu có)"): gọi **ngay sau** `POST /api/feedback` với `id` vừa nhận, chỉ khi người dùng có chọn ảnh. `multipart/form-data`, một phần tên đúng là `file` (cùng cách tải ảnh đại diện, mục 5.2, kể cả `ImageCompressor`), chỉ **JPEG hoặc PNG**, tối đa **2 MB**, mỗi cạnh từ 64 đến 4096 điểm ảnh. Ảnh chụp màn hình điện thoại để PNG nguyên bản thường quá 2 MB, nên **nén bằng `Bitmap.compress(JPEG, 80, ...)`** trước khi gửi. Server thu nhỏ cho cạnh dài tối đa 1600 điểm ảnh (giữ nguyên tỉ lệ, không cắt) và xóa EXIF. Trả `200` kèm `id` và `screenshotUrl`. Lỗi: `400 INVALID_IMAGE`, `404 NOT_FOUND` (không phải góp ý của bạn), `413 PAYLOAD_TOO_LARGE`, `429` (tối đa 10 ảnh mỗi giờ), `502 SCREENSHOT_UPLOAD_FAILED` (Cloudinary lỗi), `503 STORAGE_UNAVAILABLE`. **Gửi ảnh lỗi thì góp ý đã gửi vẫn còn** (chỉ thiếu ảnh): báo "đã gửi góp ý nhưng chưa đính kèm được ảnh" và cho thử lại ảnh; gửi lại ảnh cho cùng `id` là thay ảnh cũ. Nhóm phát triển xem ảnh ở web admin.
+
+### 6.12 Trạng thái online của bạn bè ✅
+
+Chấm xanh ở danh sách chat, dòng "Online" ở đầu đoạn chat và thẻ "N bạn luyện đang online" ở màn Mục tiêu hôm nay. Chi tiết quy tắc và sự kiện: `docs/websocket.md` mục 14.
+
+| Việc | API |
+|---|---|
+| Lúc mở màn: người kia đang online không | `peerOnline` trong `GET /api/conversations` và `GET /api/conversations/{id}` |
+| Số bạn đang online (màn Mục tiêu hôm nay) | `onlineFriends` trong `GET /api/goals/today` |
+| Cập nhật tức thì khi bạn online hoặc offline | WebSocket `/user/queue/presence`: `{"type":"PRESENCE","userId":7,"online":true}` |
+| Người dùng tắt hoặc bật "Hiện trạng thái online" | `PUT /api/users/me/settings` với `{"showOnline": false}` (công tắc ở Cài đặt, mục Quyền riêng tư) |
+
+**Ai thấy ai:** chỉ **bạn bè** (`friendStatus = FRIENDS`), và chỉ khi họ đang mở app, chưa tắt công tắc, hai bên không chặn nhau. Người lạ vừa ghép cặp luôn là `false`. Không có "hoạt động lần cuối".
+
+**Cách app đã nối:** `ChatRealtime` đăng ký `/user/queue/presence` và gọi `onPresenceEvent`. `MessagesViewModel` đọc `peerOnline` khi tải danh sách và áp sự kiện bằng `PresenceUpdates` (logic thuần, có test) để đổi chấm của đúng dòng không cần tải lại. `ChatViewModel` lấy `peerOnline` cùng lúc với trạng thái kết bạn (mở màn và mỗi lần nối lại) rồi theo sự kiện; `ChatFragment` hiện hoặc ẩn "Online" và chấm xanh trên avatar. `GoalSummary.onlineFriends` hiện ở thẻ "Luyện với người" của trạng thái "Chưa đạt" khi lớn hơn 0.
+
+**Lưu ý:**
+- Online nghĩa là **đang mở app** (app ngắt WebSocket khi ra nền), nên người thu nhỏ app hiện offline.
+- Server báo offline **trễ 10 giây** và không báo gì nếu bạn nối lại trong lúc chờ, nên chấm không nhấp nháy khi mạng chập chờn.
+- Nối lại WebSocket thì phải tải lại `peerOnline` (sự kiện lỡ lúc mất mạng không được gửi bù). Danh sách chat và đoạn chat đã tự làm việc này.
+- Số bạn online ở màn Mục tiêu hôm nay chỉ cập nhật khi tải lại màn, không cập nhật trực tiếp.
 
 ## 7. Các module chưa có backend 🚧
 
