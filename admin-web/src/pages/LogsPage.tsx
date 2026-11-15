@@ -10,6 +10,9 @@ function Target({ entry }: { entry: LogEntry }) {
   if (entry.targetType === "USER") {
     return <Link to={`/users/${entry.targetId}`}>Người dùng #{entry.targetId}</Link>;
   }
+  if (entry.targetType === "TOPIC") {
+    return <Link to="/topics">Chủ đề {entry.targetId}</Link>;
+  }
   return <Link to={`/reports/${entry.targetId}`}>Báo cáo #{entry.targetId}</Link>;
 }
 

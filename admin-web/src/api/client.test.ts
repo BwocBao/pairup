@@ -120,6 +120,19 @@ describe("ApiClient", () => {
     expect(listener).toHaveBeenLastCalledWith(null);
   });
 
+  it("put gửi PUT kèm thân JSON và token", async () => {
+    fetchMock.mockResolvedValueOnce(reply(200, session("tok"))).mockResolvedValueOnce(reply(200, { code: "TRAVEL" }));
+    const client = new ApiClient(BASE);
+    await client.login("a@b.c", "x");
+
+    await expect(client.put("/api/admin/topics/TRAVEL", { active: false })).resolves.toEqual({ code: "TRAVEL" });
+
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(String(url)).toBe(BASE + "/api/admin/topics/TRAVEL");
+    expect(init.method).toBe("PUT");
+    expect(init.body).toBe(JSON.stringify({ active: false }));
+  });
+
   it("lỗi khác 401 (403, 409...) không làm mới và được ném nguyên mã nghiệp vụ", async () => {
     fetchMock
       .mockResolvedValueOnce(reply(200, session("tok")))

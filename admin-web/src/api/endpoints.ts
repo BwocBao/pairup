@@ -11,6 +11,8 @@ import type {
   SafetyMetrics,
   SessionPage,
   SystemMetrics,
+  TopicList,
+  AdminTopic,
   UserDetail,
   UserPage,
 } from "./types";
@@ -42,6 +44,13 @@ export const logsApi = {
 
 export const feedbackApi = {
   list: (p: { type?: string; area?: string; before?: number; limit?: number }) => api.get<FeedbackPage>("/api/admin/feedback", p),
+};
+
+export const topicsApi = {
+  list: () => api.get<TopicList>("/api/admin/topics"),
+  create: (body: { code: string; name: string }) => api.post<AdminTopic>("/api/admin/topics", body),
+  update: (code: string, body: { name?: string; active?: boolean }) => api.put<AdminTopic>(`/api/admin/topics/${encodeURIComponent(code)}`, body),
+  move: (code: string, direction: "UP" | "DOWN") => api.post<TopicList>(`/api/admin/topics/${encodeURIComponent(code)}/move`, { direction }),
 };
 
 export const metricsApi = {

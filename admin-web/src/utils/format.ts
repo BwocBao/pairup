@@ -72,6 +72,11 @@ export const ACTION_LABEL: Record<string, string> = {
   UNBAN_USER: "Mở khóa tài khoản",
   RESOLVE_REPORT: "Xác nhận vi phạm",
   IGNORE_REPORT: "Bỏ qua báo cáo",
+  CREATE_TOPIC: "Thêm chủ đề",
+  UPDATE_TOPIC: "Đổi tên chủ đề",
+  HIDE_TOPIC: "Ẩn chủ đề",
+  SHOW_TOPIC: "Hiện lại chủ đề",
+  MOVE_TOPIC: "Đổi thứ tự chủ đề",
 };
 
 export const SESSION_STATUS_LABEL: Record<string, string> = {

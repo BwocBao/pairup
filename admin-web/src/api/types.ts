@@ -188,7 +188,30 @@ export interface SessionPage {
   total: number;
 }
 
-export type LogAction = "BAN_USER" | "UNBAN_USER" | "RESOLVE_REPORT" | "IGNORE_REPORT";
+export type LogAction =
+  | "BAN_USER"
+  | "UNBAN_USER"
+  | "RESOLVE_REPORT"
+  | "IGNORE_REPORT"
+  | "CREATE_TOPIC"
+  | "UPDATE_TOPIC"
+  | "HIDE_TOPIC"
+  | "SHOW_TOPIC"
+  | "MOVE_TOPIC";
+
+/** Chủ đề muốn nói ở màn "Luyện với người" (kể cả chủ đề đã ẩn). */
+export interface AdminTopic {
+  code: string;
+  name: string;
+  sortOrder: number;
+  active: boolean;
+  /** Số người đang lưu chủ đề này trong bộ lọc ghép cặp. */
+  usersCount: number;
+}
+
+export interface TopicList {
+  items: AdminTopic[];
+}
 
 export interface LogEntry {
   id: number;
@@ -196,7 +219,7 @@ export interface LogEntry {
   adminName: string;
   adminEmail: string;
   action: LogAction;
-  targetType: "USER" | "REPORT";
+  targetType: "USER" | "REPORT" | "TOPIC";
   targetId: string;
   reason: string | null;
   ip: string | null;

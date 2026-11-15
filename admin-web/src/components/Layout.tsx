@@ -8,6 +8,7 @@ const NAV: [string, string][] = [
   ["/sessions", "Phiên"],
   ["/logs", "Nhật ký"],
   ["/feedback", "Góp ý"],
+  ["/topics", "Chủ đề"],
   ["/system", "Hệ thống"],
 ];
 

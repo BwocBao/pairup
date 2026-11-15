@@ -10,6 +10,7 @@ import ReportDetailPage from "./pages/ReportDetailPage";
 import ReportsPage from "./pages/ReportsPage";
 import SessionsPage from "./pages/SessionsPage";
 import SystemPage from "./pages/SystemPage";
+import TopicsPage from "./pages/TopicsPage";
 import UserDetailPage from "./pages/UserDetailPage";
 import UsersPage from "./pages/UsersPage";
 
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="sessions" element={<SessionsPage />} />
         <Route path="logs" element={<LogsPage />} />
         <Route path="feedback" element={<FeedbackPage />} />
+        <Route path="topics" element={<TopicsPage />} />
         <Route path="system" element={<SystemPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
