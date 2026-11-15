@@ -36,7 +36,7 @@ public class AdminLogController {
     @Operation(summary = "Nhật ký thao tác của admin", description = """
             **Khi nào gọi:** trang Nhật ký của web admin. Cần `Authorization: Bearer` của tài khoản ADMIN.
 
-            **Lọc:** `action` (`BAN_USER`, `UNBAN_USER`, `RESOLVE_REPORT`, `IGNORE_REPORT`); bỏ trống thì lấy mọi hành động.
+            **Lọc:** `action` (`BAN_USER`, `UNBAN_USER`, `RESOLVE_REPORT`, `IGNORE_REPORT`, `CREATE_TOPIC`, `UPDATE_TOPIC`, `HIDE_TOPIC`, `SHOW_TOPIC`, `MOVE_TOPIC`); bỏ trống thì lấy mọi hành động.
 
             **Kết quả:** `items` **mới nhất ở đầu** kèm admin thao tác, đối tượng, lý do và IP; `hasMore` cho biết còn trang sau. **Phân trang:** trang sau truyền `before` = `id`
             của dòng **cuối** trang trước. `limit` từ 1 đến 100 (mặc định 20).
@@ -56,7 +56,7 @@ public class AdminLogController {
             throw invalid("limit từ 1 đến " + MAX_LIMIT);
         }
         if (action != null && !AdminAuditService.ACTIONS.contains(action)) {
-            throw invalid("action phải là BAN_USER, UNBAN_USER, RESOLVE_REPORT hoặc IGNORE_REPORT");
+            throw invalid("action không hợp lệ (xem danh sách trong mô tả API)");
         }
         List<AdminAuditService.Entry> rows = audit.list(before, size + 1, action);
         boolean hasMore = rows.size() > size;

@@ -10,7 +10,7 @@ import com.pairup.match.dto.SessionSummaryResponse;
 import com.pairup.match.dto.TopicResponse;
 import com.pairup.match.service.MatchPreferenceService;
 import com.pairup.match.service.MatchService;
-import com.pairup.match.service.MatchTopics;
+import com.pairup.match.service.MatchTopicService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -50,10 +50,12 @@ public class MatchController {
 
     private final MatchService matchService;
     private final MatchPreferenceService preferenceService;
+    private final MatchTopicService topicService;
 
-    public MatchController(MatchService matchService, MatchPreferenceService preferenceService) {
+    public MatchController(MatchService matchService, MatchPreferenceService preferenceService, MatchTopicService topicService) {
         this.matchService = matchService;
         this.preferenceService = preferenceService;
+        this.topicService = topicService;
     }
 
     @Operation(summary = "Bấm tìm bạn luyện", description = """
@@ -202,12 +204,16 @@ public class MatchController {
 
     @Operation(summary = "Danh sách chủ đề", description = """
             **Khi nào gọi:** hiện các chip chọn chủ đề ở màn Luyện với người. Cần `Authorization: Bearer`.
-            `code` là mã dùng khi lưu bộ lọc; `name` là tên tiếng Việt để hiển thị. Danh sách cố định, app có thể lưu tạm.
+            `code` là mã dùng khi lưu bộ lọc; `name` là tên tiếng Việt để hiển thị.
+
+            **Danh sách do admin quản lý** (thêm, sửa, ẩn, đổi thứ tự trên web admin) nên app **không được giữ danh sách cứng**: gọi API này mỗi lần mở màn Luyện với người
+            và vẽ các nút theo đúng thứ tự trả về. Chủ đề bị ẩn không có trong danh sách và không chọn thêm được (`400 VALIDATION_ERROR` khi lưu bộ lọc).
+            Tên chủ đề của một buổi luyện (`session.topic` chỉ là mã) tra từ danh sách này; mã không còn trong danh sách (chủ đề đã ẩn) thì không hiện tên.
             """)
-    @ApiResponse(responseCode = "200", description = "Danh sách chủ đề theo thứ tự hiển thị.")
+    @ApiResponse(responseCode = "200", description = "Các chủ đề đang hiện, theo thứ tự hiển thị.")
     @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
     @GetMapping("/topics")
     public List<TopicResponse> topics() {
-        return MatchTopics.all().entrySet().stream().map(e -> new TopicResponse(e.getKey(), e.getValue())).toList();
+        return topicService.listActive().stream().map(t -> new TopicResponse(t.code(), t.name())).toList();
     }
 }

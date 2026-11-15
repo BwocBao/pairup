@@ -22,10 +22,11 @@ public record AdminLogPageResponse(
             String adminName,
             @Schema(description = "Email admin đã thao tác.", example = "admin@pairup.test")
             String adminEmail,
-            @Schema(description = "Hành động: `BAN_USER` (khóa), `UNBAN_USER` (mở khóa), `RESOLVE_REPORT` (xác nhận vi phạm), `IGNORE_REPORT` (bỏ qua báo cáo).",
-                    allowableValues = {"BAN_USER", "UNBAN_USER", "RESOLVE_REPORT", "IGNORE_REPORT"}, example = "BAN_USER")
+            @Schema(description = "Hành động: `BAN_USER` (khóa), `UNBAN_USER` (mở khóa), `RESOLVE_REPORT` (xác nhận vi phạm), `IGNORE_REPORT` (bỏ qua báo cáo), "
+                    + "`CREATE_TOPIC` (thêm chủ đề), `UPDATE_TOPIC` (đổi tên hoặc biểu tượng chủ đề), `HIDE_TOPIC` (ẩn chủ đề), `SHOW_TOPIC` (hiện lại chủ đề), `MOVE_TOPIC` (đổi thứ tự chủ đề).",
+                    allowableValues = {"BAN_USER", "UNBAN_USER", "RESOLVE_REPORT", "IGNORE_REPORT", "CREATE_TOPIC", "UPDATE_TOPIC", "HIDE_TOPIC", "SHOW_TOPIC", "MOVE_TOPIC"}, example = "BAN_USER")
             String action,
-            @Schema(description = "Loại đối tượng: `USER` hoặc `REPORT`.", allowableValues = {"USER", "REPORT"}, example = "USER")
+            @Schema(description = "Loại đối tượng: `USER`, `REPORT` hoặc `TOPIC`.", allowableValues = {"USER", "REPORT", "TOPIC"}, example = "USER")
             String targetType,
             @Schema(description = "Mã đối tượng (luôn là chuỗi): mã người dùng hoặc mã báo cáo.", example = "42")
             String targetId,

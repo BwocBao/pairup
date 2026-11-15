@@ -17,9 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class MatchPreferenceService {
 
     private final SettingsService settings;
+    private final MatchTopicService topicService;
 
-    public MatchPreferenceService(SettingsService settings) {
+    public MatchPreferenceService(SettingsService settings, MatchTopicService topicService) {
         this.settings = settings;
+        this.topicService = topicService;
     }
 
     @Transactional
@@ -28,7 +30,7 @@ public class MatchPreferenceService {
     }
 
     /**
-     * Sửa từng phần. Sau khi sửa: ít nhất một cờ trình độ phải bật (không thì không ai hợp), chủ đề phải có trong danh sách, không trùng, tối đa
+     * Sửa từng phần. Sau khi sửa: ít nhất một cờ trình độ phải bật (không thì không ai hợp), chủ đề phải đang hiện trong danh sách (đã ẩn thì không chọn thêm được), không trùng, tối đa
      * {@link MatchTopics#MAX_PER_USER}. Sai thì 400 VALIDATION_ERROR và KHÔNG đổi gì.
      */
     @Transactional
@@ -44,7 +46,7 @@ public class MatchPreferenceService {
         if (req.topics() != null) {
             LinkedHashSet<String> unique = new LinkedHashSet<>();
             for (String t : req.topics()) {
-                if (!MatchTopics.isKnown(t)) {
+                if (!topicService.isActive(t)) {
                     throw invalid("Chủ đề không hợp lệ: " + t);
                 }
                 unique.add(t);

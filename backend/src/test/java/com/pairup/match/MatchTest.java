@@ -1257,7 +1257,7 @@ class MatchTest extends ChatTestBase {
     }
 
     @Test
-    @DisplayName("Danh sách chủ đề: 10 chủ đề cố định, có mã và tên tiếng Việt")
+    @DisplayName("Danh sách chủ đề: 10 chủ đề có sẵn từ migration (admin thêm bớt thì đổi), có mã và tên tiếng Việt, theo thứ tự hiển thị")
     void topicsList() {
         var a = newVerifiedAccount();
         var r = api.get("/api/topics", a.accessToken());
@@ -1265,7 +1265,7 @@ class MatchTest extends ChatTestBase {
         assertThat(r.<List<Object>>at("$")).hasSize(10);
         assertThat(r.<String>at("$[0].code")).isEqualTo("TECH");
         assertThat(r.<String>at("$[0].name")).isEqualTo("Công nghệ");
-        assertThat(r.<List<String>>at("$[*].code")).contains("TRAVEL", "FOOD", "GAMES");
+        assertThat(r.<List<String>>at("$[*].code")).containsExactly("TECH", "WORK", "TRAVEL", "MUSIC", "MOVIES", "FOOD", "SPORTS", "STUDY", "HEALTH", "GAMES");
     }
 
     @Test
