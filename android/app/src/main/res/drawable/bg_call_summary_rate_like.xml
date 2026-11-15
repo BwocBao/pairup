@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ô "thích" ở màn "Sau khi call video" - Figma 403:3726:
+     trong suốt, viền #2ECC71, bán kính 15px -> 13dp. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#332ECC71">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white" />
+            <corners android:radius="13dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/call_summary_like_stroke" />
+            <corners android:radius="13dp" />
+        </shape>
+    </item>
+</ripple>

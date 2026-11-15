@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ người vừa nói chuyện ở màn "Sau khi call video" - Figma 403:3718:
+     nền #433C8A, viền #E0C7EB, bán kính 24px -> 21dp. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/call_summary_card_fill" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/call_summary_card_stroke" />
+    <corners android:radius="21dp" />
+</shape>

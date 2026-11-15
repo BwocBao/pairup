@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn "Sau khi call video" - Figma 403:3699.
+    Khung 420x912px quy đổi sang 360dp (hệ số 0.857): pháo giấy 69dp, tiêu đề 27sp,
+    thẻ người nói chuyện 67dp, hai ô đánh giá 75dp, nút gradient 268x51dp.
+    Ảnh đại diện dùng chung id (iv_chat_avatar, tv_chat_avatar_letter) với ChatAvatar.bind.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    tools:context=".call.CallSummaryFragment">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="47dp"
+            android:paddingBottom="28dp">
+
+            <ImageView
+                android:layout_width="69dp"
+                android:layout_height="69dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_call_summary_confetti" />
+
+            <TextView
+                android:id="@+id/tv_call_summary_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="20dp"
+                android:text="@string/call_summary_title"
+                android:textColor="@color/white"
+                android:textSize="27sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="67dp"
+                android:layout_marginHorizontal="35dp"
+                android:layout_marginTop="9dp"
+                android:background="@drawable/bg_call_summary_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="9dp"
+                android:paddingEnd="12dp">
+
+                <FrameLayout
+                    android:layout_width="51dp"
+                    android:layout_height="51dp">
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/iv_chat_avatar"
+                        android:layout_width="51dp"
+                        android:layout_height="51dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/PairUpAvatarCircle" />
+
+                    <TextView
+                        android:id="@+id/tv_chat_avatar_letter"
+                        android:layout_width="51dp"
+                        android:layout_height="51dp"
+                        android:background="@drawable/bg_chat_avatar_letter"
+                        android:fontFamily="@font/inter_bold"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:textColor="@color/white"
+                        android:textSize="20sp"
+                        android:visibility="gone"
+                        tools:text="K" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="13dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_call_summary_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/inter_bold"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textSize="17sp"
+                        tools:text="Khoa" />
+
+                    <TextView
+                        android:id="@+id/tv_call_summary_duration"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/inter_regular"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/call_summary_card_stroke"
+                        android:textSize="14sp"
+                        tools:text="Đã nói chuyện trong 12 phút" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_call_summary_rate_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="20dp"
+                android:text="@string/call_summary_rate_title"
+                android:textColor="@color/call_summary_card_stroke"
+                android:textSize="17sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="25dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btn_call_summary_like"
+                    android:layout_width="75dp"
+                    android:layout_height="75dp"
+                    android:background="@drawable/bg_call_summary_rate_like"
+                    android:contentDescription="@string/call_summary_like_desc"
+                    android:padding="17dp"
+                    android:src="@drawable/ic_thumb_up"
+                    app:tint="@color/call_summary_like_icon" />
+
+                <ImageButton
+                    android:id="@+id/btn_call_summary_dislike"
+                    android:layout_width="75dp"
+                    android:layout_height="75dp"
+                    android:layout_marginStart="62dp"
+                    android:background="@drawable/bg_call_summary_rate_dislike"
+                    android:contentDescription="@string/call_summary_dislike_desc"
+                    android:padding="17dp"
+                    android:src="@drawable/ic_thumb_down"
+                    app:tint="@color/call_summary_dislike_icon" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_call_summary_next"
+                android:layout_width="268dp"
+                android:layout_height="51dp"
+                android:layout_marginTop="95dp"
+                android:background="@drawable/bg_call_summary_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="@string/call_summary_next"
+                android:textColor="@color/call_summary_button_text"
+                android:textSize="17sp" />
+
+            <TextView
+                android:id="@+id/btn_call_summary_home"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="25dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/inter_medium"
+                android:includeFontPadding="false"
+                android:padding="10dp"
+                android:text="@string/call_summary_home"
+                android:textColor="@color/call_summary_home"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

@@ -884,4 +884,15 @@
     <string name="level_test_retry">Làm lại bài test</string>
     <string name="level_test_finish_title">Bạn muốn thoát khỏi bài kiểm tra?</string>
     <string name="level_test_finish_message">Bài kiểm tra chưa hoàn thành sẽ không được lưu kết quả</string>
+
+    <!-- Màn "Sau khi call video" (Figma 403:3699): hiện sau khi cuộc gọi video kết thúc bình thường. -->
+    <string name="call_summary_title">Buổi luyện hoàn tất!</string>
+    <string name="call_summary_talk_minutes">Đã nói chuyện trong %1$d phút</string>
+    <string name="call_summary_talk_seconds">Đã nói chuyện trong %1$d giây</string>
+    <string name="call_summary_talk_hours">Đã nói chuyện trong %1$d giờ %2$d phút</string>
+    <string name="call_summary_rate_title">BUỔI NÀY THẾ NÀO?</string>
+    <string name="call_summary_like_desc">Thích buổi luyện</string>
+    <string name="call_summary_dislike_desc">Không thích buổi luyện</string>
+    <string name="call_summary_next">Luyện tiếp với người khác</string>
+    <string name="call_summary_home">Về trang chủ</string>
 </resources>

@@ -251,6 +251,50 @@
         android:label="@string/call_title"
         tools:layout="@layout/fragment_call" />
 
+    <!-- Màn "Sau khi call video" (Figma 403:3699): mở khi cuộc gọi đã kết nối kết thúc bình thường. Màn gọi bị bỏ khỏi ngăn xếp. -->
+    <fragment
+        android:id="@+id/callSummaryFragment"
+        android:name="com.example.pairup.call.CallSummaryFragment"
+        android:label="@string/call_summary_title"
+        tools:layout="@layout/fragment_call_summary">
+
+        <action
+            android:id="@+id/action_call_summary_to_find_partner"
+            app:destination="@id/findPartnerFragment"
+            app:popUpTo="@id/callSummaryFragment"
+            app:popUpToInclusive="true"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_call_summary_to_home"
+            app:destination="@id/homeFragment"
+            app:popUpTo="@id/homeFragment"
+            app:popUpToInclusive="false"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <argument
+            android:name="peerName"
+            android:defaultValue=""
+            app:argType="string" />
+
+        <argument
+            android:name="peerAvatar"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+
+        <argument
+            android:name="durationSeconds"
+            android:defaultValue="0"
+            app:argType="integer" />
+    </fragment>
+
     <fragment
         android:id="@+id/editProfileFragment"
         android:name="com.example.pairup.profile.EditProfileFragment"

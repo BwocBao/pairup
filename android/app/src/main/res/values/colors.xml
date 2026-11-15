@@ -276,6 +276,21 @@
     <color name="call_top_button">#FF352F71</color>
     <color name="call_record">#FFFF0000</color>
 
+    <!--
+        Màn "Sau khi call video" (Figma 403:3699)
+        Thẻ người nói chuyện #433C8A viền #E0C7EB, ô thích viền #2ECC71 + icon #4285F4,
+        ô không thích viền #CBCBCB + icon #FF4638, nút gradient #8B52EB -> #F37DB6,
+        link "Về trang chủ" #FF4D4F.
+    -->
+    <color name="call_summary_card_fill">#FF433C8A</color>
+    <color name="call_summary_card_stroke">#FFE0C7EB</color>
+    <color name="call_summary_like_stroke">#FF2ECC71</color>
+    <color name="call_summary_dislike_stroke">#FFCBCBCB</color>
+    <color name="call_summary_like_icon">#FF4285F4</color>
+    <color name="call_summary_dislike_icon">#FFFF4638</color>
+    <color name="call_summary_home">#FFFF4D4F</color>
+    <color name="call_summary_button_text">#FFFFF9F9</color>
+
     <!-- Sheet Báo cáo trong cuộc gọi (Figma 393:2412) -->
     <color name="call_report_sheet">#FF1E1853</color>
     <color name="call_report_row">#FF47458A</color>

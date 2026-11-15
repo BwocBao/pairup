@@ -24,6 +24,7 @@ import androidx.navigation.ui.NavigationUI;
 import com.example.pairup.R;
 import com.example.pairup.call.CallController;
 import com.example.pairup.call.CallState;
+import com.example.pairup.call.CallSummaryFragment;
 import com.example.pairup.data.ProfileRepository;
 import com.example.pairup.data.SettingsSync;
 import com.example.pairup.match.MatchController;
@@ -196,9 +197,16 @@ public class MainActivity extends BaseActivity {
             } else {
                 showOverLockScreen(false);
                 if (phase == CallState.Phase.ENDED && !onCallScreen) {
-                    String message = callEndMessage(state);
-                    if (message != null) {
-                        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                    boolean normalEnd = state.endReason == CallState.EndReason.ENDED || state.endReason == CallState.EndReason.NONE;
+                    if (normalEnd && state.acceptedAtMillis > 0 && navController != null) {
+                        // Cuộc gọi đã nói chuyện xong trong lúc người dùng thu nhỏ sang màn khác: vẫn mở màn tổng kết (Figma 403:3699).
+                        controller.dismiss();
+                        CallSummaryFragment.open(navController, state);
+                    } else {
+                        String message = callEndMessage(state);
+                        if (message != null) {
+                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                        }
                     }
                 }
             }

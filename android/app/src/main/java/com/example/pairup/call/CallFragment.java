@@ -182,6 +182,11 @@ public class CallFragment extends Fragment {
 
     private void renderEnded(@NonNull View view, @NonNull CallState ended) {
         if (ended.endReason == CallState.EndReason.ENDED || ended.endReason == CallState.EndReason.NONE) {
+            // Đã nói chuyện thật (có lúc nhận cuộc gọi) thì mở màn tổng kết; hủy lời mời / từ chối trước khi kết nối thì chỉ đóng màn.
+            if (ended.acceptedAtMillis > 0) {
+                openSummary(ended);
+                return;
+            }
             controller.dismiss();
             navigateUp();
             return;
@@ -365,6 +370,19 @@ public class CallFragment extends Fragment {
         }
         closing = true;
         NavHostFragment.findNavController(this).navigateUp();
+    }
+
+    /**
+     * Cuộc gọi đã nói chuyện xong: mở màn tổng kết (Figma 403:3699) thay cho việc đóng màn gọi. Đánh dấu {@code closing} trước khi
+     * {@link CallController#dismiss()} phát trạng thái IDLE, để observer không đóng thêm lần nữa.
+     */
+    private void openSummary(@NonNull CallState ended) {
+        if (closing) {
+            return;
+        }
+        closing = true;
+        controller.dismiss();
+        CallSummaryFragment.open(NavHostFragment.findNavController(this), ended);
     }
 
     /**
