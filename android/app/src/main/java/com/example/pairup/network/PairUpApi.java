@@ -271,6 +271,10 @@ public interface PairUpApi {
     @GET("api/match/preferences")
     Call<ApiModels.MatchPreferences> matchPreferences();
 
+    /** Các chủ đề đang hiện, theo thứ tự hiển thị (admin quản lý nên gọi mỗi lần mở màn Luyện với người). */
+    @GET("api/topics")
+    Call<List<ApiModels.MatchTopic>> topics();
+
     /** Sửa từng phần. 400 VALIDATION_ERROR: tắt hết cờ trình độ, chủ đề lạ, quá 5 chủ đề. */
     @PUT("api/match/preferences")
     Call<ApiModels.MatchPreferences> updateMatchPreferences(@Body ApiModels.UpdateMatchPreferencesRequest body);

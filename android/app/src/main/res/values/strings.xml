@@ -762,12 +762,6 @@
     <string name="find_partner_range_min">Chọn ít nhất một mục</string>
     <string name="find_partner_level_subtitle_more">và từ %1$s đến %2$s</string>
     <string name="find_partner_topics_section">CHỦ ĐỀ MUỐN NÓI</string>
-    <string name="find_partner_topic_tech">Công nghệ</string>
-    <string name="find_partner_topic_work">Công việc</string>
-    <string name="find_partner_topic_travel">Du lịch</string>
-    <string name="find_partner_topic_music">Âm nhạc</string>
-    <string name="find_partner_topic_film">Phim ảnh</string>
-    <string name="find_partner_topic_food">Ẩm thực</string>
     <string name="find_partner_button">Tìm bạn luyện</string>
     <string name="finding_partner_title">Đang tìm bạn luyện....</string>
     <string name="finding_partner_subtitle">Bạn %1$s - %2$s - %3$s</string>
@@ -775,6 +769,9 @@
     <string name="finding_partner_no_topic">Chưa chọn chủ đề</string>
 
     <!-- Luyện với người: ghép cặp thật -->
+    <string name="find_partner_topics_loading">Đang tải chủ đề...</string>
+    <string name="find_partner_topics_error">Chưa tải được danh sách chủ đề. Chạm để thử lại.</string>
+    <string name="find_partner_topics_empty">Chưa có chủ đề nào: ghép với bất kỳ ai.</string>
     <string name="find_partner_topics_max">Chọn tối đa 5 chủ đề</string>
     <string name="match_left_queue">Bạn đã rời hàng đợi vì mất kết nối. Hãy tìm lại.</string>
     <string name="match_connect_failed">Chưa kết nối được máy chủ để tìm bạn luyện. Kiểm tra mạng rồi thử lại.</string>

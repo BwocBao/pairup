@@ -2,9 +2,10 @@
 <!--
     Màn Luyện với người - Figma 376:3710.
     Quy đổi khung 420x912 -> 360dp (hệ số 0.857); nội dung rộng 350px -> 300dp (padding 30dp).
-    Màn này chỉ dựng giao diện, chưa gọi API ghép cặp.
+    Nối với API ghép cặp (xem FindPartnerFragment). Các chip chủ đề không nằm trong file này: FindPartnerFragment tạo từ item_partner_topic.xml theo danh sách server.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -190,208 +191,26 @@
                 android:textColor="@color/partner_section_label"
                 android:textSize="17sp" />
 
-            <LinearLayout
+            <!-- Chip chủ đề: tự vẽ theo danh sách server trả về (admin thêm bớt trên web admin), tự xuống dòng -->
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/group_topics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:orientation="horizontal">
+                app:chipSpacingHorizontal="14dp"
+                app:chipSpacingVertical="12dp" />
 
-                <LinearLayout
-                    android:id="@+id/chip_topic_tech"
-                    android:layout_width="wrap_content"
-                    android:layout_height="51dp"
-                    android:background="@drawable/bg_partner_topic_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="17dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="💻"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:fontFamily="@font/poppins_bold"
-                        android:text="@string/find_partner_topic_tech"
-                        android:textColor="@color/white"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/chip_topic_work"
-                    android:layout_width="wrap_content"
-                    android:layout_height="51dp"
-                    android:layout_marginStart="18dp"
-                    android:background="@drawable/bg_partner_topic_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="17dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="💼"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:fontFamily="@font/poppins_bold"
-                        android:text="@string/find_partner_topic_work"
-                        android:textColor="@color/white"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
+            <TextView
+                android:id="@+id/tv_topics_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:id="@+id/chip_topic_travel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="51dp"
-                    android:background="@drawable/bg_partner_topic_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="17dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="✈️"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:fontFamily="@font/poppins_bold"
-                        android:text="@string/find_partner_topic_travel"
-                        android:textColor="@color/white"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/chip_topic_music"
-                    android:layout_width="wrap_content"
-                    android:layout_height="51dp"
-                    android:layout_marginStart="18dp"
-                    android:background="@drawable/bg_partner_topic_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="17dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🎵"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:fontFamily="@font/poppins_bold"
-                        android:text="@string/find_partner_topic_music"
-                        android:textColor="@color/white"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:id="@+id/chip_topic_film"
-                    android:layout_width="wrap_content"
-                    android:layout_height="51dp"
-                    android:background="@drawable/bg_partner_topic_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="17dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🎬"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:fontFamily="@font/poppins_bold"
-                        android:text="@string/find_partner_topic_film"
-                        android:textColor="@color/white"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/chip_topic_food"
-                    android:layout_width="wrap_content"
-                    android:layout_height="51dp"
-                    android:layout_marginStart="18dp"
-                    android:background="@drawable/bg_partner_topic_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="17dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🍜"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:fontFamily="@font/poppins_bold"
-                        android:text="@string/find_partner_topic_food"
-                        android:textColor="@color/white"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_marginTop="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/inter_regular"
+                android:text="@string/find_partner_topics_loading"
+                android:textColor="@color/partner_section_label"
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/btn_find"

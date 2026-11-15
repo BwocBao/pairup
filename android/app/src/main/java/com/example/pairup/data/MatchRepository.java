@@ -4,6 +4,7 @@ import com.example.pairup.network.ApiClient;
 import com.example.pairup.network.ApiModels;
 import com.example.pairup.network.ApiModels.MatchPreferences;
 import com.example.pairup.network.ApiModels.MatchStateInfo;
+import com.example.pairup.network.ApiModels.MatchTopic;
 import com.example.pairup.network.ApiModels.SessionSummary;
 import com.example.pairup.network.ApiModels.UpdateMatchPreferencesRequest;
 import com.example.pairup.network.PairUpApi;
@@ -55,6 +56,11 @@ public final class MatchRepository {
     /** Thích (1) hoặc không thích (-1) buổi vừa kết thúc. */
     public void rate(String sessionId, int rating, AuthRepository.Callback<Void> callback) {
         api.matchRate(sessionId, new ApiModels.RatingRequest(rating)).enqueue(new ResultCallback<>(callback, true));
+    }
+
+    /** Các chủ đề đang hiện (admin quản lý), theo thứ tự hiển thị. */
+    public void topics(AuthRepository.Callback<List<MatchTopic>> callback) {
+        api.topics().enqueue(new ResultCallback<>(callback, false));
     }
 
     public void preferences(AuthRepository.Callback<MatchPreferences> callback) {

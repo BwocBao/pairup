@@ -352,6 +352,12 @@ public final class ApiModels {
         public List<String> topics;
     }
 
+    /** Một chủ đề muốn nói (GET /api/topics). Danh sách do admin quản lý trên server (thêm, đổi tên, ẩn, đổi thứ tự) nên app không giữ danh sách cứng. */
+    public static class MatchTopic {
+        public String code;
+        public String name;
+    }
+
     /** Sửa bộ lọc, từng phần: trường nào để null thì giữ nguyên. Ít nhất một cờ trình độ phải bật; tối đa 5 chủ đề. */
     public static class UpdateMatchPreferencesRequest {
         public Boolean matchSame;

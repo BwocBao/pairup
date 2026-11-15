@@ -1,7 +1,9 @@
 package com.example.pairup.match;
 
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -14,6 +16,7 @@ import com.example.pairup.data.MatchRepository;
 import com.example.pairup.data.ProfileRepository;
 import com.example.pairup.main.MainActivity;
 import com.example.pairup.network.ApiModels.MatchPreferences;
+import com.example.pairup.network.ApiModels.MatchTopic;
 import com.example.pairup.network.ApiModels.User;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -27,12 +30,11 @@ import java.util.Map;
  * {@code PUT /api/match/preferences} trước khi tìm. Bấm tìm: lưu bộ lọc, xin quyền camera và micro, rồi {@link MatchController#join} và sang màn đang tìm. Đã có buổi hoặc đang tìm
  * (ví dụ vừa thu nhỏ phòng rồi bấm "+") thì đi thẳng tới màn tương ứng thay vì hiện bộ lọc.</p>
  *
- * <p>Hai điều cần biết về cách quy đổi sang server (xem {@link MatchRange}): (1) server ghép theo BẬC (A, B, C), ba nút trình độ khớp một-một với ba cờ matchSame, matchLower, matchHigher;
- * (2) giao diện có sáu chủ đề, server có mười, sáu chủ đề này khớp mã {@code TECH, WORK, TRAVEL, MUSIC, MOVIES, FOOD}; tối đa 5 chủ đề mỗi lần chọn.</p>
+ * <p>Hai điều cần biết về cách quy đổi sang server: (1) server ghép theo BẬC (A, B, C), ba nút trình độ khớp một-một với ba cờ matchSame, matchLower, matchHigher (xem {@link MatchRange});
+ * (2) chip chủ đề KHÔNG cố định: danh sách do admin quản lý trên web admin nên màn tải {@code GET /api/topics} mỗi lần mở và tự vẽ chip theo đúng thứ tự trả về (tên từ server).
+ * Tối đa {@link TopicSelection#MAX} chủ đề mỗi lần chọn. Chưa tải được danh sách thì vẫn tìm được và KHÔNG gửi chủ đề (giữ nguyên bộ lọc chủ đề đã lưu).</p>
  */
 public class FindPartnerFragment extends Fragment {
-
-    private static final int MAX_TOPICS = 5;
 
     private final MatchRepository matches = new MatchRepository();
     private final ProfileRepository profile = new ProfileRepository();
@@ -41,9 +43,17 @@ public class FindPartnerFragment extends Fragment {
     private final int[] rangeChips = {R.id.chip_range_same, R.id.chip_range_lower, R.id.chip_range_higher};
     /** Cờ đang bật của ba chip trên; mặc định chỉ cùng bậc (giống mặc định của server). */
     private final boolean[] rangeOn = {true, false, false};
-    /** Chip chủ đề -> mã chủ đề của server. */
-    private final Map<Integer, String> topicChips = new LinkedHashMap<>();
-    private final List<String> selectedTopics = new ArrayList<>();
+    /** Chủ đề server trả về, theo thứ tự hiển thị; null khi chưa tải được. */
+    @Nullable
+    private List<MatchTopic> topics;
+    /** Mã chủ đề -> chip đã vẽ, theo thứ tự hiển thị. */
+    private final Map<String, View> topicChips = new LinkedHashMap<>();
+    private final TopicSelection selection = new TopicSelection();
+    /** Chủ đề trong bộ lọc đã lưu trên server; null khi chưa tải xong. Chỉ áp dụng khi CẢ HAI (danh sách chủ đề và bộ lọc đã lưu) về đủ. */
+    @Nullable
+    private List<String> savedTopics;
+    /** Đã đặt lựa chọn chủ đề theo bộ lọc đã lưu chưa (chỉ làm một lần để không đè lên lựa chọn người dùng vừa bấm). */
+    private boolean selectionRestored;
     /** Trình độ của mình ("B1"); null khi chưa tải xong. */
     @Nullable
     private String level;
@@ -76,21 +86,18 @@ public class FindPartnerFragment extends Fragment {
         }
         paintRange(view);
 
-        topicChips.put(R.id.chip_topic_tech, "TECH");
-        topicChips.put(R.id.chip_topic_work, "WORK");
-        topicChips.put(R.id.chip_topic_travel, "TRAVEL");
-        topicChips.put(R.id.chip_topic_music, "MUSIC");
-        topicChips.put(R.id.chip_topic_film, "MOVIES");
-        topicChips.put(R.id.chip_topic_food, "FOOD");
-        for (Integer chipId : topicChips.keySet()) {
-            view.findViewById(chipId).setOnClickListener(v -> toggleTopic(view, chipId));
-        }
+        view.findViewById(R.id.tv_topics_status).setOnClickListener(v -> {
+            if (topics == null) {
+                loadTopics(view);       // chạm dòng báo lỗi để thử lại
+            }
+        });
 
         view.findViewById(R.id.btn_close).setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
         view.findViewById(R.id.btn_find).setOnClickListener(v -> onFind(view));
 
         showLevel(view);
         loadLevel(view);
+        loadTopics(view);
         loadPreferences(view);
     }
 
@@ -129,24 +136,84 @@ public class FindPartnerFragment extends Fragment {
                     rangeOn[0] = true;      // server luôn có ít nhất một cờ; phòng dữ liệu lạ
                 }
                 paintRange(view);
-                selectedTopics.clear();
-                if (prefs.topics != null) {
-                    for (String code : prefs.topics) {
-                        if (topicChips.containsValue(code) && selectedTopics.size() < MAX_TOPICS) {
-                            selectedTopics.add(code);
-                        }
-                    }
-                }
-                for (Map.Entry<Integer, String> e : topicChips.entrySet()) {
-                    paintTopic(view, e.getKey(), selectedTopics.contains(e.getValue()));
-                }
+                savedTopics = prefs.topics == null ? new ArrayList<>() : prefs.topics;
+                restoreSelection(view);
             }
 
             @Override
             public void onError(String message) {
-                // chưa tải được bộ lọc cũ: dùng lựa chọn mặc định, người dùng chọn lại được
+                // chưa tải được bộ lọc cũ: dùng lựa chọn mặc định (không chủ đề), người dùng chọn lại được
+                savedTopics = new ArrayList<>();
+                restoreSelection(view);
             }
         });
+    }
+
+    /** Danh sách chủ đề đang hiện do admin quản lý: tự vẽ chip theo thứ tự server trả về; lỗi thì có dòng báo, chạm để thử lại. */
+    private void loadTopics(@NonNull View view) {
+        TextView status = view.findViewById(R.id.tv_topics_status);
+        status.setText(R.string.find_partner_topics_loading);
+        status.setVisibility(View.VISIBLE);
+        matches.topics(new AuthRepository.Callback<List<MatchTopic>>() {
+            @Override
+            public void onSuccess(List<MatchTopic> data) {
+                if (!isAdded()) {
+                    return;
+                }
+                topics = data == null ? new ArrayList<>() : data;
+                MatchTopicNames.remember(requireContext(), topics);   // phòng và màn kết thúc tra tên chủ đề từ đây
+                renderTopics(view);
+                restoreSelection(view);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isAdded() && topics == null) {
+                    status.setText(R.string.find_partner_topics_error);
+                    status.setVisibility(View.VISIBLE);
+                }
+            }
+        });
+    }
+
+    /** Vẽ lại các chip chủ đề từ {@link #topics}; chủ đề đã chọn mà vừa biến mất (admin ẩn) thì bỏ khỏi lựa chọn. */
+    private void renderTopics(@NonNull View view) {
+        ViewGroup group = view.findViewById(R.id.group_topics);
+        group.removeAllViews();
+        topicChips.clear();
+        List<MatchTopic> list = topics == null ? new ArrayList<>() : topics;
+        List<String> codes = new ArrayList<>();
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (MatchTopic topic : list) {
+            if (topic.code == null || topicChips.containsKey(topic.code)) {
+                continue;
+            }
+            View chip = inflater.inflate(R.layout.item_partner_topic, group, false);
+            ((TextView) chip.findViewById(R.id.tv_topic_name)).setText(topic.name == null ? topic.code : topic.name);
+            chip.setOnClickListener(v -> toggleTopic(topic.code));
+            group.addView(chip);
+            topicChips.put(topic.code, chip);
+            codes.add(topic.code);
+        }
+        selection.retainOnly(codes);
+        paintTopics();
+        TextView status = view.findViewById(R.id.tv_topics_status);
+        if (topicChips.isEmpty()) {
+            status.setText(R.string.find_partner_topics_empty);
+            status.setVisibility(View.VISIBLE);
+        } else {
+            status.setVisibility(View.GONE);
+        }
+    }
+
+    /** Đặt lựa chọn chủ đề theo bộ lọc đã lưu, ngay khi đã có CẢ danh sách chủ đề lẫn bộ lọc (hai lời gọi về không theo thứ tự cố định). */
+    private void restoreSelection(@NonNull View view) {
+        if (selectionRestored || topics == null || savedTopics == null) {
+            return;
+        }
+        selectionRestored = true;
+        selection.restore(savedTopics, topicChips.keySet());
+        paintTopics();
     }
 
     // ------------------------------------------------------------------ chọn trên giao diện
@@ -181,21 +248,18 @@ public class FindPartnerFragment extends Fragment {
         return new MatchRange.Flags(rangeOn[0], rangeOn[1], rangeOn[2]);
     }
 
-    private void toggleTopic(View root, int chipId) {
-        String code = topicChips.get(chipId);
-        boolean selected = !selectedTopics.remove(code);
-        if (selected) {
-            if (selectedTopics.size() >= MAX_TOPICS) {
-                Toast.makeText(requireContext(), R.string.find_partner_topics_max, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            selectedTopics.add(code);
+    private void toggleTopic(String code) {
+        if (selection.toggle(code) == TopicSelection.Toggle.LIMIT_REACHED) {
+            Toast.makeText(requireContext(), R.string.find_partner_topics_max, Toast.LENGTH_SHORT).show();
+            return;
         }
-        paintTopic(root, chipId, selected);
+        paintTopics();
     }
 
-    private void paintTopic(View root, int chipId, boolean selected) {
-        root.findViewById(chipId).setBackgroundResource(selected ? R.drawable.bg_partner_topic_chip_selected : R.drawable.bg_partner_topic_chip);
+    private void paintTopics() {
+        for (Map.Entry<String, View> e : topicChips.entrySet()) {
+            e.getValue().setBackgroundResource(selection.isSelected(e.getKey()) ? R.drawable.bg_partner_topic_chip_selected : R.drawable.bg_partner_topic_chip);
+        }
     }
 
     /** "Trình độ của bạn: B1" và "Ghép cùng với người từ B1 đến B2" theo các chip đang bật (hai dải nếu các bậc chọn không liền nhau). */
@@ -222,13 +286,9 @@ public class FindPartnerFragment extends Fragment {
         View button = view.findViewById(R.id.btn_find);
         button.setEnabled(false);
         MatchRange.Flags flags = rangeFlags();
-        List<String> topics = new ArrayList<>();
-        for (String code : topicChips.values()) {
-            if (selectedTopics.contains(code)) {
-                topics.add(code);       // giữ thứ tự chip trên màn hình
-            }
-        }
-        matches.updatePreferences(flags.same, flags.lower, flags.higher, topics, new AuthRepository.Callback<MatchPreferences>() {
+        // Chưa tải được danh sách chủ đề thì KHÔNG gửi (null = giữ nguyên bộ lọc chủ đề đã lưu), tránh vô tình xóa chủ đề của người dùng
+        List<String> chosen = topics == null ? null : selection.inOrder(topicChips.keySet());   // thứ tự chip trên màn hình
+        matches.updatePreferences(flags.same, flags.lower, flags.higher, chosen, new AuthRepository.Callback<MatchPreferences>() {
             @Override
             public void onSuccess(MatchPreferences saved) {
                 if (!isAdded()) {
@@ -260,7 +320,7 @@ public class FindPartnerFragment extends Fragment {
     @NonNull
     private Bundle summaryArgs() {
         List<String> names = new ArrayList<>();
-        for (String code : selectedTopics) {
+        for (String code : selection.inOrder(topicChips.keySet())) {
             String name = MatchTopicNames.nameOf(requireContext(), code);
             if (name != null) {
                 names.add(name);
