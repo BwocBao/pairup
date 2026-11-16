@@ -42,6 +42,7 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 | Nhật ký | Mọi thao tác của admin (ai, làm gì, đối tượng, lý do, IP) | `GET /logs` |
 | Góp ý | Góp ý và báo lỗi từ app, lọc theo loại và khu vực; có liên kết xem ảnh chụp màn hình nếu người dùng đính kèm | `GET /feedback` |
 | Chủ đề | Chủ đề muốn nói ở màn "Luyện với người": **thêm**, **đổi tên**, **ẩn và hiện lại**, **đổi thứ tự** (nút lên/xuống); mỗi chủ đề kèm số người đang chọn. Có hiệu lực ngay, app không cần cập nhật | `GET /topics`, `POST /topics`, `PUT /topics/{code}`, `POST /topics/{code}/move` |
+| Kịch bản AI | Kịch bản luyện với gia sư AI: **thêm**, **sửa** (mọi trường trừ mã), **ẩn và hiện lại**; lọc theo từ khóa, mức khó, trạng thái. Nội dung admin **tự viết** (bản nháp do AI soạn sẽ thêm sau khi nối LLM). Có hiệu lực ngay ở app | `GET /scenarios`, `POST /scenarios`, `PUT /scenarios/{id}` |
 
 ## Bảo mật
 
@@ -67,6 +68,21 @@ Quy tắc:
 ## Khóa tài khoản làm gì (một giao dịch)
 
 Đổi sang `BANNED` → thu hồi mọi phiên đăng nhập (access token đang cầm bị chặn ngay, đóng mọi kết nối WebSocket) → rút khỏi hàng đợi ghép cặp → kết thúc buổi ghép cặp đang diễn ra (lý do `BANNED`, người kia nhận `SESSION_ENDED`) → hủy hoặc kết thúc các cuộc gọi bạn bè đang đổ chuông hoặc đang gọi → ghi nhật ký. Khóa lặp lại vô hại. Mở khóa chỉ đổi lại thành `ACTIVE`: các phiên đã thu hồi không sống lại.
+
+## Kịch bản luyện với gia sư AI do admin quản lý
+
+Danh mục nằm trong bảng `scenario` (migration V18, nạp sẵn 36 kịch bản nháp). Trang **Kịch bản AI** cho admin thêm, sửa và ẩn mà không cần viết migration. App Android đọc bản rút gọn ở `GET /api/ai/scenarios` (đã hiện chủ đề đang hiện, không có vai AI, câu mở đầu, mẫu câu: các trường đó chỉ cần khi bắt đầu buổi luyện).
+
+Đây là danh sách **riêng** với "Chủ đề" ghép cặp (hai khái niệm khác nhau, cố ý không gộp): chủ đề ghép cặp là nhãn để hai người tìm thấy nhau, kịch bản AI là tình huống nhập vai có vai, bối cảnh, câu mở đầu, mức khó.
+
+Quy tắc:
+- **Mã kịch bản** (ví dụ `booking_a_taxi`): chữ thường, số, dấu gạch dưới, bắt đầu bằng chữ cái, 3 đến 40 ký tự. **Không đổi được sau khi tạo** vì buổi luyện sau này tham chiếu theo mã. Trùng mã thì `409 SCENARIO_ID_EXISTS`.
+- **Không có nút xóa.** Muốn bỏ thì **ẩn**: kịch bản biến khỏi app và không bắt đầu buổi mới được; buổi đã có không bị ảnh hưởng.
+- Các trường chữ (tên, vai AI, bối cảnh, việc cần làm, câu mở đầu, mẫu câu) viết bằng **tiếng Anh** vì được thay vào lời dặn cho gia sư AI. Giới hạn: tên 80, vai 120, bối cảnh 1000, việc cần làm 500, câu mở đầu 500, mỗi mẫu câu 120 ký tự.
+- **Mức khó** A1 đến C2. **Mục tiêu**: 1 đến 5 mục trong DAILY, TRAVEL, WORK, EXAM, FUN (cùng bộ giá trị với hồ sơ người dùng). **Mẫu câu**: 3 đến 5 câu. **Thời lượng** dạng `thấp-cao` phút (ví dụ `5-10`, thấp không lớn hơn cao, tối đa 60).
+- Đổi **mức khó** chỉ ảnh hưởng buổi luyện bắt đầu sau đó (buổi sau này sẽ ghi lại mức lúc bắt đầu).
+- Mỗi thao tác ghi nhật ký (`CREATE_SCENARIO`, `UPDATE_SCENARIO`, `HIDE_SCENARIO`, `SHOW_SCENARIO`), đối tượng loại `SCENARIO`. Nhật ký sửa chỉ ghi **tên** các trường đã đổi ("Sửa: tên, mức khó"), không ghi nội dung. Không đổi gì thật thì không ghi.
+- Chưa làm: bản nháp do LLM soạn để admin duyệt (làm sau khi nối LLM thật), trạng thái nháp riêng (hiện chỉ có "đang hiện" và "đã ẩn"; tạo với "Hiện ngay" bỏ chọn là cách soạn trước), số buổi luyện của từng kịch bản (chờ có bảng buổi luyện AI).
 
 ## Giới hạn hiện tại (nói thẳng)
 
