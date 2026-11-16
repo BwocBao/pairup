@@ -33,6 +33,10 @@ public class AdminAuditService {
     public static final String HIDE_TOPIC = "HIDE_TOPIC";
     public static final String SHOW_TOPIC = "SHOW_TOPIC";
     public static final String MOVE_TOPIC = "MOVE_TOPIC";
+    public static final String CREATE_SCENARIO = "CREATE_SCENARIO";
+    public static final String UPDATE_SCENARIO = "UPDATE_SCENARIO";
+    public static final String HIDE_SCENARIO = "HIDE_SCENARIO";
+    public static final String SHOW_SCENARIO = "SHOW_SCENARIO";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -56,7 +60,7 @@ public class AdminAuditService {
 
     /** Mọi giá trị hợp lệ của {@code action} (để kiểm tra bộ lọc). */
     public static final java.util.Set<String> ACTIONS = java.util.Set.of(BAN_USER, UNBAN_USER, RESOLVE_REPORT, IGNORE_REPORT,
-            CREATE_TOPIC, UPDATE_TOPIC, HIDE_TOPIC, SHOW_TOPIC, MOVE_TOPIC);
+            CREATE_TOPIC, UPDATE_TOPIC, HIDE_TOPIC, SHOW_TOPIC, MOVE_TOPIC, CREATE_SCENARIO, UPDATE_SCENARIO, HIDE_SCENARIO, SHOW_SCENARIO);
 
     /**
      * Nhật ký mới nhất trước. {@code beforeId} rỗng là trang đầu; có giá trị thì chỉ lấy các dòng có mã nhỏ hơn. {@code action} rỗng là mọi hành động.

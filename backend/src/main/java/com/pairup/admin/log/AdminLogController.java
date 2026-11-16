@@ -36,7 +36,7 @@ public class AdminLogController {
     @Operation(summary = "Nhật ký thao tác của admin", description = """
             **Khi nào gọi:** trang Nhật ký của web admin. Cần `Authorization: Bearer` của tài khoản ADMIN.
 
-            **Lọc:** `action` (`BAN_USER`, `UNBAN_USER`, `RESOLVE_REPORT`, `IGNORE_REPORT`, `CREATE_TOPIC`, `UPDATE_TOPIC`, `HIDE_TOPIC`, `SHOW_TOPIC`, `MOVE_TOPIC`); bỏ trống thì lấy mọi hành động.
+            **Lọc:** `action` (`BAN_USER`, `UNBAN_USER`, `RESOLVE_REPORT`, `IGNORE_REPORT`, `CREATE_TOPIC`, `UPDATE_TOPIC`, `HIDE_TOPIC`, `SHOW_TOPIC`, `MOVE_TOPIC`, `CREATE_SCENARIO`, `UPDATE_SCENARIO`, `HIDE_SCENARIO`, `SHOW_SCENARIO`); bỏ trống thì lấy mọi hành động.
 
             **Kết quả:** `items` **mới nhất ở đầu** kèm admin thao tác, đối tượng, lý do và IP; `hasMore` cho biết còn trang sau. **Phân trang:** trang sau truyền `before` = `id`
             của dòng **cuối** trang trước. `limit` từ 1 đến 100 (mặc định 20).
