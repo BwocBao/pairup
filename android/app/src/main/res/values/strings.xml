@@ -757,6 +757,12 @@
     <string name="history_rating_down">Bạn đã chấm 👎</string>
     <string name="history_load_error">Không tải được lịch sử luyện tập.</string>
 
+    <!-- Dialog xác nhận xoá buổi luyện (Figma 309:1572) -->
+    <string name="history_delete_session_title">Bạn muốn xóa buổi luyện này?</string>
+    <string name="history_delete_session_message">Bảng hội thoại và lời nhận xét sẽ bị xóa. Điểm trung bình có thể bị thay đổi</string>
+    <string name="history_delete_session_cancel">Hủy</string>
+    <string name="history_delete_session_confirm">Xóa</string>
+
     <!-- Màn Luyện với người (Figma 376:3710) và Đang tìm bạn luyện (379:2040) -->
     <string name="find_partner_title">Luyện với người</string>
     <string name="find_partner_close_desc">Đóng</string>
