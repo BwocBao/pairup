@@ -1,35 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Icon cảnh báo của dialog đăng xuất - Figma 192:318 (104x91 -> 89x78dp).
-    Tam giác gradient #DBE81A -> #EEBE3A, dấu "!" khoét theo màu nền dialog.
+    Icon cảnh báo của dialog "Warning text" - Figma 192:314 (vector 106x98 -> 91x84dp).
+    Một mảng trắng đơn sắc; dấu "!" là lỗ khoét (hai đường con ngược chiều với tam giác)
+    nên lộ nền dialog phía sau. Dùng chung cho dialog đăng xuất, bỏ chặn và thoát buổi luyện.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="89dp"
-    android:height="78dp"
-    android:viewportWidth="104"
-    android:viewportHeight="91">
-
-    <path android:pathData="M47.9,9.9 Q52,3 56.1,9.9 L97.9,81.1 Q102,88 94,88 L10,88 Q2,88 6.1,81.1 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="0"
-                android:startY="0"
-                android:endX="0"
-                android:endY="91"
-                android:startColor="#DBE81A"
-                android:endColor="#EEBE3A" />
-        </aapt:attr>
-    </path>
+    android:width="91dp"
+    android:height="84dp"
+    android:viewportWidth="106"
+    android:viewportHeight="98">
 
     <path
-        android:pathData="M52,37.5 L52,50.5"
-        android:strokeColor="@color/dialog_warning_fill"
-        android:strokeLineCap="round"
-        android:strokeWidth="11" />
-
-    <path
-        android:fillColor="@color/dialog_warning_fill"
-        android:pathData="M52,61.5 a5.5,5.5 0 1,0 0,11 a5.5,5.5 0 1,0 0,-11 Z" />
+        android:fillColor="@color/white"
+        android:pathData="M105.48833,92 L56.276825,2 C55.543385,0.6625 54.277607,0 53,0 C51.722393,0 50.444786,0.6625 49.723175,2 L0.5116743,92 C-0.94337735,94.675 0.8783942,98 3.7884976,98 L102.2115,98 C105.121605,98 106.94338,94.675 105.48833,92 Z M49.2145,37 C49.2145,36.45 49.64037,36 50.160873,36 L55.839127,36 C56.35963,36 56.7855,36.45 56.7855,37 L56.7855,60 C56.7855,60.55 56.35963,61 55.839127,61 L50.160873,61 C49.64037,61 49.2145,60.55 49.2145,60 Z M53,81 C51.514103,80.96795 50.0993,80.321724 49.059174,79.2 C48.019047,78.07827 47.43648,76.57042 47.43648,75 C47.43648,73.42958 48.019047,71.92173 49.059174,70.8 C50.0993,69.678276 51.514103,69.03205 53,69 C54.485897,69.03205 55.900703,69.678276 56.94083,70.8 C57.980957,71.92173 58.56352,73.42958 58.56352,75 C58.56352,76.57042 57.980957,78.07827 56.94083,79.2 C55.900703,80.321724 54.485897,80.96795 53,81 Z" />
 </vector>
