@@ -51,6 +51,7 @@ describe("shortDate và label", () => {
   it("label trả nhãn tiếng Việt, giá trị lạ trả nguyên, rỗng trả dấu gạch", () => {
     expect(label(ACTION_LABEL, "BAN_USER")).toBe("Khóa tài khoản");
     expect(label(ACTION_LABEL, "HIDE_TOPIC")).toBe("Ẩn chủ đề");
+    expect(label(ACTION_LABEL, "UPDATE_SCENARIO")).toBe("Sửa kịch bản AI");
     expect(label(ACTION_LABEL, "MOI_LA")).toBe("MOI_LA");
     expect(label(ACTION_LABEL, null)).toBe("-");
   });

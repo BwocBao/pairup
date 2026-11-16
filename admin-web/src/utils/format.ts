@@ -77,6 +77,10 @@ export const ACTION_LABEL: Record<string, string> = {
   HIDE_TOPIC: "Ẩn chủ đề",
   SHOW_TOPIC: "Hiện lại chủ đề",
   MOVE_TOPIC: "Đổi thứ tự chủ đề",
+  CREATE_SCENARIO: "Thêm kịch bản AI",
+  UPDATE_SCENARIO: "Sửa kịch bản AI",
+  HIDE_SCENARIO: "Ẩn kịch bản AI",
+  SHOW_SCENARIO: "Hiện lại kịch bản AI",
 };
 
 export const SESSION_STATUS_LABEL: Record<string, string> = {

@@ -8,6 +8,7 @@ import LoginPage from "./pages/LoginPage";
 import LogsPage from "./pages/LogsPage";
 import ReportDetailPage from "./pages/ReportDetailPage";
 import ReportsPage from "./pages/ReportsPage";
+import ScenariosPage from "./pages/ScenariosPage";
 import SessionsPage from "./pages/SessionsPage";
 import SystemPage from "./pages/SystemPage";
 import TopicsPage from "./pages/TopicsPage";
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="logs" element={<LogsPage />} />
         <Route path="feedback" element={<FeedbackPage />} />
         <Route path="topics" element={<TopicsPage />} />
+        <Route path="scenarios" element={<ScenariosPage />} />
         <Route path="system" element={<SystemPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

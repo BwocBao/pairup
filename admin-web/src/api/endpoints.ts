@@ -9,6 +9,9 @@ import type {
   ReportPage,
   ReportSummary,
   SafetyMetrics,
+  ScenarioInput,
+  ScenarioList,
+  AdminScenario,
   SessionPage,
   SystemMetrics,
   TopicList,
@@ -51,6 +54,13 @@ export const topicsApi = {
   create: (body: { code: string; name: string }) => api.post<AdminTopic>("/api/admin/topics", body),
   update: (code: string, body: { name?: string; active?: boolean }) => api.put<AdminTopic>(`/api/admin/topics/${encodeURIComponent(code)}`, body),
   move: (code: string, direction: "UP" | "DOWN") => api.post<TopicList>(`/api/admin/topics/${encodeURIComponent(code)}/move`, { direction }),
+};
+
+export const scenariosApi = {
+  list: () => api.get<ScenarioList>("/api/admin/scenarios"),
+  create: (body: ScenarioInput & { id: string; active?: boolean }) => api.post<AdminScenario>("/api/admin/scenarios", body),
+  update: (id: string, body: Partial<ScenarioInput> & { active?: boolean }) =>
+    api.put<AdminScenario>(`/api/admin/scenarios/${encodeURIComponent(id)}`, body),
 };
 
 export const metricsApi = {

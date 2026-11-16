@@ -197,7 +197,11 @@ export type LogAction =
   | "UPDATE_TOPIC"
   | "HIDE_TOPIC"
   | "SHOW_TOPIC"
-  | "MOVE_TOPIC";
+  | "MOVE_TOPIC"
+  | "CREATE_SCENARIO"
+  | "UPDATE_SCENARIO"
+  | "HIDE_SCENARIO"
+  | "SHOW_SCENARIO";
 
 /** Chủ đề muốn nói ở màn "Luyện với người" (kể cả chủ đề đã ẩn). */
 export interface AdminTopic {
@@ -213,13 +217,36 @@ export interface TopicList {
   items: AdminTopic[];
 }
 
+/** Các trường nội dung của một kịch bản luyện với gia sư AI (chữ tiếng Anh vì được thay vào lời dặn cho AI). */
+export interface ScenarioInput {
+  title: string;
+  level: string;
+  goals: string[];
+  role: string;
+  setting: string;
+  learnerGoal: string;
+  openingLine: string;
+  suggestedPhrases: string[];
+  estimatedMinutes: string;
+}
+
+/** Kịch bản luyện với gia sư AI, đủ trường, kể cả kịch bản đã ẩn. */
+export interface AdminScenario extends ScenarioInput {
+  id: string;
+  active: boolean;
+}
+
+export interface ScenarioList {
+  items: AdminScenario[];
+}
+
 export interface LogEntry {
   id: number;
   adminId: number;
   adminName: string;
   adminEmail: string;
   action: LogAction;
-  targetType: "USER" | "REPORT" | "TOPIC";
+  targetType: "USER" | "REPORT" | "TOPIC" | "SCENARIO";
   targetId: string;
   reason: string | null;
   ip: string | null;

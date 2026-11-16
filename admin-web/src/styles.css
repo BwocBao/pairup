@@ -449,6 +449,20 @@ textarea:focus,
 .modal h2 {
   font-size: 18px;
 }
+/* Hộp thoại có nhiều ô (kịch bản AI): rộng hơn và cuộn được khi màn thấp */
+.modal-wide {
+  max-width: 680px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.check-row .check {
+  margin-bottom: 0;
+}
 .modal-desc {
   margin-bottom: 14px;
 }

@@ -13,6 +13,9 @@ function Target({ entry }: { entry: LogEntry }) {
   if (entry.targetType === "TOPIC") {
     return <Link to="/topics">Chủ đề {entry.targetId}</Link>;
   }
+  if (entry.targetType === "SCENARIO") {
+    return <Link to="/scenarios">Kịch bản {entry.targetId}</Link>;
+  }
   return <Link to={`/reports/${entry.targetId}`}>Báo cáo #{entry.targetId}</Link>;
 }
 
