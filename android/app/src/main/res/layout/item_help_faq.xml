@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Một card FAQ của màn Trợ giúp - Figma 266:1496 (Component "Frame 77").
-    Mặc định ở trạng thái Collapsed: nội dung ẩn, mũi tên chĩa lên (variant Collapsed
-    xoay ">" -90°); khi mở, mũi tên xoay 180° để chĩa xuống (variant Expanded).
+    Mặc định ở trạng thái Collapsed: nội dung ẩn, mũi tên chĩa xuống (gợi ý "mở ra");
+    khi mở, mũi tên xoay 180° để chĩa lên (gợi ý "thu lại").
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -28,14 +28,13 @@
             android:textColor="@color/white"
             android:textSize="17sp" />
 
-        <!-- Đảo chiều so với drawable gốc: trạng thái đóng thì mũi tên chĩa lên -->
+        <!-- Mũi tên gốc đã chĩa xuống: trạng thái đóng để nguyên, mở thì xoay 180° -->
         <ImageView
             android:id="@+id/ivFaqChevron"
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_marginStart="10dp"
             android:contentDescription="@null"
-            android:rotation="180"
             android:src="@drawable/ic_chevron_arrow" />
     </LinearLayout>
 

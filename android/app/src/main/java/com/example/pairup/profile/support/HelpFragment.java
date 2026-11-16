@@ -81,9 +81,9 @@ public class HelpFragment extends Fragment {
 
         boolean isExpanded = body.getVisibility() == View.VISIBLE;
         body.setVisibility(isExpanded ? View.GONE : View.VISIBLE);
-        // Đóng: chĩa lên (180°), mở: chĩa xuống (0°) - đúng 2 variant Collapsed/Expanded.
+        // Đóng: chĩa xuống (0°), mở: chĩa lên (180°).
         chevron.animate()
-                .rotation(isExpanded ? 180f : 0f)
+                .rotation(isExpanded ? 0f : 180f)
                 .setDuration(150)
                 .start();
     }
