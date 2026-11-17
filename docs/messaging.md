@@ -60,7 +60,7 @@ Giao dịch gửi giữ khóa dòng trong lúc chờ xác nhận (tối đa `pai
 3. **Xử lý lặp lại an toàn (idempotent)**: kiểm tra việc đã làm chưa trước khi tốn tiền (gọi LLM), và ghi kết quả bằng `INSERT ... ON CONFLICT DO NOTHING` theo khóa duy nhất (ví dụ `ai_turn UNIQUE(session_id, turn_index)`). Hai worker cùng nhận một việc thì vẫn chỉ một dòng.
 4. Gửi việc từ nghiệp vụ: trong `@Transactional`, gọi `outboxService.enqueue(Queues.XXX, bản ghi hoặc Map)`.
 
-`AiChatWorker` là mẫu. Cổng gọi LLM là `LlmClient`; hiện chỉ có `FakeLlmClient` (`pairup.ai.llm.mode=fake`, mặc định): **không để chế độ này khi chạy thật với người dùng**.
+`AiChatWorker` là mẫu. Cổng gọi LLM là `LlmClient`, có hai bản: `FakeLlmClient` (`pairup.ai.llm.mode=fake`, mặc định, chỉ để thử) và `GeminiLlmClient` (`pairup.ai.llm.mode=gemini`, xem mục 10): **không để chế độ fake khi chạy thật với người dùng**.
 
 ## 5. Vận hành
 
@@ -136,3 +136,18 @@ Mã: `ai/worker/AiCorrectionWorker.java`, `ai/correction/CorrectionParser.java`,
 - **Lỗi hệ thống** của AI: `WorkRetry` thử lại 3 lần; hết lần thì việc vào `ai.correction.dlq` và lượt đánh dấu `FAILED` (worker nhận xét không chờ mãi). Thiếu thẻ nghĩa là không biết có lỗi hay không: KHÔNG trừ điểm.
 - **Worker nhận xét chờ thẻ:** lượt `PENDING` quá `pairup.ai.turn-pending-timeout` (2 phút) coi như lạc việc và không chặn. Hết thời gian chờ thì chấm với các thẻ đã có.
 - **PromptGuard** (`ai/guard/`): lời người học đi qua lớp này trước khi đến mô hình (cả hội thoại, sửa lỗi và nhận xét): xóa nhãn giả vai trò (`<system>`, `[INST]`, `<|...|>`, `### system`), ký tự điều khiển và ký tự vô hình; gắn cờ `suspicious` khi gặp cách nói chèn lệnh điển hình. Cờ đi kèm yêu cầu gửi mô hình (`ChatRequest`, `CorrectionRequest`, `AssessRequest`) để lời dặn thật nhắc mô hình giữ vai; cũng ghi log (không ghi nội dung). Bản ghi trong `ai_turn` giữ nguyên lời gốc. Đây là lớp phụ: điểm do công thức cố định tính, và lời dặn thật phải luôn bọc lời người học như DỮ LIỆU.
+
+## 10. LLM thật: Gemini (Google AI Studio)
+
+Mã: `ai/llm/gemini/`. Bật bằng biến môi trường `AI_LLM_MODE=gemini` và `GEMINI_API_KEY=<khóa>` (khóa tạo ở https://aistudio.google.com/apikey). **Không bao giờ ghi khóa vào file cấu hình, log, hay Git.** Thiếu khóa khi đã bật chế độ gemini thì backend không khởi động và báo rõ.
+
+- **Gọi API:** `POST /v1beta/models/{model}:generateContent`, khóa ở header `x-goog-api-key` (không bao giờ trên URL). Đã thử với khóa thật: lời dặn hệ thống, hội thoại nhiều lượt (vai `user` và `model` xen kẽ), JSON có cấu trúc (`responseMimeType` và `responseSchema`), `thinkingConfig.thinkingLevel = minimal` để giảm độ trễ. (`thinkingBudget: 0` bị từ chối 400.)
+- **Ba việc:** đáp lời (văn bản thường, kèm kịch bản và tối đa `pairup.ai.max-history-turns` lượt gần nhất), kiểm lỗi một câu (JSON), nhận xét cuối buổi (JSON). Hai việc JSON vẫn qua `CorrectionParser` và `AssessmentParser`: không tin mô hình. Lời người học vào kiểm lỗi và nhận xét dưới dạng **chuỗi JSON đã thoát dấu nháy** nên không "thoát ra" khỏi vùng dữ liệu; vào hội thoại là lượt `user`, lời dặn hệ thống nói rõ đó chỉ là lời học viên. Cờ `suspicious` của `PromptGuard` thêm câu cảnh báo vào lời dặn.
+- **Mô hình** (trong cấu hình, đổi không cần sửa code): `gemini-3.5-flash-lite` cho cả ba việc, dự phòng `gemini-3.1-flash-lite`. Số đo thật (11/2026): các mô hình "Flash" thường chỉ có **20 lượt/ngày** trên gói miễn phí và có lúc không trả lời, `gemini-2.5-flash-lite` đã bị gỡ (404); `gemini-3.5-flash-lite` chạy ổn, 1 đến 6 giây mỗi lượt.
+- **Hạn mức gói miễn phí** (xem ở https://aistudio.google.com/rate-limit): mỗi mô hình 15 lượt/phút và 500 lượt/ngày, tính theo **dự án**, đặt lại lúc nửa đêm giờ Thái Bình Dương. Một buổi 10 lượt tốn khoảng 21 lượt gọi (10 đáp lời, 10 kiểm lỗi, 1 nhận xét), nên cả hệ thống chỉ đủ khoảng 20 buổi mỗi ngày và 2 đến 3 người luyện cùng lúc. Muốn hơn phải lên gói trả phí (nạp tối thiểu 5 USD).
+- **Giữ cho không chạm trần** (`GeminiRateLimiter`): cửa sổ trượt `pairup.ai.llm.gemini.rpm` (12) lượt/phút mỗi mô hình, trong đó `low-priority-reserve` (4) lượt dành riêng cho đáp lời và nhận xét (kiểm lỗi chỉ dùng phần còn lại); ngân sách `daily-budget` (450) lượt/ngày mỗi mô hình, đếm bằng Redis. Hết chỗ thì chờ tối đa `chat-max-wait` (8 giây) rồi thử mô hình dự phòng.
+- **Lỗi:** 429 theo phút, 429 theo ngày (khóa mô hình tới nửa đêm Thái Bình Dương, lượt sau bỏ qua ngay), 5xx, quá hạn, mạng, 404: thử mô hình dự phòng một lần (mỗi mô hình có hạn mức riêng). 400, 401, 403 (khóa sai, dự án chưa đủ điều kiện gói miễn phí): báo ngay, không thử lại. Hết cách thì `WorkRetry` thử lại, cuối cùng lượt `FAILED` và app nhận `ERROR`.
+- **Máy chủ không có mạng IPv6 đến Google** (như một số mạng nhà): Java mặc định ưu tiên IPv4 nên thường không sao; Windows PowerShell 5.1 và một số công cụ thử IPv6 trước rồi treo. Dùng `curl.exe -4` khi thử bằng tay.
+- **Quyền riêng tư (gói miễn phí):** Google được dùng nội dung gửi lên (lời người học, không kèm tên hay email) để cải thiện sản phẩm. Gói trả phí thì không. Cần ghi điều này vào chính sách quyền riêng tư của app.
+- **Thử với khóa thật:** `GeminiLiveTest` mặc định TẮT. Bật: `mvnw test -Dtest=GeminiLiveTest -Dpairup.live.gemini=true` (cần `GEMINI_API_KEY`); tốn khoảng 7 lượt gọi và in kết quả ra màn hình để xem chất lượng.
+- **Chưa làm:** truyền theo luồng (`streamGenerateContent`) để câu đầu đến sớm hơn; gộp đáp lời và kiểm lỗi vào một lượt gọi nếu cần tiết kiệm hạn mức.
