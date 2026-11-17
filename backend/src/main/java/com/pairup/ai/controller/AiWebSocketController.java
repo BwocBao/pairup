@@ -1,7 +1,11 @@
 package com.pairup.ai.controller;
 
+import com.pairup.ai.dto.HintRequest;
+import com.pairup.ai.dto.InterruptRequest;
 import com.pairup.ai.dto.SayRequest;
+import com.pairup.ai.realtime.AiEventPublisher;
 import com.pairup.ai.service.AiConversationService;
+import com.pairup.ai.service.AiConversationService.AiLimitReachedException;
 import com.pairup.common.error.ApiException;
 import com.pairup.common.error.ErrorResponse;
 import com.pairup.realtime.security.StompPrincipal;
@@ -14,8 +18,8 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 
 /**
- * Hội thoại với gia sư AI qua WebSocket. App gửi khung SEND tới {@code /app/ai/say}; kết quả về kênh riêng {@code /user/queue/ai}
- * (ACK, REPLY_SENTENCE, REPLY_END, ERROR; xem {@link com.pairup.ai.dto.AiEvent}).
+ * Hội thoại với gia sư AI qua WebSocket. App gửi khung SEND tới {@code /app/ai/say} (nói), {@code /app/ai/interrupt} (ngắt), {@code /app/ai/hint} (gợi ý);
+ * kết quả về kênh riêng {@code /user/queue/ai} (ACK, REPLY_SENTENCE, REPLY_END, CORRECTION, HINT, INTERRUPTED, LIMIT_REACHED, ERROR; xem {@link com.pairup.ai.dto.AiEvent}).
  *
  * LỖI nghiệp vụ (buổi không có, đã kết thúc, đang chờ AI đáp lượt trước, dữ liệu sai) báo riêng cho người gửi ở {@code /user/queue/errors}
  * dạng {code, message, details}; details.sessionId và details.clientTurnId cho app biết lỗi của lượt nào (bỏ bong bóng chat đó hoặc cho nói lại). Kết nối vẫn giữ.
@@ -26,10 +30,12 @@ public class AiWebSocketController {
 
     private final AiConversationService conversation;
     private final SimpMessagingTemplate messaging;
+    private final AiEventPublisher events;
 
-    public AiWebSocketController(AiConversationService conversation, SimpMessagingTemplate messaging) {
+    public AiWebSocketController(AiConversationService conversation, SimpMessagingTemplate messaging, AiEventPublisher events) {
         this.conversation = conversation;
         this.messaging = messaging;
+        this.events = events;
     }
 
     /** Người học nói một lượt: {@code /app/ai/say {"sessionId":"...","text":"...","sttConfidence":0.9,"speakingSeconds":4.2,"clientTurnId":"t-1"}}. */
@@ -38,16 +44,46 @@ public class AiWebSocketController {
         StompPrincipal user = (StompPrincipal) principal;
         try {
             conversation.say(user.userId(), request);        // ACK và lời đáp đẩy sau khi lưu xong (AiConversationService, AiChatWorker)
+        } catch (AiLimitReachedException e) {
+            // chạm giới hạn buổi: không phải lỗi mà là sự kiện LIMIT_REACHED; lượt vừa gửi không được nhận
+            events.limitReached(user.userId(), request.sessionId(), e.reason(), request.clientTurnId());
         } catch (ApiException e) {
-            Map<String, String> details = new LinkedHashMap<>();
-            if (request != null && request.sessionId() != null) {
-                details.put("sessionId", request.sessionId().toString());
-            }
-            if (request != null && request.clientTurnId() != null) {
-                details.put("clientTurnId", request.clientTurnId());
-            }
-            messaging.convertAndSendToUser(user.getName(), "/queue/errors",
-                    new ErrorResponse(e.getCode(), e.getMessage(), details.isEmpty() ? null : details));
+            sendError(user, e, request == null ? null : request.sessionId(), request == null ? null : request.clientTurnId());
         }
+    }
+
+    /** Người học bấm "Ngắt": {@code /app/ai/interrupt {"sessionId":"..."}}. Trả sự kiện INTERRUPTED (cancelled = true nếu đã hủy một lượt đang chờ gia sư). */
+    @MessageMapping("/ai/interrupt")
+    public void interrupt(Principal principal, @Payload InterruptRequest request) {
+        StompPrincipal user = (StompPrincipal) principal;
+        try {
+            var cancelled = conversation.interrupt(user.userId(), request == null ? null : request.sessionId());
+            events.interrupted(user.userId(), request.sessionId(), cancelled.orElse(null), cancelled.isPresent());
+        } catch (ApiException e) {
+            sendError(user, e, request == null ? null : request.sessionId(), null);
+        }
+    }
+
+    /** Người học bấm "Tôi nên nói gì?": {@code /app/ai/hint {"sessionId":"..."}}. Trả sự kiện HINT kèm tối đa 3 mẫu câu chưa dùng. */
+    @MessageMapping("/ai/hint")
+    public void hint(Principal principal, @Payload HintRequest request) {
+        StompPrincipal user = (StompPrincipal) principal;
+        try {
+            events.hint(user.userId(), request.sessionId(), conversation.hint(user.userId(), request == null ? null : request.sessionId()));
+        } catch (ApiException e) {
+            sendError(user, e, request == null ? null : request.sessionId(), null);
+        }
+    }
+
+    private void sendError(StompPrincipal user, ApiException e, java.util.UUID sessionId, String clientTurnId) {
+        Map<String, String> details = new LinkedHashMap<>();
+        if (sessionId != null) {
+            details.put("sessionId", sessionId.toString());
+        }
+        if (clientTurnId != null) {
+            details.put("clientTurnId", clientTurnId);
+        }
+        messaging.convertAndSendToUser(user.getName(), "/queue/errors",
+                new ErrorResponse(e.getCode(), e.getMessage(), details.isEmpty() ? null : details));
     }
 }

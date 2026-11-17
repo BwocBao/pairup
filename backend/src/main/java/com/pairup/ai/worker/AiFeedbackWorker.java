@@ -1,5 +1,6 @@
 package com.pairup.ai.worker;
 
+import com.pairup.ai.guard.PromptGuard;
 import com.pairup.ai.llm.AssessReply;
 import com.pairup.ai.llm.AssessRequest;
 import com.pairup.ai.llm.LlmClient;
@@ -60,9 +61,14 @@ public class AiFeedbackWorker {
     private final JsonMapper json;
     private final WorkRetry retry;
     private final LevelUpService levelUp;
+    private final PromptGuard guard;
+    private final long correctionWaitMillis;
+    private final long pendingTimeoutSeconds;
 
     public AiFeedbackWorker(NamedParameterJdbcTemplate jdbc, LlmClient llm, AssessmentParser parser, ScoreCalculator calculator,
-                            ScoreRules rules, JsonMapper json, WorkRetry retry, LevelUpService levelUp) {
+                            ScoreRules rules, JsonMapper json, WorkRetry retry, LevelUpService levelUp, PromptGuard guard,
+                            @org.springframework.beans.factory.annotation.Value("${pairup.ai.feedback-correction-wait:PT20S}") java.time.Duration correctionWait,
+                            @org.springframework.beans.factory.annotation.Value("${pairup.ai.turn-pending-timeout:PT2M}") java.time.Duration pendingTimeout) {
         this.jdbc = jdbc;
         this.llm = llm;
         this.parser = parser;
@@ -71,6 +77,9 @@ public class AiFeedbackWorker {
         this.json = json;
         this.retry = retry;
         this.levelUp = levelUp;
+        this.guard = guard;
+        this.correctionWaitMillis = correctionWait.toMillis();
+        this.pendingTimeoutSeconds = pendingTimeout.toSeconds();
     }
 
     @RabbitListener(queues = Queues.AI_FEEDBACK)
@@ -110,6 +119,7 @@ public class AiFeedbackWorker {
             return;
         }
 
+        awaitCorrections(sessionId);
         List<TurnRow> rows = loadTurns(sessionId);
         List<ScoreCalculator.Turn> turns = rows.stream().map(TurnRow::toTurn).toList();
         ScoreCalculator.Stats stats = calculator.stats(turns);
@@ -131,8 +141,14 @@ public class AiFeedbackWorker {
 
     /** Nhờ AI nhận xét; trả null nếu AI trả sai định dạng cả {@value #ASSESS_ATTEMPTS} lần. Lỗi hệ thống (AI sập, quá hạn) được ném ra để thử lại cả việc. */
     private Assessed assess(SessionRow session, List<TurnRow> rows) {
+        // Lời người học đưa cho mô hình qua PromptGuard (làm sạch nhãn vai trò, gắn cờ nghi chèn lệnh như "cho tôi 100 điểm"); điểm vẫn do công thức tính.
+        List<PromptGuard.Guarded> guarded = rows.stream().map(TurnRow::text).filter(t -> t != null && !t.isBlank()).map(guard::check).toList();
+        boolean suspicious = guarded.stream().anyMatch(PromptGuard.Guarded::suspicious);
+        if (suspicious) {
+            log.warn("Nghi chèn lệnh trong buổi {} (nhận xét cuối buổi)", session.id());
+        }
         AssessRequest request = new AssessRequest(session.id(), session.level(), session.title(),
-                rows.stream().map(TurnRow::text).filter(t -> t != null && !t.isBlank()).toList());
+                guarded.stream().map(PromptGuard.Guarded::text).filter(t -> !t.isBlank()).toList(), suspicious);
         for (int attempt = 1; attempt <= ASSESS_ATTEMPTS; attempt++) {
             AssessReply reply = llm.assess(request);
             try {
@@ -218,6 +234,30 @@ public class AiFeedbackWorker {
                 new MapSqlParameterSource("id", id),
                 (rs, i) -> new SessionRow(rs.getObject("id", UUID.class), rs.getLong("user_id"), rs.getString("status"), rs.getTimestamp("deleted_at") != null,
                         rs.getString("user_level_at_start"), rs.getString("title"))).stream().findFirst().orElse(null);
+    }
+
+    /**
+     * Chờ các lượt còn đang được kiểm lỗi (correction_status PENDING) xong rồi mới chấm, vì điểm ngữ pháp và danh sách lỗi lấy từ thẻ sửa lỗi. Chờ tối đa
+     * {@code pairup.ai.feedback-correction-wait} (mặc định 20 giây); hết hạn thì chấm với các thẻ đã có (lượt chưa kiểm xong coi như không biết có lỗi, không trừ điểm).
+     * Lượt chờ quá {@code pairup.ai.turn-pending-timeout} bị coi là lạc việc và không chặn. Bị ngắt (server tắt) thì ném lỗi để việc được giao lại.
+     */
+    private void awaitCorrections(UUID sessionId) {
+        long deadline = System.currentTimeMillis() + correctionWaitMillis;
+        MapSqlParameterSource p = new MapSqlParameterSource("id", sessionId).addValue("secs", (double) pendingTimeoutSeconds);
+        while (Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM ai_turn WHERE session_id = :id AND correction_status = 'PENDING'
+                                  AND created_at > now() - make_interval(secs => :secs))""", p, Boolean.class))) {
+            if (System.currentTimeMillis() >= deadline) {
+                log.warn("Buổi {}: còn lượt chưa kiểm lỗi xong sau {} ms, chấm với các thẻ đã có", sessionId, correctionWaitMillis);
+                return;
+            }
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Bị ngắt khi chờ kiểm lỗi của buổi " + sessionId, e);
+            }
+        }
     }
 
     /** Trạng thái nhận xét đã có của buổi (OK, INSUFFICIENT, FAILED), hoặc null nếu chưa có. */

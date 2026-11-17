@@ -25,4 +25,11 @@ public class FakeLlmClient implements LlmClient {
                 + "\"suggestion\":\"(Bản thử, chưa có AI thật) Hãy luyện thêm để có nhận xét chi tiết.\"}";
         return new AssessReply(json, "FAKE", "fake-assess", "fake-1");
     }
+
+    /** Thẻ sửa lỗi giả: luôn "không có lỗi". Chỉ để hạ tầng chạy được khi chưa có AI thật. */
+    @Override
+    public CorrectionReply correct(CorrectionRequest request) {
+        String json = "{\"has_error\":false,\"error_count\":0,\"error_type\":null,\"corrected\":null,\"explanation_vi\":null,\"confidence\":0.9}";
+        return new CorrectionReply(json, "FAKE", "fake-correct", "fake-1");
+    }
 }

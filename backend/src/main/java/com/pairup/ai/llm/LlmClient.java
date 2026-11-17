@@ -14,4 +14,10 @@ public interface LlmClient {
      * và vài dòng nhận xét; công thức chấm nằm ở {@code ScoreCalculator}. Ném lỗi (RuntimeException) khi mô hình lỗi hoặc quá hạn; worker thử lại.
      */
     AssessReply assess(AssessRequest request);
+
+    /**
+     * Nhờ AI kiểm tra lỗi ngữ pháp của MỘT câu người học: trả chuỗi JSON thô theo mẫu của {@link CorrectionReply}. Chạy ở worker ai.correction song song với việc gia sư đáp.
+     * Ném lỗi (RuntimeException) khi mô hình lỗi hoặc quá hạn; worker thử lại.
+     */
+    CorrectionReply correct(CorrectionRequest request);
 }

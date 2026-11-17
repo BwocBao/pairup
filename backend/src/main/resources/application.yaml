@@ -193,6 +193,9 @@ pairup:
     session-idle-timeout: PT30M   # buổi ACTIVE không có lượt nói nào quá bấy lâu bị server đóng thành ABANDONED (xem AiSessionSweeper)
     sweep-interval: PT1M
     sweep-initial-delay: PT1M
+    max-turns: 60                 # mỗi buổi tối đa bấy nhiêu lượt nói; quá thì app nhận LIMIT_REACHED (MAX_TURNS) và nên cho kết thúc buổi
+    max-duration: PT45M           # mỗi buổi tối đa bấy lâu kể từ lúc bắt đầu; quá thì LIMIT_REACHED (MAX_DURATION)
+    feedback-correction-wait: PT20S   # worker nhận xét chờ các lượt đang kiểm lỗi xong tối đa bấy lâu rồi mới chấm điểm
     turn-pending-timeout: PT2M    # lượt nói chờ AI đáp quá bấy lâu thì coi là hỏng (FAILED) và không chặn người học nói tiếp (xem AiConversationService)
     # Công thức chấm điểm buổi luyện (xem ScoreCalculator). Mọi giá trị đều là mặc định theo đặc tả; đổi công thức thì đổi version để điểm cũ vẫn truy vết được.
     score:

@@ -40,6 +40,22 @@ public class AiEventPublisher {
         push(userId, AiEvent.end(sessionId, turnIndex, fullText, sentences.size()));
     }
 
+    public void correction(Long userId, UUID sessionId, int turnIndex, String original, String corrected, String explanationVi, String errorType) {
+        push(userId, AiEvent.correction(sessionId, turnIndex, original, corrected, explanationVi, errorType));
+    }
+
+    public void hint(Long userId, UUID sessionId, List<String> phrases) {
+        push(userId, AiEvent.hint(sessionId, phrases));
+    }
+
+    public void interrupted(Long userId, UUID sessionId, Integer turnIndex, boolean cancelled) {
+        push(userId, AiEvent.interrupted(sessionId, turnIndex, cancelled));
+    }
+
+    public void limitReached(Long userId, UUID sessionId, String reason, String clientTurnId) {
+        push(userId, AiEvent.limitReached(sessionId, reason, clientTurnId));
+    }
+
     public void error(Long userId, UUID sessionId, int turnIndex, String code, String message) {
         push(userId, AiEvent.error(sessionId, turnIndex, code, message));
     }

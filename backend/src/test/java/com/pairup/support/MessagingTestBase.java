@@ -23,7 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Nền cho test hàng đợi: RabbitMQ thật chạy chung cả bộ test nên MỖI test phải bắt đầu từ trạng thái sạch (xóa mọi tin ở mọi hàng đợi,
- * xóa bảng outbox_event, chờ "gửi nhanh" của test trước xong). Hàng đợi ai.memory và ai.feedback chưa có worker nên dùng làm "hộp thư thử":
+ * xóa bảng outbox_event, chờ "gửi nhanh" của test trước xong). Hàng đợi ai.memory chưa có worker nên dùng làm "hộp thư thử":
  * test tự đọc tin ra để kiểm tra.
  */
 public abstract class MessagingTestBase extends IntegrationTest {

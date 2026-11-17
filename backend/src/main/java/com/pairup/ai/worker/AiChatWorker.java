@@ -1,5 +1,6 @@
 package com.pairup.ai.worker;
 
+import com.pairup.ai.guard.PromptGuard;
 import com.pairup.ai.llm.ChatRequest;
 import com.pairup.ai.llm.LlmClient;
 import com.pairup.ai.llm.LlmReply;
@@ -45,13 +46,15 @@ public class AiChatWorker {
     private final JsonMapper json;
     private final WorkRetry retry;
     private final AiEventPublisher events;
+    private final PromptGuard guard;
 
-    public AiChatWorker(NamedParameterJdbcTemplate jdbc, LlmClient llm, JsonMapper json, WorkRetry retry, AiEventPublisher events) {
+    public AiChatWorker(NamedParameterJdbcTemplate jdbc, LlmClient llm, JsonMapper json, WorkRetry retry, AiEventPublisher events, PromptGuard guard) {
         this.jdbc = jdbc;
         this.llm = llm;
         this.json = json;
         this.retry = retry;
         this.events = events;
+        this.guard = guard;
     }
 
     /** Một việc đã đọc xong: lượt cần đáp. */
@@ -87,7 +90,12 @@ public class AiChatWorker {
             log.debug("Lượt {}#{} đã xử lý ({}), bỏ qua (tin trùng)", job.sessionId(), job.turnIndex(), turn.replyStatus());
             return;
         }
-        LlmReply reply = llm.reply(new ChatRequest(job.sessionId(), job.turnIndex(), turn.learnerText()));
+        // Lời người học là DỮ LIỆU, không phải lệnh: làm sạch nhãn vai trò và gắn cờ nghi chèn lệnh trước khi đưa cho mô hình (bản ghi trong ai_turn giữ nguyên lời gốc).
+        PromptGuard.Guarded guarded = guard.check(turn.learnerText());
+        if (guarded.suspicious()) {
+            log.warn("Nghi chèn lệnh trong lượt {}#{} (hội thoại)", job.sessionId(), job.turnIndex());
+        }
+        LlmReply reply = llm.reply(new ChatRequest(job.sessionId(), job.turnIndex(), guarded.text().isBlank() ? "..." : guarded.text(), guarded.suspicious()));
         int written = jdbc.update("""
                 UPDATE ai_turn SET ai_reply = :reply, provider = :provider, model_name = :model, ttft_ms = :ttft, latency_ms = :latency,
                                    tokens_in = :tokensIn, tokens_out = :tokensOut, reply_status = 'DONE'

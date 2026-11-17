@@ -198,14 +198,14 @@ public abstract class IntegrationTest {
     }
 
     /**
-     * Chờ các worker nền (hàng đợi ai.chat, ai.feedback) làm xong việc của test trước: hàng đợi trống VÀ CSDL không còn câu lệnh nào đang chạy ngoài
+     * Chờ các worker nền (hàng đợi ai.chat, ai.correction, ai.feedback) làm xong việc của test trước: hàng đợi trống VÀ CSDL không còn câu lệnh nào đang chạy ngoài
      * kết nối này. Không chờ thì một worker đang ghi (giữ khóa dòng) gặp lệnh TRUNCATE ... CASCADE của test sau có thể gây deadlock.
      * Quá hạn thì thôi, không làm hỏng test (việc nền có thể đang bị chính test đó cố ý giữ).
      */
     protected void awaitBackgroundWorkIdle() {
         try {
             await().atMost(Duration.ofSeconds(10)).pollInterval(Duration.ofMillis(50)).until(() -> {
-                for (String queue : java.util.List.of(com.pairup.messaging.Queues.AI_CHAT, com.pairup.messaging.Queues.AI_FEEDBACK)) {
+                for (String queue : java.util.List.of(com.pairup.messaging.Queues.AI_CHAT, com.pairup.messaging.Queues.AI_CORRECTION, com.pairup.messaging.Queues.AI_FEEDBACK)) {
                     if (rabbitAdmin.getQueueInfo(queue).getMessageCount() > 0) {
                         return false;
                     }

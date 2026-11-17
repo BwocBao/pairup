@@ -51,6 +51,21 @@ public final class AiSocket {
         say(sessionId, text, null, null, null);
     }
 
+    /** Bấm "Ngắt" qua /app/ai/interrupt. */
+    public void interrupt(UUID sessionId) throws Exception {
+        ws.sendTo("/app/ai/interrupt", Json.of("sessionId", sessionId.toString()));
+    }
+
+    /** Xin gợi ý qua /app/ai/hint. */
+    public void hint(UUID sessionId) throws Exception {
+        ws.sendTo("/app/ai/hint", Json.of("sessionId", sessionId.toString()));
+    }
+
+    /** Gửi thẳng nội dung JSON thô tới một đích tùy ý (để thử dữ liệu sai ở ngắt và gợi ý). */
+    public void sayRawTo(String destination, String json) throws Exception {
+        ws.sendTo(destination, json);
+    }
+
     /** Gửi thẳng nội dung JSON thô (để thử dữ liệu sai). */
     public void sayRaw(String json) throws Exception {
         ws.sendTo("/app/ai/say", json);
