@@ -90,8 +90,10 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | Server trả | `/user/queue/match` | `{"type":"MATCH_FOUND","session":{...}}` | Đã tìm được người luyện, kèm `conversationId` (chat trong lúc gọi) và thông tin vào phòng gọi của riêng bạn (mục 13) |
 | Server trả | `/user/queue/session` | `{"type":"PEER_DISCONNECTED" / "PEER_RECONNECTED" / "PEER_MEDIA" / "SESSION_ENDED", "sessionId":"...", ...}` | Người kia rớt mạng, quay lại, bật/tắt mic hoặc camera, hoặc buổi luyện đã kết thúc (mục 13) |
 | Server trả | `/user/queue/presence` | `{"type":"PRESENCE","userId":7,"online":true}` | Một **người bạn** vừa online hoặc offline (mục 14) |
+| App gửi | `/app/ai/say` | `{"sessionId":"...","text":"...","sttConfidence":0.9,"speakingSeconds":4.2,"clientTurnId":"t-1"}` | Người học nói một lượt với gia sư AI (mục 15) |
+| Server trả | `/user/queue/ai` | `{"type":"ACK" / "REPLY_SENTENCE" / "REPLY_END" / "ERROR", "sessionId":"...", "turnIndex":0, ...}` | Server đã nhận lượt nói, lời đáp của gia sư từng câu, hết lời đáp, gia sư lỗi (mục 15) |
 
-Gia sư AI (Module 4, chưa làm) sẽ thêm `/app/ai/say`, `/app/ai/interrupt`, `/app/ai/hint` và `/user/queue/ai` vào bảng này (xem đặc tả). Không có kênh chat riêng cho phòng luyện: chat lúc gọi dùng chính tin nhắn riêng (mục 9, 13).
+Gia sư AI đã có `/app/ai/say` và `/user/queue/ai` (mục 15). Còn thiếu `/app/ai/interrupt` (ngắt lời), `/app/ai/hint` (gợi ý) và sự kiện `CORRECTION` (thẻ sửa lỗi), `LIMIT_REACHED`: làm ở đợt sau. Không có kênh chat riêng cho phòng luyện: chat lúc gọi dùng kênh tin nhắn riêng (mục 9).
 
 **Luôn lấy "người gửi" từ server.** Đừng gửi trường kiểu `fromUserId` trong nội dung vì server không tin nó, danh tính lấy từ token lúc `CONNECT`.
 
@@ -373,3 +375,55 @@ Nên: tải `peerOnline` từ REST khi mở màn rồi cộng sự kiện này; 
 ### Ghi chú vận hành
 
 Sổ "ai đang có kết nối" nằm trong RAM của MỘT bản server (`WebSocketSessionRegistry`), đọc qua giao diện `PresenceStore`. Chạy nhiều bản backend thì phải viết thêm bản dùng Redis (khóa `presence:{userId}` có hạn sống) **và** chuyển cả tầng WebSocket sang bộ trung chuyển dùng chung; chỉ đổi riêng phần online thì chưa đủ. Lịch "chờ báo offline" cũng nằm trong RAM, khởi động lại server thì mất, app tự đồng bộ lại khi nối lại.
+
+## 15. Hội thoại với gia sư AI
+
+Điều kiện: đã có buổi luyện đang chạy (`POST /api/ai/sessions`, xem `docs/android-guide.md` mục 7.4). LLM hiện là bản giả (câu cố định), nên nội dung lời đáp chưa có giá trị; đường đi và định dạng sự kiện là thật.
+
+### Việc cần làm sau khi kết nối
+
+Đăng ký `/user/queue/ai` (sự kiện hội thoại) và `/user/queue/errors` (lỗi, mục 5). Mỗi người chỉ nghe được hòm thư của mình; mọi thiết bị đang mở của người đó cùng nhận sự kiện và lỗi.
+
+### Nói một lượt: `/app/ai/say`
+
+```json
+{"sessionId":"<mã buổi>","text":"I would like a coffee please","sttConfidence":0.92,"speakingSeconds":3.8,"clientTurnId":"t-1"}
+```
+
+- `text`: câu đã nhận dạng và được người dùng xác nhận, 1 đến 1000 ký tự (khoảng trắng hai đầu bị cắt).
+- `sttConfidence` (0 đến 1, tùy chọn): độ tin cậy nhận dạng giọng nói, lấy từ `EXTRA_CONFIDENCE_SCORES` của `SpeechRecognizer`. `speakingSeconds` (0 đến 600, tùy chọn): thời gian người dùng nói thật trong lượt này. **Nên luôn gửi cả hai**: điểm phát âm, tốc độ nói và phút luyện lấy từ đây; thiếu thì tiêu chí đó bị bỏ khỏi điểm tổng, không bị tính 0.
+- `clientTurnId` (tùy chọn, tối đa 40 ký tự): mã app tự đặt cho lượt này; server trả lại y nguyên ở `ACK` và ở lỗi, để app khớp với bong bóng chat vừa hiện.
+- Server **lưu lượt nói ngay**, trước khi gia sư đáp. Lời người học không mất dù gia sư lỗi, và vẫn được chấm điểm.
+
+### Sự kiện ở `/user/queue/ai`
+
+| `type` | Khi nào | Trường |
+|---|---|---|
+| `ACK` | Server đã nhận và lưu lượt nói | `sessionId`, `turnIndex` (số thứ tự lượt trong buổi, từ 0), `clientTurnId` (nếu app có gửi) |
+| `REPLY_SENTENCE` | Một câu trả lời của gia sư | `sessionId`, `turnIndex`, `index` (câu thứ mấy, từ 0), `text`. **Hiện phụ đề và đưa câu vào hàng đợi `TextToSpeech` (`QUEUE_ADD`) ngay**, không chờ hết lời đáp |
+| `REPLY_END` | Hết lời đáp của lượt | `sessionId`, `turnIndex`, `text` (TOÀN BỘ lời đáp), `sentenceCount` |
+| `ERROR` | Gia sư không đáp được sau khi đã thử lại | `sessionId`, `turnIndex`, `code` (`AI_UNAVAILABLE`), `message`. Người học nói lại được |
+
+- Các sự kiện của một lượt luôn có cùng `sessionId` và `turnIndex`. **Khớp theo `turnIndex`, đừng dựa vào thứ tự giữa `ACK` và `REPLY_SENTENCE`** (hai việc chạy song song). Các `REPLY_SENTENCE` của một lượt đến đúng thứ tự `index` (server bật `preservePublishOrder`); vẫn nên sắp theo `index` cho chắc, và `REPLY_END.text` luôn đủ toàn văn.
+- Trường không dùng cho loại sự kiện đó bị bỏ khỏi JSON.
+
+### Lỗi ở `/user/queue/errors`
+
+Dạng `{code, message, details}`; `details.sessionId` và `details.clientTurnId` cho biết lỗi của lượt nào. Kết nối vẫn giữ.
+
+| `code` | Nghĩa | App nên |
+|---|---|---|
+| `VALIDATION_ERROR` | Thiếu mã buổi, câu rỗng hoặc dài quá 1000 ký tự, độ tin cậy ngoài 0..1, thời gian nói ngoài 0..600, `clientTurnId` dài quá 40 | Sửa dữ liệu (thường là lỗi lập trình) |
+| `SESSION_NOT_FOUND` | Không có buổi này, không phải của bạn, hoặc đã xóa | Quay về màn chọn chủ đề |
+| `SESSION_NOT_ACTIVE` | Buổi đã kết thúc hoặc tự đóng | Chuyển sang màn nhận xét |
+| `TURN_PENDING` | Gia sư chưa đáp xong lượt trước | Đợi `REPLY_END` (hoặc `ERROR`) rồi nói tiếp; nên khóa nút nói trong lúc chờ |
+
+Mỗi buổi chỉ một lượt chờ gia sư tại một thời điểm. Lượt chờ quá 2 phút (`pairup.ai.turn-pending-timeout`) coi như hỏng và không chặn nữa.
+
+### Mất kết nối giữa chừng (lấy bù)
+
+Sự kiện lỡ trong lúc mất mạng **không** được gửi bù. Nối lại thì gọi `GET /api/ai/sessions/{id}`: mỗi lượt có `learnerText` và `aiReply` (`null` nếu gia sư chưa đáp xong). Lượt cuối còn `aiReply = null` thì đợi sự kiện tiếp theo hoặc hỏi lại sau vài giây.
+
+### Ghi chú vận hành
+
+Lời đáp do worker đẩy xuống bằng bộ phát tin trong RAM của MỘT bản server (như mục 14). Chạy nhiều bản backend thì worker ở bản này không đẩy được tới người đang nối ở bản kia; khi đó phải dùng broker ngoài (RabbitMQ STOMP relay). Hiện chạy một bản nên chưa cần.

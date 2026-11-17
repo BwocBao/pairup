@@ -8,7 +8,7 @@ Việc **chậm hoặc có thể hỏng** (gọi LLM, chấm điểm, gọi `ml-
 
 | Hàng đợi | Người gửi → worker | Trạng thái |
 |---|---|---|
-| `ai.chat` | lượt nói của người học → worker hội thoại | **Có worker** (`AiChatWorker`, dùng LLM giả) |
+| `ai.chat` | `/app/ai/say` (WebSocket) → worker hội thoại | **Có worker** (`AiChatWorker`, dùng LLM giả): điền lời đáp vào lượt đã lưu rồi đẩy từng câu về app, xem mục 8 |
 | `ai.correction` | cùng lúc với `ai.chat` → worker sửa lỗi | Chỉ khai báo hàng đợi |
 | `ai.feedback` | `POST /api/ai/sessions/{id}/end` → worker chấm điểm | **Có worker** (`AiFeedbackWorker`, xem mục 7) |
 | `ai.memory` | sau `ai.feedback` → worker bộ nhớ | Chỉ khai báo hàng đợi |
@@ -97,3 +97,23 @@ POST /api/ai/sessions/{id}/end  (một giao dịch):  đóng buổi + cộng ph�
 - **Phút luyện** được cộng lúc `end`, KHÔNG chờ worker: AI chậm hoặc hỏng không làm mất mục tiêu hôm nay của người dùng (khác với đặc tả gốc, chỗ này đã ghi chú trong đặc tả).
 - **Tự nâng trình độ:** ngay sau khi ghi nhận xét `OK`, worker gọi `LevelUpService.evaluate` (một giao dịch riêng; xem javadoc lớp đó). Lỗi ở bước này được `WorkRetry` thử lại; lần thử sau thấy nhận xét đã có thì chỉ đánh giá lại bước nâng (vô hại, không bao giờ nâng hai lần vì khóa dòng người dùng và mốc `level_changed_at` mới).
 - Chưa làm: `ai.memory` (worker bộ nhớ).
+
+## 8. Worker hội thoại (`ai.chat`)
+
+Mã: `ai/service/AiConversationService.java` (nhận lượt nói), `ai/worker/AiChatWorker.java`, `ai/realtime/AiEventPublisher.java` (đẩy sự kiện). Giao thức với app: `docs/websocket.md` mục 15.
+
+```
+/app/ai/say  → AiConversationService.say (một giao dịch):
+                 khóa dòng ai_session, kiểm tra, LƯU lượt nói (ai_turn.reply_status = PENDING), outbox.enqueue(ai.chat, {sessionId, turnIndex})
+               sau commit: gửi ACK cho app
+  → RabbitMQ → AiChatWorker:
+      lượt còn PENDING? → LlmClient.reply → UPDATE ... WHERE reply_status = 'PENDING' (DONE) → đẩy REPLY_SENTENCE từng câu + REPLY_END
+      hết lần thử → ai_turn FAILED + thư chết + sự kiện ERROR (AI_UNAVAILABLE)
+```
+
+- **Lời người học KHÔNG nằm trong việc**, chỉ có `sessionId` và `turnIndex`. Lượt nói được lưu trước khi gia sư đáp nên không mất nếu gia sư lỗi, và vẫn được chấm điểm.
+- **Mỗi buổi một lượt chờ gia sư.** Khóa dòng `ai_session` làm hai lượt gửi cùng lúc xếp hàng; lượt thứ hai bị `TURN_PENDING`. Lượt chờ quá `pairup.ai.turn-pending-timeout` (2 phút) bị đánh dấu `FAILED` và không chặn nữa.
+- **Ghi lặp lại an toàn:** câu `UPDATE` có điều kiện `reply_status = 'PENDING'`, nên hai worker xử lý cùng một việc thì chỉ một bên ghi và chỉ bên đó đẩy sự kiện.
+- **Thứ tự tin gửi xuống:** `broker.setPreservePublishOrder(true)`, để các `REPLY_SENTENCE` đến đúng thứ tự (xem `WebSocketConfig`).
+- **Giới hạn:** bộ phát tin là SimpleBroker trong RAM của một bản server; nhiều bản server cần broker ngoài.
+- Chưa làm: sửa lỗi (`ai.correction`), ngắt lời, gợi ý, `LIMIT_REACHED`, lịch sử hội thoại gửi cho LLM, LLM thật.
