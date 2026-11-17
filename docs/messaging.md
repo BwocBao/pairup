@@ -9,7 +9,7 @@ Việc **chậm hoặc có thể hỏng** (gọi LLM, chấm điểm, gọi `ml-
 | Hàng đợi | Người gửi → worker | Trạng thái |
 |---|---|---|
 | `ai.chat` | `/app/ai/say` (WebSocket) → worker hội thoại | **Có worker** (`AiChatWorker`, dùng LLM giả): điền lời đáp vào lượt đã lưu rồi đẩy từng câu về app, xem mục 8 |
-| `ai.correction` | cùng lúc với `ai.chat` → worker sửa lỗi | Chỉ khai báo hàng đợi |
+| `ai.correction` | cùng lúc với `ai.chat` (`/app/ai/say`) → worker sửa lỗi | **Có worker** (`AiCorrectionWorker`, dùng LLM giả), xem mục 9 |
 | `ai.feedback` | `POST /api/ai/sessions/{id}/end` → worker chấm điểm | **Có worker** (`AiFeedbackWorker`, xem mục 7) |
 | `ai.memory` | sau `ai.feedback` → worker bộ nhớ | Chỉ khai báo hàng đợi |
 | `report.triage` | `POST /api/reports` → gọi `ml-service` | Chỉ khai báo hàng đợi |
@@ -116,4 +116,23 @@ Mã: `ai/service/AiConversationService.java` (nhận lượt nói), `ai/worker/A
 - **Ghi lặp lại an toàn:** câu `UPDATE` có điều kiện `reply_status = 'PENDING'`, nên hai worker xử lý cùng một việc thì chỉ một bên ghi và chỉ bên đó đẩy sự kiện.
 - **Thứ tự tin gửi xuống:** `broker.setPreservePublishOrder(true)`, để các `REPLY_SENTENCE` đến đúng thứ tự (xem `WebSocketConfig`).
 - **Giới hạn:** bộ phát tin là SimpleBroker trong RAM của một bản server; nhiều bản server cần broker ngoài.
-- Chưa làm: sửa lỗi (`ai.correction`), ngắt lời, gợi ý, `LIMIT_REACHED`, lịch sử hội thoại gửi cho LLM, LLM thật.
+- **Ngắt lời, gợi ý, giới hạn:** `AiConversationService.interrupt` đặt lượt đang chờ thành `CANCELLED` (câu `UPDATE` của worker có điều kiện `PENDING` nên lời đáp muộn không ghi và không đẩy); `hint` lấy mẫu câu của kịch bản chưa dùng; mỗi buổi tối đa `pairup.ai.max-turns` lượt và `pairup.ai.max-duration` (chạm thì sự kiện `LIMIT_REACHED`, lượt không được lưu).
+- Chưa làm: lịch sử hội thoại gửi cho LLM, LLM thật.
+
+## 9. Worker sửa lỗi (`ai.correction`) và bộ lọc chống chèn lệnh
+
+Mã: `ai/worker/AiCorrectionWorker.java`, `ai/correction/CorrectionParser.java`, `ai/guard/PromptGuard.java`.
+
+```
+/app/ai/say → (cùng giao dịch) lưu lượt (reply_status = PENDING, correction_status = PENDING), outbox: ai.chat VÀ ai.correction
+  ai.correction → AiCorrectionWorker:
+      lượt còn correction_status PENDING? → PromptGuard → LlmClient.correct → CorrectionParser kiểm JSON
+      (sai định dạng: gọi lại 1 lần, vẫn sai: FAILED, không thẻ) → UPDATE ai_turn.correction, correction_status DONE
+      buổi IMMEDIATE và có lỗi và confidence >= 0,7 → đẩy CORRECTION cho app
+  POST /api/ai/sessions/{id}/end → ai.feedback → AiFeedbackWorker CHỜ các lượt còn PENDING (tối đa pairup.ai.feedback-correction-wait) rồi mới chấm
+```
+
+- **Thẻ sửa lỗi** lưu theo đặc tả: `{has_error, error_count, error_type, corrected, explanation_vi, confidence}`. Điểm ngữ pháp chỉ tính thẻ có `confidence >= 0,7` (`pairup.ai.score.min-error-confidence`), và app chỉ hiện `CORRECTION` ở cùng ngưỡng đó, nên người dùng không thấy sửa lỗi mà điểm không tính.
+- **Lỗi hệ thống** của AI: `WorkRetry` thử lại 3 lần; hết lần thì việc vào `ai.correction.dlq` và lượt đánh dấu `FAILED` (worker nhận xét không chờ mãi). Thiếu thẻ nghĩa là không biết có lỗi hay không: KHÔNG trừ điểm.
+- **Worker nhận xét chờ thẻ:** lượt `PENDING` quá `pairup.ai.turn-pending-timeout` (2 phút) coi như lạc việc và không chặn. Hết thời gian chờ thì chấm với các thẻ đã có.
+- **PromptGuard** (`ai/guard/`): lời người học đi qua lớp này trước khi đến mô hình (cả hội thoại, sửa lỗi và nhận xét): xóa nhãn giả vai trò (`<system>`, `[INST]`, `<|...|>`, `### system`), ký tự điều khiển và ký tự vô hình; gắn cờ `suspicious` khi gặp cách nói chèn lệnh điển hình. Cờ đi kèm yêu cầu gửi mô hình (`ChatRequest`, `CorrectionRequest`, `AssessRequest`) để lời dặn thật nhắc mô hình giữ vai; cũng ghi log (không ghi nội dung). Bản ghi trong `ai_turn` giữ nguyên lời gốc. Đây là lớp phụ: điểm do công thức cố định tính, và lời dặn thật phải luôn bọc lời người học như DỮ LIỆU.

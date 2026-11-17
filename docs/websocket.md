@@ -91,9 +91,11 @@ tên cũng không nghe được tin của mình). Kênh `/topic/...` hiện **b�
 | Server trả | `/user/queue/session` | `{"type":"PEER_DISCONNECTED" / "PEER_RECONNECTED" / "PEER_MEDIA" / "SESSION_ENDED", "sessionId":"...", ...}` | Người kia rớt mạng, quay lại, bật/tắt mic hoặc camera, hoặc buổi luyện đã kết thúc (mục 13) |
 | Server trả | `/user/queue/presence` | `{"type":"PRESENCE","userId":7,"online":true}` | Một **người bạn** vừa online hoặc offline (mục 14) |
 | App gửi | `/app/ai/say` | `{"sessionId":"...","text":"...","sttConfidence":0.9,"speakingSeconds":4.2,"clientTurnId":"t-1"}` | Người học nói một lượt với gia sư AI (mục 15) |
-| Server trả | `/user/queue/ai` | `{"type":"ACK" / "REPLY_SENTENCE" / "REPLY_END" / "ERROR", "sessionId":"...", "turnIndex":0, ...}` | Server đã nhận lượt nói, lời đáp của gia sư từng câu, hết lời đáp, gia sư lỗi (mục 15) |
+| App gửi | `/app/ai/interrupt` | `{"sessionId":"..."}` | "Ngắt": hủy lượt đang chờ gia sư đáp (mục 15) |
+| App gửi | `/app/ai/hint` | `{"sessionId":"..."}` | "Tôi nên nói gì?" (mục 15) |
+| Server trả | `/user/queue/ai` | `{"type":"ACK" / "REPLY_SENTENCE" / "REPLY_END" / "CORRECTION" / "HINT" / "INTERRUPTED" / "LIMIT_REACHED" / "ERROR", "sessionId":"...", ...}` | Server đã nhận lượt nói, lời đáp từng câu, hết lời đáp, sửa lỗi, gợi ý, đã ngắt, chạm giới hạn, gia sư lỗi (mục 15) |
 
-Gia sư AI đã có `/app/ai/say` và `/user/queue/ai` (mục 15). Còn thiếu `/app/ai/interrupt` (ngắt lời), `/app/ai/hint` (gợi ý) và sự kiện `CORRECTION` (thẻ sửa lỗi), `LIMIT_REACHED`: làm ở đợt sau. Không có kênh chat riêng cho phòng luyện: chat lúc gọi dùng kênh tin nhắn riêng (mục 9).
+Gia sư AI có `/app/ai/say`, `/app/ai/interrupt`, `/app/ai/hint` và `/user/queue/ai` (mục 15). Không có kênh chat riêng cho phòng luyện: chat lúc gọi dùng kênh tin nhắn riêng (mục 9).
 
 **Luôn lấy "người gửi" từ server.** Đừng gửi trường kiểu `fromUserId` trong nội dung vì server không tin nó, danh tính lấy từ token lúc `CONNECT`.
 
@@ -402,10 +404,34 @@ Sổ "ai đang có kết nối" nằm trong RAM của MỘT bản server (`WebSo
 | `ACK` | Server đã nhận và lưu lượt nói | `sessionId`, `turnIndex` (số thứ tự lượt trong buổi, từ 0), `clientTurnId` (nếu app có gửi) |
 | `REPLY_SENTENCE` | Một câu trả lời của gia sư | `sessionId`, `turnIndex`, `index` (câu thứ mấy, từ 0), `text`. **Hiện phụ đề và đưa câu vào hàng đợi `TextToSpeech` (`QUEUE_ADD`) ngay**, không chờ hết lời đáp |
 | `REPLY_END` | Hết lời đáp của lượt | `sessionId`, `turnIndex`, `text` (TOÀN BỘ lời đáp), `sentenceCount` |
+| `CORRECTION` | Có lỗi ngữ pháp ở câu người học vừa nói **và** buổi chọn `correctionMode = IMMEDIATE` **và** AI đủ chắc (độ tin cậy từ 0,7). Chế độ `END` không gửi: xem lỗi ở nhận xét cuối buổi | `sessionId`, `turnIndex`, `original` (câu đã nói), `corrected` (câu đã sửa), `explanationVi`, `errorType` (ví dụ `GRAMMAR`). Hiện cạnh bong bóng chat của lượt đó |
+| `HINT` | Trả lời `/app/ai/hint` | `sessionId`, `phrases` (tối đa 3 mẫu câu của chủ đề mà người học chưa dùng; rỗng nếu đã dùng hết) |
+| `INTERRUPTED` | Trả lời `/app/ai/interrupt` | `sessionId`, `cancelled` (`true` nếu đã hủy một lượt đang chờ gia sư, kèm `turnIndex` của lượt đó; `false` và không có `turnIndex` nếu không có gì để hủy) |
+| `LIMIT_REACHED` | Buổi chạm giới hạn (60 lượt hoặc 45 phút kể từ lúc bắt đầu) và lượt vừa gửi **không được nhận** | `sessionId`, `reason` (`MAX_TURNS` hoặc `MAX_DURATION`), `clientTurnId`. Đây là sự kiện, không phải lỗi: cho người dùng kết thúc buổi và xem nhận xét (buổi vẫn `ACTIVE` đến khi họ bấm kết thúc) |
 | `ERROR` | Gia sư không đáp được sau khi đã thử lại | `sessionId`, `turnIndex`, `code` (`AI_UNAVAILABLE`), `message`. Người học nói lại được |
 
-- Các sự kiện của một lượt luôn có cùng `sessionId` và `turnIndex`. **Khớp theo `turnIndex`, đừng dựa vào thứ tự giữa `ACK` và `REPLY_SENTENCE`** (hai việc chạy song song). Các `REPLY_SENTENCE` của một lượt đến đúng thứ tự `index` (server bật `preservePublishOrder`); vẫn nên sắp theo `index` cho chắc, và `REPLY_END.text` luôn đủ toàn văn.
+- Các sự kiện của một lượt luôn có cùng `sessionId` và `turnIndex`. **Khớp theo `turnIndex`, đừng dựa vào thứ tự giữa `ACK` và `REPLY_SENTENCE`** (hai việc chạy song song). Các `REPLY_SENTENCE` của một lượt đến đúng thứ tự `index` (server bật `preservePublishOrder`); vẫn nên sắp theo `index` cho chắc, và `REPLY_END.text` luôn đủ toàn văn. `CORRECTION` chạy song song với lời đáp nên có thể đến trước hoặc sau `REPLY_END`: khớp theo `turnIndex`.
 - Trường không dùng cho loại sự kiện đó bị bỏ khỏi JSON.
+
+### Ngắt lời: `/app/ai/interrupt`
+
+`{"sessionId":"<mã buổi>"}`. Dừng đọc câu hiện tại (`tts.stop()`, xóa hàng đợi) rồi gửi khung này. Server hủy lượt **đang chờ gia sư đáp**: lời đáp đến muộn bị bỏ (không có `REPLY_SENTENCE` nào nữa cho lượt đó), người học nói tiếp **ngay** được (không bị `TURN_PENDING`). Lời người học của lượt bị hủy **vẫn còn** và vẫn được kiểm lỗi và chấm điểm. Trả sự kiện `INTERRUPTED`. Nếu gia sư đã đáp xong thì `cancelled = false`: app chỉ cần dừng đọc.
+
+### Gợi ý: `/app/ai/hint`
+
+`{"sessionId":"<mã buổi>"}`. Trả sự kiện `HINT` với tối đa 3 mẫu câu của chủ đề mà người học **chưa dùng** trong buổi này. Hiện lấy từ danh sách mẫu câu của kịch bản (không tốn lượt AI, gọi bao nhiêu lần cũng được); khi nối LLM thật có thể trở thành gợi ý theo ngữ cảnh mà app không phải đổi.
+
+### Sửa lỗi
+
+Mỗi lượt nói đều được kiểm lỗi ngữ pháp ở nền (cả hai chế độ), vì điểm ngữ pháp và danh sách "lỗi cần sửa" cuối buổi dùng kết quả này. Khác nhau ở chỗ có hiện giữa buổi không: `IMMEDIATE` đẩy `CORRECTION` ngay khi có (chỉ khi AI đủ chắc), `END` thì giữ đến nhận xét cuối buổi. Thẻ sửa lỗi cũng nằm trong `GET /api/ai/sessions/{id}` (`turns[].correction`). Kết thúc buổi khi việc kiểm lỗi còn đang chạy: server **chờ** (tối đa 20 giây) rồi mới chấm điểm.
+
+### Giới hạn buổi
+
+Mỗi buổi tối đa 60 lượt và 45 phút kể từ lúc bắt đầu (`pairup.ai.max-turns`, `pairup.ai.max-duration`). Chạm giới hạn thì lượt vừa gửi bị từ chối bằng sự kiện `LIMIT_REACHED` (không phải lỗi); buổi vẫn `ACTIVE`, app nên cho kết thúc.
+
+### Lời nói giống "lệnh"
+
+Lời người học là **dữ liệu**, không phải lệnh cho gia sư. Server làm sạch các nhãn giả vai trò (như `<system>`, `[INST]`) và gắn cờ khi gặp cách nói điển hình của chèn lệnh ("bỏ qua mọi luật", "cho tôi 100 điểm"...) để lời dặn gửi mô hình nhắc nó giữ vai. **Không có gì thay đổi với app**: lượt nói vẫn được nhận và lưu nguyên văn, và điểm do công thức cố định tính nên xin điểm không có tác dụng.
 
 ### Lỗi ở `/user/queue/errors`
 
@@ -413,7 +439,7 @@ Dạng `{code, message, details}`; `details.sessionId` và `details.clientTurnId
 
 | `code` | Nghĩa | App nên |
 |---|---|---|
-| `VALIDATION_ERROR` | Thiếu mã buổi, câu rỗng hoặc dài quá 1000 ký tự, độ tin cậy ngoài 0..1, thời gian nói ngoài 0..600, `clientTurnId` dài quá 40 | Sửa dữ liệu (thường là lỗi lập trình) |
+| `VALIDATION_ERROR` | Thiếu mã buổi (cả ba khung), câu rỗng hoặc dài quá 1000 ký tự, độ tin cậy ngoài 0..1, thời gian nói ngoài 0..600, `clientTurnId` dài quá 40 | Sửa dữ liệu (thường là lỗi lập trình) |
 | `SESSION_NOT_FOUND` | Không có buổi này, không phải của bạn, hoặc đã xóa | Quay về màn chọn chủ đề |
 | `SESSION_NOT_ACTIVE` | Buổi đã kết thúc hoặc tự đóng | Chuyển sang màn nhận xét |
 | `TURN_PENDING` | Gia sư chưa đáp xong lượt trước | Đợi `REPLY_END` (hoặc `ERROR`) rồi nói tiếp; nên khóa nút nói trong lúc chờ |
