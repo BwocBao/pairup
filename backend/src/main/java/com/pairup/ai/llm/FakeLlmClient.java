@@ -18,11 +18,11 @@ public class FakeLlmClient implements LlmClient {
         return new LlmReply(text, "FAKE", "fake-echo", 1, 1, 0, 0, "fake-1");
     }
 
-    /** Nhận xét giả cố định (mức phù hợp 70, một gợi ý chung). Chỉ để hạ tầng chạy được khi chưa có AI thật. */
+    /** Nhận xét giả cố định (điểm từ vựng 70, một gợi ý chung) theo cấu trúc feedback.v1. Chỉ để hạ tầng chạy được khi chưa có AI thật. */
     @Override
     public AssessReply assess(AssessRequest request) {
-        String json = "{\"vocab_appropriateness\":70,\"new_words\":[],\"strengths\":[],"
-                + "\"suggestion\":\"(Bản thử, chưa có AI thật) Hãy luyện thêm để có nhận xét chi tiết.\"}";
+        String json = "{\"vocab_score\":70,\"vocab_comment_vi\":\"\",\"new_words\":[],\"strengths_vi\":[],\"recurring_errors\":[],"
+                + "\"suggestion_vi\":\"(Bản thử, chưa có AI thật) Hãy luyện thêm để có nhận xét chi tiết.\"}";
         return new AssessReply(json, "FAKE", "fake-assess", "fake-1");
     }
 

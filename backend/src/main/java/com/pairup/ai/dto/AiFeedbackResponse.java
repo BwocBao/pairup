@@ -8,7 +8,7 @@ import java.util.List;
  * INSUFFICIENT (chưa đủ dữ liệu để chấm), FAILED (chưa chấm được). Mọi điểm là null trừ khi status = OK.
  */
 public record AiFeedbackResponse(
-        @Schema(description = "`PENDING` đang chấm (hỏi lại sau vài giây); `OK` có điểm; `INSUFFICIENT` chưa đủ dữ liệu để chấm (cần tối thiểu 3 lượt nói và 40 từ hoặc 60 giây nói); `FAILED` chưa chấm được.",
+        @Schema(description = "`PENDING` đang chấm (hỏi lại sau vài giây); `OK` có điểm; `INSUFFICIENT` chưa đủ dữ liệu để chấm (cần tối thiểu 3 lượt nói và 40 từ hoặc 60 giây nói, hoặc AI cho rằng buổi quá ít nội dung để chấm từ vựng; khi đó vẫn có nhận xét chữ như `suggestion`); `FAILED` chưa chấm được.",
                 allowableValues = {"PENDING", "OK", "INSUFFICIENT", "FAILED"}, example = "OK")
         String status,
         @Schema(description = "Điểm tổng 0-100. null khi status khác OK.", nullable = true, example = "74")
@@ -33,11 +33,15 @@ public record AiFeedbackResponse(
         Integer errorCount,
         @Schema(description = "Các lỗi cần sửa (tối đa 30): câu gốc, câu đã sửa, giải thích bằng tiếng Việt. Rỗng khi không có.")
         List<Error> errors,
-        @Schema(description = "Từ vựng mới đáng học trong buổi (tối đa 10). Rỗng khi không có.")
-        List<String> newWords,
-        @Schema(description = "Điểm mạnh của người học (tối đa 5). Rỗng khi không có.")
+        @Schema(description = "Nhận xét ngắn (tiếng Việt) về cách dùng từ vựng của người học trong buổi. null khi không có.", nullable = true)
+        String vocabCommentVi,
+        @Schema(description = "Từ và cụm từ mới đáng học (tối đa 5), mỗi mục có nghĩa tiếng Việt và câu ví dụ. Rỗng khi không có.")
+        List<NewWord> newWords,
+        @Schema(description = "Điểm mạnh của người học (tối đa 5 câu tiếng Việt, thường 1 đến 2). Rỗng khi không có.")
         List<String> strengths,
-        @Schema(description = "Gợi ý luyện tập tiếp theo. null khi không có.", nullable = true)
+        @Schema(description = "Lỗi lặp lại nhiều lần trong buổi (tối đa 3): loại lỗi, ví dụ, mẹo sửa. Rỗng khi không có.")
+        List<RecurringError> recurringErrors,
+        @Schema(description = "Gợi ý luyện tập tiếp theo (tiếng Việt). null khi không có.", nullable = true)
         String suggestion,
         @Schema(description = "Điểm tổng của buổi gần nhất TRƯỚC buổi này (chỉ tính buổi có điểm và chưa xóa). null nếu chưa có.", nullable = true, example = "70")
         Integer previousScore,
@@ -55,6 +59,26 @@ public record AiFeedbackResponse(
             String toLevel) {
     }
 
+    /** Một từ hoặc cụm từ đáng học. */
+    public record NewWord(
+            @Schema(description = "Từ hoặc cụm từ tiếng Anh.", example = "reservation")
+            String word,
+            @Schema(description = "Nghĩa tiếng Việt. Rỗng nếu AI không cho.", example = "đặt chỗ trước")
+            String meaningVi,
+            @Schema(description = "Câu ví dụ tiếng Anh. Rỗng nếu AI không cho.", example = "I have a reservation for two.")
+            String example) {
+    }
+
+    /** Một lỗi lặp lại nhiều lần trong buổi. */
+    public record RecurringError(
+            @Schema(description = "Loại lỗi (ví dụ article, tense).", example = "article")
+            String type,
+            @Schema(description = "Ví dụ lấy từ buổi luyện.", example = "I have reservation")
+            String example,
+            @Schema(description = "Mẹo sửa bằng tiếng Việt.", example = "Nhớ thêm a trước danh từ đếm được số ít.")
+            String tipVi) {
+    }
+
     /** Một lỗi cần sửa. */
     public record Error(
             @Schema(description = "Câu người học đã nói.", example = "I goes to school yesterday")
@@ -67,6 +91,6 @@ public record AiFeedbackResponse(
 
     /** Chưa có nhận xét (worker đang chấm). */
     public static AiFeedbackResponse pending() {
-        return new AiFeedbackResponse("PENDING", null, null, null, null, null, null, null, null, null, List.of(), List.of(), List.of(), null, null, null, null);
+        return new AiFeedbackResponse("PENDING", null, null, null, null, null, null, null, null, null, List.of(), null, List.of(), List.of(), List.of(), null, null, null, null);
     }
 }

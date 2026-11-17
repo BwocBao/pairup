@@ -56,8 +56,7 @@ public class AiFeedbackService {
             return new AiFeedbackResponse(rs.getString("status"), total, integer(rs.getObject("score_grammar")), integer(rs.getObject("score_vocab")),
                     integer(rs.getObject("score_fluency")), integer(rs.getObject("score_pronunciation")), rs.getString("label"),
                     wpm == null ? null : Math.round(((Number) wpm).doubleValue() * 10) / 10.0, integer(rs.getObject("word_count")),
-                    integer(rs.getObject("error_count")), errors(details), strings(details, "new_words"), strings(details, "strengths"),
-                    details == null || details.path("suggestion").isMissingNode() ? null : details.path("suggestion").asString(null),
+                    integer(rs.getObject("error_count")), errors(details), text(details, "vocab_comment_vi"), newWords(details), strings(details, "strengths_vi"), recurring(details), text(details, "suggestion_vi"),
                     total == null ? null : previous, total == null || previous == null ? null : total - previous,
                     rs.getString("level_up_to") == null ? null : new AiFeedbackResponse.LevelUp(rs.getString("level_up_from"), rs.getString("level_up_to")));
         });
@@ -66,6 +65,30 @@ public class AiFeedbackService {
 
     private static Integer integer(Object o) {
         return o == null ? null : ((Number) o).intValue();
+    }
+
+    private static String text(JsonNode details, String field) {
+        if (details == null || details.path(field).isMissingNode() || details.path(field).isNull()) {
+            return null;
+        }
+        String s = details.path(field).asString("");
+        return s.isBlank() ? null : s;
+    }
+
+    private static List<AiFeedbackResponse.NewWord> newWords(JsonNode details) {
+        List<AiFeedbackResponse.NewWord> out = new ArrayList<>();
+        if (details != null && details.path("new_words").isArray()) {
+            details.path("new_words").forEach(n -> out.add(new AiFeedbackResponse.NewWord(n.path("word").asString(""), n.path("meaning_vi").asString(""), n.path("example").asString(""))));
+        }
+        return out;
+    }
+
+    private static List<AiFeedbackResponse.RecurringError> recurring(JsonNode details) {
+        List<AiFeedbackResponse.RecurringError> out = new ArrayList<>();
+        if (details != null && details.path("recurring_errors").isArray()) {
+            details.path("recurring_errors").forEach(n -> out.add(new AiFeedbackResponse.RecurringError(n.path("type").asString(""), n.path("example").asString(""), n.path("tip_vi").asString(""))));
+        }
+        return out;
     }
 
     private static List<String> strings(JsonNode details, String field) {

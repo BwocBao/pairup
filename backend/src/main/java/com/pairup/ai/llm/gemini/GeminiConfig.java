@@ -1,6 +1,7 @@
 package com.pairup.ai.llm.gemini;
 
 import com.pairup.ai.llm.LlmClient;
+import com.pairup.ai.prompt.PromptStore;
 import java.time.Clock;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,9 +29,9 @@ public class GeminiConfig {
             @Value("${pairup.ai.llm.gemini.fallback-model:gemini-3.1-flash-lite}") String fallbackModel,
             @Value("${pairup.ai.llm.gemini.thinking-level:minimal}") String thinkingLevel,
             @Value("${pairup.ai.llm.gemini.chat-temperature:0.7}") double chatTemperature,
-            @Value("${pairup.ai.llm.gemini.chat-max-tokens:300}") int chatMaxTokens,
-            @Value("${pairup.ai.llm.gemini.correction-max-tokens:400}") int correctionMaxTokens,
-            @Value("${pairup.ai.llm.gemini.assess-max-tokens:700}") int assessMaxTokens,
+            @Value("${pairup.ai.llm.gemini.chat-max-tokens:200}") int chatMaxTokens,
+            @Value("${pairup.ai.llm.gemini.correction-max-tokens:250}") int correctionMaxTokens,
+            @Value("${pairup.ai.llm.gemini.assess-max-tokens:800}") int assessMaxTokens,
             @Value("${pairup.ai.llm.gemini.connect-timeout:PT5S}") Duration connectTimeout,
             @Value("${pairup.ai.llm.gemini.chat-timeout:PT25S}") Duration chatTimeout,
             @Value("${pairup.ai.llm.gemini.correction-timeout:PT25S}") Duration correctionTimeout,
@@ -39,11 +40,12 @@ public class GeminiConfig {
             @Value("${pairup.ai.llm.gemini.low-priority-reserve:4}") int lowPriorityReserve,
             @Value("${pairup.ai.llm.gemini.daily-budget:450}") int dailyBudget,
             @Value("${pairup.ai.llm.gemini.chat-max-wait:PT8S}") Duration chatMaxWait,
-            @Value("${pairup.ai.llm.gemini.low-max-wait:PT30S}") Duration lowMaxWait) {
+            @Value("${pairup.ai.llm.gemini.low-max-wait:PT30S}") Duration lowMaxWait,
+            @Value("${pairup.ai.tutor-max-words:40}") int tutorMaxWords) {
         return new GeminiSettings(apiKey, baseUrl, chatModel, correctionModel, assessModel, fallbackModel, thinkingLevel,
                 chatTemperature, chatMaxTokens, correctionMaxTokens, assessMaxTokens,
                 connectTimeout, chatTimeout, correctionTimeout, assessTimeout,
-                rpm, lowPriorityReserve, dailyBudget, Duration.ofSeconds(60), chatMaxWait, lowMaxWait);
+                rpm, lowPriorityReserve, dailyBudget, Duration.ofSeconds(60), chatMaxWait, lowMaxWait, tutorMaxWords);
     }
 
     @Bean
@@ -52,7 +54,12 @@ public class GeminiConfig {
     }
 
     @Bean
-    public LlmClient geminiLlmClient(GeminiSettings settings, JsonMapper json, GeminiRateLimiter limiter) {
-        return new GeminiLlmClient(settings, json, limiter);
+    public PromptStore promptStore() {
+        return new PromptStore();
+    }
+
+    @Bean
+    public LlmClient geminiLlmClient(GeminiSettings settings, JsonMapper json, GeminiRateLimiter limiter, PromptStore prompts) {
+        return new GeminiLlmClient(settings, json, limiter, prompts);
     }
 }

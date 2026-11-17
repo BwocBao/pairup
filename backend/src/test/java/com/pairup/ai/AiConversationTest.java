@@ -704,6 +704,7 @@ class AiConversationTest extends MessagingTestBase {
         var scenario = jdbc.queryForMap("select sc.title, sc.role, sc.setting, sc.learner_goal, sc.opening_line from ai_session s join scenario sc on sc.id = s.scenario_id where s.id = ?", session);
         var ctx = requests.get(1).context();
         assertThat(ctx.level()).isEqualTo("B1");
+        assertThat(ctx.correctionMode()).as("mặc định END").isEqualTo("END");
         assertThat(ctx.scenarioTitle()).isEqualTo(scenario.get("title"));
         assertThat(ctx.role()).isEqualTo(scenario.get("role"));
         assertThat(ctx.setting()).isEqualTo(scenario.get("setting"));
@@ -738,9 +739,9 @@ class AiConversationTest extends MessagingTestBase {
 
         assertThat(ws.awaitEvent("REPLY_END", WAIT)).isNotNull();
         var history = llm.chatRequests().get(0).history();
-        assertThat(history).as("20 lượt gần nhất, mỗi lượt hai tin").hasSize(40);
-        assertThat(history.get(0).text()).isEqualTo("learner 5");
-        assertThat(history.get(39).text()).isEqualTo("tutor 24");
+        assertThat(history).as("10 lượt gần nhất, mỗi lượt hai tin").hasSize(20);
+        assertThat(history.get(0).text()).isEqualTo("learner 15");
+        assertThat(history.get(19).text()).isEqualTo("tutor 24");
     }
 
     @Test
@@ -764,7 +765,7 @@ class AiConversationTest extends MessagingTestBase {
         Account me = learner();
         UUID session = startSession(me);
         AiSocket ws = connect(me);
-        llm.assessReplies("{\"vocab_appropriateness\":70,\"new_words\":[],\"strengths\":[],\"suggestion\":\"Tiếp tục phát huy\"}");
+        llm.assessReplies("{\"vocab_score\":70,\"vocab_comment_vi\":\"\",\"new_words\":[],\"strengths_vi\":[],\"recurring_errors\":[],\"suggestion_vi\":\"Tiếp tục phát huy\"}");
 
         for (int i = 0; i < 4; i++) {
             ws.say(session, words(i * 25, 25), 0.9, 15.0, "t-" + i);     // 25 từ khác nhau, 15 giây mỗi lượt

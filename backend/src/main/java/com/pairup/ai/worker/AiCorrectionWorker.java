@@ -8,6 +8,7 @@ import com.pairup.ai.llm.CorrectionReply;
 import com.pairup.ai.llm.CorrectionRequest;
 import com.pairup.ai.llm.LlmClient;
 import com.pairup.ai.realtime.AiEventPublisher;
+import com.pairup.ai.scoring.ScoreCalculator;
 import com.pairup.ai.scoring.ScoreRules;
 import com.pairup.messaging.Queues;
 import com.pairup.messaging.WorkRetry;
@@ -44,6 +45,8 @@ public class AiCorrectionWorker {
     private static final Logger log = LoggerFactory.getLogger(AiCorrectionWorker.class);
     /** Gọi AI tối đa bấy nhiêu lần khi câu trả lời sai định dạng (lần đầu và một lần gọi lại). */
     private static final int ATTEMPTS = 2;
+    /** Câu ngắn hơn bấy nhiêu từ không được kiểm lỗi (correction.v1: không có lỗi, độ tin cậy 0,9). */
+    static final int SHORTEST_CHECKED = 3;
 
     private final NamedParameterJdbcTemplate jdbc;
     private final LlmClient llm;
@@ -96,6 +99,11 @@ public class AiCorrectionWorker {
             log.debug("Lượt {}#{} đã kiểm lỗi ({}), bỏ qua (tin trùng)", job.sessionId(), job.turnIndex(), turn.correctionStatus());
             return;
         }
+        if (ScoreCalculator.wordsOf(turn.learnerText()).size() < SHORTEST_CHECKED) {
+            // correction.v1 dặn: câu dưới 3 từ thì không có lỗi (độ tin cậy 0,9). Trả đúng kết quả đó mà KHÔNG gọi AI: câu ngắn ("Yes, please.") rất hay gặp nên tiết kiệm đáng kể hạn mức gọi.
+            setStatus(job, "DONE", json.writeValueAsString(new Correction(false, 0, null, null, null, 0.9).toMap()));
+            return;
+        }
         PromptGuard.Guarded guarded = guard.check(turn.learnerText());
         if (guarded.suspicious()) {
             log.warn("Nghi chèn lệnh trong lượt {}#{} (kiểm lỗi)", job.sessionId(), job.turnIndex());
@@ -114,7 +122,7 @@ public class AiCorrectionWorker {
 
     /** Hỏi AI; null nếu AI trả sai định dạng cả {@value #ATTEMPTS} lần. Lỗi hệ thống được ném ra để thử lại cả việc. */
     private Correction ask(Job job, Turn turn, PromptGuard.Guarded guarded) {
-        CorrectionRequest request = new CorrectionRequest(job.sessionId(), job.turnIndex(), turn.level(),
+        CorrectionRequest request = new CorrectionRequest(job.sessionId(), job.turnIndex(), turn.level(), previousLine(job),
                 guarded.text().isBlank() ? "..." : guarded.text(), guarded.suspicious());
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             CorrectionReply reply = llm.correct(request);
@@ -125,6 +133,18 @@ public class AiCorrectionWorker {
             }
         }
         return null;
+    }
+
+    /**
+     * Câu liền trước của gia sư (để hiểu người học đang trả lời gì): lời đáp của lượt gần nhất trước lượt này, hoặc câu mở đầu của kịch bản nếu chưa có lời đáp nào.
+     */
+    private String previousLine(Job job) {
+        return jdbc.query("""
+                SELECT COALESCE((SELECT p.ai_reply FROM ai_turn p WHERE p.session_id = s.id AND p.turn_index < :turn AND p.ai_reply IS NOT NULL
+                                  ORDER BY p.turn_index DESC LIMIT 1), sc.opening_line) AS line
+                  FROM ai_session s JOIN scenario sc ON sc.id = s.scenario_id WHERE s.id = :id""",
+                new MapSqlParameterSource("id", job.sessionId()).addValue("turn", job.turnIndex()), (rs, i) -> rs.getString("line"))
+                .stream().findFirst().orElse("");
     }
 
     /** Đặt trạng thái kiểm lỗi (và thẻ nếu có) cho lượt còn PENDING. Trả true nếu chính câu lệnh này đổi được. */

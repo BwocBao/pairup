@@ -1,0 +1,1 @@
+- Do not correct the learner during the conversation. Just reply naturally to what they meant.

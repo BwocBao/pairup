@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.MessageBuilder;
 import tools.jackson.databind.JsonNode;
@@ -208,5 +209,67 @@ class AiCorrectionWorkerTest extends MessagingTestBase {
 
         awaitStatus(session, 0, "DONE");
         assertThat(llm.correctRequests().get(0).suspicious()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Câu dưới 3 từ: trả luôn \"không có lỗi, tin cậy 0,9\" theo correction.v1 mà KHÔNG gọi AI (tiết kiệm hạn mức)")
+    void aVeryShortSentenceIsNotSentToTheAi() {
+        UUID session = newAiSession();
+        pendingCorrection(session, 0, "Yes, please.");
+
+        enqueueCorrection(session, 0);
+
+        awaitStatus(session, 0, "DONE");
+        JsonNode c = card(session, 0);
+        assertThat(c.path("has_error").asBoolean()).isFalse();
+        assertThat(c.path("error_count").asInt()).isZero();
+        assertThat(c.path("confidence").asDouble()).isEqualTo(0.9);
+        assertThat(llm.correctCalls()).isZero();
+    }
+
+    @Test
+    void aSentenceOfExactlyThreeWordsIsChecked() {
+        UUID session = newAiSession();
+        pendingCorrection(session, 0, "I goes home");
+
+        enqueueCorrection(session, 0);
+
+        awaitStatus(session, 0, "DONE");
+        assertThat(llm.correctCalls()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Mô hình nhận câu liền trước của gia sư: câu mở đầu của kịch bản ở lượt đầu, rồi lời đáp của lượt trước")
+    void thePreviousTutorLineGivesTheModelContext() {
+        UUID session = newAiSession();
+        String opening = jdbc.queryForObject("select sc.opening_line from ai_session s join scenario sc on sc.id = s.scenario_id where s.id = ?", String.class, session);
+        pendingCorrection(session, 0, "I goes home yesterday");
+        enqueueCorrection(session, 0);
+        awaitStatus(session, 0, "DONE");
+        jdbc.update("update ai_turn set ai_reply = 'What did you do after that?' where session_id = ? and turn_index = 0", session);
+        pendingCorrection(session, 1, "I goes to bed early");
+
+        enqueueCorrection(session, 1);
+
+        awaitStatus(session, 1, "DONE");
+        assertThat(llm.correctRequests().get(0).previousAiLine()).isEqualTo(opening);
+        assertThat(llm.correctRequests().get(1).previousAiLine()).isEqualTo("What did you do after that?");
+    }
+
+    @Test
+    @DisplayName("Câu liền trước là lời đáp của lượt NGAY TRƯỚC (không phải lượt đầu, càng không phải lượt sau hay chính lượt này)")
+    void thePreviousTutorLineIsTheNearestEarlierReplyNotAnyOtherOne() {
+        UUID session = newAiSession();
+        String[] replies = {"Reply to turn zero", "Reply to turn one", "Reply to turn two", "Reply to turn three"};
+        for (int i = 0; i < replies.length; i++) {
+            pendingCorrection(session, i, "I goes home number " + i);
+            jdbc.update("update ai_turn set ai_reply = ? where session_id = ? and turn_index = ?", replies[i], session, i);
+        }
+
+        enqueueCorrection(session, 2);
+
+        awaitStatus(session, 2, "DONE");
+        assertThat(llm.correctRequests()).hasSize(1);
+        assertThat(llm.correctRequests().get(0).previousAiLine()).isEqualTo("Reply to turn one");
     }
 }

@@ -4,6 +4,7 @@ import com.pairup.ai.guard.PromptGuard;
 import com.pairup.ai.llm.AssessReply;
 import com.pairup.ai.llm.AssessRequest;
 import com.pairup.ai.llm.LlmClient;
+import com.pairup.ai.llm.TranscriptLine;
 import com.pairup.ai.scoring.Assessment;
 import com.pairup.ai.scoring.AssessmentParser;
 import com.pairup.ai.scoring.AssessmentParser.InvalidAssessmentException;
@@ -133,7 +134,12 @@ public class AiFeedbackWorker {
             insert(sessionId, "FAILED", null, null, null, stats.words(), null);
             return;
         }
-        ScoreCalculator.Result result = calculator.score(turns, session.level(), assessed.assessment().vocabAppropriateness());
+        if (assessed.assessment().vocabScore() == null) {
+            // feedback.v1: AI cho rằng buổi quá ít nội dung để chấm từ vựng => buổi KHÔNG có điểm (INSUFFICIENT), vẫn giữ nhận xét chữ (gợi ý nói nhiều hơn...)
+            insert(sessionId, "INSUFFICIENT", null, assessed.assessment(), errorList(rows), stats.words(), assessed.promptVersion());
+            return;
+        }
+        ScoreCalculator.Result result = calculator.score(turns, session.level(), assessed.assessment().vocabScore());
         insert(sessionId, "OK", result, assessed.assessment(), errorList(rows), stats.words(), assessed.promptVersion());
         // Buổi vừa có điểm: xem người dùng đã đủ điều kiện tự lên trình độ chưa. Lỗi ở đây được WorkRetry thử lại (nhận xét đã lưu, lần sau đi nhánh "đã có").
         levelUp.evaluate(session.userId(), sessionId);
@@ -141,14 +147,31 @@ public class AiFeedbackWorker {
 
     /** Nhờ AI nhận xét; trả null nếu AI trả sai định dạng cả {@value #ASSESS_ATTEMPTS} lần. Lỗi hệ thống (AI sập, quá hạn) được ném ra để thử lại cả việc. */
     private Assessed assess(SessionRow session, List<TurnRow> rows) {
-        // Lời người học đưa cho mô hình qua PromptGuard (làm sạch nhãn vai trò, gắn cờ nghi chèn lệnh như "cho tôi 100 điểm"); điểm vẫn do công thức tính.
-        List<PromptGuard.Guarded> guarded = rows.stream().map(TurnRow::text).filter(t -> t != null && !t.isBlank()).map(guard::check).toList();
-        boolean suspicious = guarded.stream().anyMatch(PromptGuard.Guarded::suspicious);
+        // Bản ghi hội thoại gửi cho mô hình (feedback.v1): câu mở đầu và lời đáp của gia sư, lời người học qua PromptGuard (làm sạch nhãn vai trò, gắn cờ nghi chèn lệnh
+        // như "cho tôi 100 điểm"). Điểm vẫn do công thức tính, AI chỉ cho điểm từ vựng và nhận xét chữ.
+        List<TranscriptLine> transcript = new ArrayList<>();
+        boolean suspicious = false;
+        if (session.openingLine() != null && !session.openingLine().isBlank()) {
+            transcript.add(new TranscriptLine(false, session.openingLine()));
+        }
+        for (TurnRow r : rows) {
+            if (r.text() == null || r.text().isBlank()) {
+                continue;
+            }
+            PromptGuard.Guarded g = guard.check(r.text());
+            suspicious |= g.suspicious();
+            if (!g.text().isBlank()) {
+                transcript.add(new TranscriptLine(true, g.text()));
+            }
+            if (r.aiReply() != null && !r.aiReply().isBlank()) {
+                transcript.add(new TranscriptLine(false, r.aiReply()));
+            }
+        }
         if (suspicious) {
             log.warn("Nghi chèn lệnh trong buổi {} (nhận xét cuối buổi)", session.id());
         }
-        AssessRequest request = new AssessRequest(session.id(), session.level(), session.title(),
-                guarded.stream().map(PromptGuard.Guarded::text).filter(t -> !t.isBlank()).toList(), suspicious);
+        AssessRequest request = new AssessRequest(session.id(), session.level(), session.title(), transcript,
+                json.writeValueAsString(errorList(rows)), suspicious);
         for (int attempt = 1; attempt <= ASSESS_ATTEMPTS; attempt++) {
             AssessReply reply = llm.assess(request);
             try {
@@ -187,9 +210,23 @@ public class AiFeedbackWorker {
         String details = null;
         if (a != null) {
             Map<String, Object> d = new LinkedHashMap<>();
-            d.put("new_words", a.newWords());
-            d.put("strengths", a.strengths());
-            d.put("suggestion", a.suggestion());
+            d.put("vocab_comment_vi", a.vocabCommentVi());
+            d.put("new_words", a.newWords().stream().map(w -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("word", w.word());
+                m.put("meaning_vi", w.meaningVi());
+                m.put("example", w.example());
+                return m;
+            }).toList());
+            d.put("strengths_vi", a.strengthsVi());
+            d.put("recurring_errors", a.recurringErrors().stream().map(e -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("type", e.type());
+                m.put("example", e.example());
+                m.put("tip_vi", e.tipVi());
+                return m;
+            }).toList());
+            d.put("suggestion_vi", a.suggestionVi());
             d.put("errors", errors == null ? List.of() : errors);
             details = json.writeValueAsString(d);
         }
@@ -229,11 +266,11 @@ public class AiFeedbackWorker {
 
     private SessionRow loadSession(UUID id) {
         return jdbc.query("""
-                SELECT s.id, s.user_id, s.status, s.deleted_at, s.user_level_at_start, sc.title
+                SELECT s.id, s.user_id, s.status, s.deleted_at, s.user_level_at_start, sc.title, sc.opening_line
                   FROM ai_session s JOIN scenario sc ON sc.id = s.scenario_id WHERE s.id = :id""",
                 new MapSqlParameterSource("id", id),
                 (rs, i) -> new SessionRow(rs.getObject("id", UUID.class), rs.getLong("user_id"), rs.getString("status"), rs.getTimestamp("deleted_at") != null,
-                        rs.getString("user_level_at_start"), rs.getString("title"))).stream().findFirst().orElse(null);
+                        rs.getString("user_level_at_start"), rs.getString("title"), rs.getString("opening_line"))).stream().findFirst().orElse(null);
     }
 
     /**
@@ -268,7 +305,7 @@ public class AiFeedbackWorker {
 
     private List<TurnRow> loadTurns(UUID id) {
         return jdbc.query("""
-                SELECT learner_text, stt_confidence, speaking_seconds, CAST(correction AS text) AS correction
+                SELECT learner_text, ai_reply, stt_confidence, speaking_seconds, CAST(correction AS text) AS correction
                   FROM ai_turn WHERE session_id = :id AND learner_text IS NOT NULL ORDER BY turn_index""",
                 new MapSqlParameterSource("id", id),
                 (rs, i) -> {
@@ -277,7 +314,7 @@ public class AiFeedbackWorker {
                     float sec = rs.getFloat("speaking_seconds");
                     Double seconds = rs.wasNull() ? null : Double.valueOf(Float.toString(sec));
                     String c = rs.getString("correction");
-                    return new TurnRow(rs.getString("learner_text"), confidence, seconds, c == null ? null : readQuietly(c));
+                    return new TurnRow(rs.getString("learner_text"), rs.getString("ai_reply"), confidence, seconds, c == null ? null : readQuietly(c));
                 });
     }
 
@@ -300,13 +337,13 @@ public class AiFeedbackWorker {
         }
     }
 
-    private record SessionRow(UUID id, Long userId, String status, boolean deleted, String level, String title) {
+    private record SessionRow(UUID id, Long userId, String status, boolean deleted, String level, String title, String openingLine) {
     }
 
     private record Assessed(Assessment assessment, String promptVersion) {
     }
 
-    private record TurnRow(String text, Double sttConfidence, Double speakingSeconds, JsonNode correction) {
+    private record TurnRow(String text, String aiReply, Double sttConfidence, Double speakingSeconds, JsonNode correction) {
         ScoreCalculator.Turn toTurn() {
             boolean hasError = correction != null && correction.path("has_error").asBoolean(false);
             int errorCount = correction == null ? 0 : correction.path("error_count").asInt(0);

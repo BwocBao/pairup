@@ -55,7 +55,7 @@ public class AiChatWorker {
     private final int maxHistoryTurns;
 
     public AiChatWorker(NamedParameterJdbcTemplate jdbc, LlmClient llm, JsonMapper json, WorkRetry retry, AiEventPublisher events, PromptGuard guard,
-                        @Value("${pairup.ai.max-history-turns:20}") int maxHistoryTurns) {
+                        @Value("${pairup.ai.max-history-turns:10}") int maxHistoryTurns) {
         this.jdbc = jdbc;
         this.llm = llm;
         this.json = json;
@@ -143,11 +143,11 @@ public class AiChatWorker {
     /** Kịch bản và trình độ của buổi (vai gia sư, bối cảnh, mục tiêu, câu mở đầu) để dựng lời dặn. */
     private ChatContext loadContext(Job job) {
         return jdbc.query("""
-                SELECT s.user_level_at_start, sc.title, sc.role, sc.setting, sc.learner_goal, sc.opening_line
+                SELECT s.user_level_at_start, s.correction_mode, sc.title, sc.role, sc.setting, sc.learner_goal, sc.opening_line
                   FROM ai_session s JOIN scenario sc ON sc.id = s.scenario_id WHERE s.id = :id""",
                 new MapSqlParameterSource("id", job.sessionId()),
                 (rs, i) -> new ChatContext(rs.getString("user_level_at_start"), rs.getString("title"), rs.getString("role"),
-                        rs.getString("setting"), rs.getString("learner_goal"), rs.getString("opening_line")))
+                        rs.getString("setting"), rs.getString("learner_goal"), rs.getString("opening_line"), rs.getString("correction_mode")))
                 .stream().findFirst().orElse(null);
     }
 

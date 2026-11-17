@@ -217,7 +217,8 @@ pairup:
       min-turns: 3                     # đủ dữ liệu để chấm: tối thiểu bấy nhiêu lượt VÀ (min-words từ HOẶC min-seconds giây nói)
       min-words: 40
       min-seconds: 60
-    max-history-turns: 20         # gửi cho gia sư tối đa bấy nhiêu lượt gần nhất của buổi (cũ hơn thì bỏ để đỡ tốn token)
+    tutor-max-words: 40           # số từ tối đa gia sư nói mỗi lượt (biến {{max_words}} của tutor.v1)
+    max-history-turns: 10         # gửi cho gia sư tối đa bấy nhiêu lượt gần nhất của buổi (cũ hơn thì bỏ để đỡ tốn token)
     llm:
       mode: ${AI_LLM_MODE:fake}   # fake = LLM giả (trả câu cố định, chỉ để thử hạ tầng); gemini = Google AI Studio (cần GEMINI_API_KEY). KHÔNG để fake khi chạy thật cho người dùng
       gemini:
@@ -229,9 +230,9 @@ pairup:
         fallback-model: gemini-3.1-flash-lite              # khi mô hình chính hết hạn mức, quá tải, quá hạn hoặc bị gỡ (mỗi mô hình có hạn mức riêng); rỗng = không dự phòng
         thinking-level: minimal                            # mức suy nghĩ để giảm độ trễ; rỗng = mặc định của mô hình
         chat-temperature: 0.7
-        chat-max-tokens: 300
-        correction-max-tokens: 400
-        assess-max-tokens: 700
+        chat-max-tokens: 200                               # tutor.v1 ghi 120; nới thêm vì token "suy nghĩ" cũng tính vào giới hạn này
+        correction-max-tokens: 250                         # correction.v1 ghi 200, cùng lý do
+        assess-max-tokens: 800                             # feedback.v1 ghi 700, cùng lý do
         connect-timeout: PT5S
         chat-timeout: PT25S
         correction-timeout: PT25S

@@ -8,6 +8,7 @@ import com.pairup.ai.llm.CorrectionReply;
 import com.pairup.ai.llm.CorrectionRequest;
 import com.pairup.ai.llm.LlmClient;
 import com.pairup.ai.llm.LlmReply;
+import com.pairup.ai.prompt.PromptStore;
 import com.pairup.ai.llm.gemini.GeminiException.Kind;
 import com.pairup.ai.llm.gemini.GeminiRateLimiter.Priority;
 import java.io.IOException;
@@ -50,15 +51,17 @@ public class GeminiLlmClient implements LlmClient {
     private final GeminiSettings settings;
     private final JsonMapper json;
     private final GeminiRateLimiter limiter;
+    private final GeminiPrompts prompts;
     private final HttpClient http;
 
-    public GeminiLlmClient(GeminiSettings settings, JsonMapper json, GeminiRateLimiter limiter) {
+    public GeminiLlmClient(GeminiSettings settings, JsonMapper json, GeminiRateLimiter limiter, PromptStore promptStore) {
         if (settings.apiKey() == null || settings.apiKey().isBlank()) {
             throw new IllegalStateException("pairup.ai.llm.mode=gemini nhưng chưa có khóa API: đặt biến môi trường GEMINI_API_KEY (không ghi khóa vào file cấu hình)");
         }
         this.settings = settings;
         this.json = json;
         this.limiter = limiter;
+        this.prompts = new GeminiPrompts(promptStore, settings.tutorMaxWords());
         this.http = HttpClient.newBuilder().connectTimeout(settings.connectTimeout()).build();
     }
 
@@ -71,7 +74,7 @@ public class GeminiLlmClient implements LlmClient {
     @Override
     public LlmReply reply(ChatRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("systemInstruction", textContent(null, GeminiPrompts.chatSystem(request.context(), request.suspicious())));
+        body.put("systemInstruction", textContent(null, prompts.tutorSystem(request.context(), request.suspicious())));
         body.put("contents", chatContents(request));
         body.put("generationConfig", generationConfig(settings.chatTemperature(), settings.chatMaxTokens(), false));
         Result r = call(models(settings.chatModel()), body, Priority.HIGH, settings.chatTimeout(), settings.chatMaxWait());
@@ -81,27 +84,27 @@ public class GeminiLlmClient implements LlmClient {
             text = GeminiPrompts.CHAT_FALLBACK_REPLY;
         }
         int latency = (int) Math.min(Integer.MAX_VALUE, r.latencyMs());
-        return new LlmReply(text, PROVIDER, r.model(), latency, latency, r.tokensIn(), r.tokensOut(), GeminiPrompts.CHAT_VERSION);
+        return new LlmReply(text, PROVIDER, r.model(), latency, latency, r.tokensIn(), r.tokensOut(), PromptStore.TUTOR);
     }
 
     @Override
     public CorrectionReply correct(CorrectionRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("systemInstruction", textContent(null, GeminiPrompts.correctionSystem(request.level(), request.suspicious())));
-        body.put("contents", List.of(textContent("user", "Sentence (JSON string): " + json.writeValueAsString(request.learnerText()))));
+        body.put("systemInstruction", textContent(null, prompts.correctionSystem(request.level(), request.suspicious())));
+        body.put("contents", List.of(textContent("user", GeminiPrompts.correctionUser(request.previousAiLine(), request.learnerText()))));
         body.put("generationConfig", generationConfig(0, settings.correctionMaxTokens(), true, GeminiPrompts.correctionSchema()));
         Result r = call(models(settings.correctionModel()), body, Priority.LOW, settings.correctionTimeout(), settings.lowMaxWait());
-        return new CorrectionReply(r.text(), PROVIDER, r.model(), GeminiPrompts.CORRECTION_VERSION);
+        return new CorrectionReply(r.text(), PROVIDER, r.model(), PromptStore.CORRECTION);
     }
 
     @Override
     public AssessReply assess(AssessRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("systemInstruction", textContent(null, GeminiPrompts.assessSystem(request.level(), request.scenarioTitle(), request.suspicious())));
-        body.put("contents", List.of(textContent("user", "Sentences (JSON array): " + json.writeValueAsString(request.learnerTexts()))));
-        body.put("generationConfig", generationConfig(0, settings.assessMaxTokens(), true, GeminiPrompts.assessSchema()));
+        body.put("systemInstruction", textContent(null, prompts.feedbackSystem(request.level(), request.scenarioTitle(), request.suspicious())));
+        body.put("contents", List.of(textContent("user", GeminiPrompts.feedbackUser(request.correctionsJson(), request.transcript()))));
+        body.put("generationConfig", generationConfig(0, settings.assessMaxTokens(), true, GeminiPrompts.feedbackSchema()));
         Result r = call(models(settings.assessModel()), body, Priority.HIGH, settings.assessTimeout(), settings.lowMaxWait());
-        return new AssessReply(r.text(), PROVIDER, r.model(), GeminiPrompts.ASSESS_VERSION);
+        return new AssessReply(r.text(), PROVIDER, r.model(), PromptStore.FEEDBACK);
     }
 
     // ------------------------------------------------------------------ dựng yêu cầu
@@ -116,13 +119,19 @@ public class GeminiLlmClient implements LlmClient {
     }
 
     /**
-     * Lịch sử rồi lời người học hiện tại, vai xen kẽ (user, model, user, ...). Hai lượt liền cùng vai (ví dụ lượt trước bị hủy nên không có lời đáp) được GỘP thành một
-     * (nối bằng xuống dòng) vì Gemini cần vai xen kẽ; lời đáp mở đầu của gia sư nằm ở lời dặn hệ thống nên danh sách luôn bắt đầu bằng người học.
+     * Cuộc hội thoại gửi cho Gemini: (nếu có kịch bản) một lời nhắn người dùng giả báo vai diễn bắt đầu rồi câu mở đầu thật của gia sư (lượt model), tiếp đến lịch sử rồi lời người
+     * học hiện tại. Mọi lời người học bọc trong thẻ {@code <learner_speech>} (dữ liệu, không phải lệnh). Vai luôn xen kẽ: hai lượt liền cùng vai (ví dụ lượt trước bị hủy nên không có
+     * lời đáp) được GỘP thành một, nối bằng xuống dòng, vì Gemini cần vai xen kẽ và lượt đầu phải là của người dùng.
      */
     private List<Map<String, Object>> chatContents(ChatRequest request) {
         List<String> roles = new ArrayList<>();
         List<StringBuilder> texts = new ArrayList<>();
-        List<ChatMessage> all = new ArrayList<>(request.history() == null ? List.of() : request.history());
+        List<ChatMessage> all = new ArrayList<>();
+        if (request.context() != null && request.context().openingLine() != null && !request.context().openingLine().isBlank()) {
+            all.add(new ChatMessage(true, GeminiPrompts.START_MARKER, false));
+            all.add(new ChatMessage(false, request.context().openingLine()));
+        }
+        all.addAll(request.history() == null ? List.of() : request.history());
         all.add(new ChatMessage(true, request.learnerText()));
         for (ChatMessage m : all) {
             if (m.text() == null || m.text().isBlank()) {
@@ -132,11 +141,12 @@ public class GeminiLlmClient implements LlmClient {
             if (roles.isEmpty() && !m.learner()) {
                 continue;
             }
+            String text = m.learner() && m.wrap() ? GeminiPrompts.learnerSpeech(m.text()) : m.text();
             if (!roles.isEmpty() && roles.get(roles.size() - 1).equals(role)) {
-                texts.get(texts.size() - 1).append('\n').append(m.text());
+                texts.get(texts.size() - 1).append('\n').append(text);
             } else {
                 roles.add(role);
-                texts.add(new StringBuilder(m.text()));
+                texts.add(new StringBuilder(text));
             }
         }
         List<Map<String, Object>> contents = new ArrayList<>();

@@ -26,7 +26,7 @@ public class ProgrammableLlmClient implements LlmClient {
     private volatile String replyText;
 
     /** Phần nhận xét cuối buổi (assess): đếm lần gọi, cho lỗi hệ thống, và dựng sẵn các câu trả lời THÔ lần lượt (để thử AI trả sai định dạng). */
-    public static final String VALID_ASSESSMENT = "{\"vocab_appropriateness\":80,\"new_words\":[\"itinerary\"],\"strengths\":[\"Nói rõ ý\"],\"suggestion\":\"Luyện thêm thì quá khứ\"}";
+    public static final String VALID_ASSESSMENT = "{\"vocab_score\":60,\"vocab_comment_vi\":\"Từ vựng cơ bản\",\"new_words\":[{\"word\":\"itinerary\",\"meaning_vi\":\"lịch trình\",\"example\":\"Here is my itinerary.\"},{\"word\":\"layover\",\"meaning_vi\":\"quá cảnh\",\"example\":\"I have a short layover.\"}],\"strengths_vi\":[\"Nói rõ ý\"],\"recurring_errors\":[{\"type\":\"article\",\"example\":\"I have reservation\",\"tip_vi\":\"Thêm a\"}],\"suggestion_vi\":\"Luyện thêm thì quá khứ\"}";
     private final AtomicInteger assessCalls = new AtomicInteger();
     private volatile int assessFailuresLeft;
     private volatile boolean assessAlwaysFail;

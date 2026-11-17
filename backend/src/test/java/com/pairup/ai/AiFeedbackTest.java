@@ -24,9 +24,9 @@ import org.springframework.amqp.core.MessageBuilder;
 class AiFeedbackTest extends MessagingTestBase {
 
     /** AI trả mức phù hợp từ vựng 60: với 100 từ khác nhau, từ vựng = (100 + 60) / 2 = 80. */
-    private static final String VOCAB_60 = "{\"vocab_appropriateness\":60,\"new_words\":[\"itinerary\",\"layover\"],\"strengths\":[\"Nói rõ ý\"],\"suggestion\":\"Luyện thêm thì quá khứ\"}";
+    private static final String VOCAB_60 = "{\"vocab_score\":60,\"vocab_comment_vi\":\"Từ vựng cơ bản\",\"new_words\":[{\"word\":\"itinerary\",\"meaning_vi\":\"lịch trình\",\"example\":\"Here is my itinerary.\"},{\"word\":\"layover\",\"meaning_vi\":\"quá cảnh\",\"example\":\"I have a short layover.\"}],\"strengths_vi\":[\"Nói rõ ý\"],\"recurring_errors\":[{\"type\":\"article\",\"example\":\"I have reservation\",\"tip_vi\":\"Thêm a\"}],\"suggestion_vi\":\"Luyện thêm thì quá khứ\"}";
     /** Mức phù hợp 70: từ vựng 85. */
-    private static final String VOCAB_70 = "{\"vocab_appropriateness\":70,\"new_words\":[],\"strengths\":[],\"suggestion\":\"Tiếp tục phát huy\"}";
+    private static final String VOCAB_70 = "{\"vocab_score\":70,\"vocab_comment_vi\":\"\",\"new_words\":[],\"strengths_vi\":[],\"recurring_errors\":[],\"suggestion_vi\":\"Tiếp tục phát huy\"}";
 
     // ------------------------------------------------------------------ hàm hỗ trợ
 
@@ -138,8 +138,13 @@ class AiFeedbackTest extends MessagingTestBase {
         assertThat(r.<String>at("$.errors[0].original")).isEqualTo(words(0, 25));
         assertThat(r.<String>at("$.errors[0].corrected")).isEqualTo("I went home");
         assertThat(r.<String>at("$.errors[0].explanationVi")).isEqualTo("Quá khứ của go là went");
-        assertThat(r.<List<String>>at("$.newWords")).containsExactly("itinerary", "layover");
+        assertThat(r.<List<String>>at("$.newWords[*].word")).containsExactly("itinerary", "layover");
+        assertThat(r.<String>at("$.newWords[0].meaningVi")).isEqualTo("lịch trình");
+        assertThat(r.<String>at("$.newWords[0].example")).isEqualTo("Here is my itinerary.");
         assertThat(r.<List<String>>at("$.strengths")).containsExactly("Nói rõ ý");
+        assertThat(r.<String>at("$.vocabCommentVi")).isEqualTo("Từ vựng cơ bản");
+        assertThat(r.<List<String>>at("$.recurringErrors[*].type")).containsExactly("article");
+        assertThat(r.<String>at("$.recurringErrors[0].tipVi")).isEqualTo("Thêm a");
         assertThat(r.<String>at("$.suggestion")).isEqualTo("Luyện thêm thì quá khứ");
         assertThat(r.<Object>at("$.previousScore")).isNull();
         assertThat(r.<Object>at("$.deltaVsPrevious")).isNull();
@@ -149,7 +154,10 @@ class AiFeedbackTest extends MessagingTestBase {
         assertThat(row.get("prompt_version")).isEqualTo("test-1");
         assertThat(llm.assessCalls()).isEqualTo(1);
         assertThat(llm.assessRequests().get(0).level()).as("AI chấm theo trình độ lúc bắt đầu buổi").isEqualTo("B1");
-        assertThat(llm.assessRequests().get(0).learnerTexts()).hasSize(4);
+        var transcript = llm.assessRequests().get(0).transcript();
+        assertThat(transcript.stream().filter(com.pairup.ai.llm.TranscriptLine::learner).count()).as("4 lượt người học").isEqualTo(4);
+        assertThat(transcript.get(0).learner()).as("bản ghi mở đầu bằng câu mở đầu của gia sư").isFalse();
+        assertThat(llm.assessRequests().get(0).correctionsJson()).as("hai lỗi đã tìm được gửi kèm cho AI").contains("I went home");
     }
 
     @Test
@@ -318,7 +326,7 @@ class AiFeedbackTest extends MessagingTestBase {
 
         var request = llm.assessRequests().get(0);
         assertThat(request.suspicious()).isTrue();
-        assertThat(request.learnerTexts()).noneMatch(s -> s.contains("<system>") || s.contains("</system>"));
+        assertThat(request.transcript()).noneMatch(l -> l.text().contains("<system>") || l.text().contains("</system>"));
         assertThat(r.<String>at("$.status")).isEqualTo("OK");
         assertThat(r.<Integer>at("$.scoreTotal")).as("xin điểm không làm điểm tăng: điểm vẫn do công thức").isLessThan(100);
     }
@@ -366,6 +374,24 @@ class AiFeedbackTest extends MessagingTestBase {
         assertThat(llm.assessCalls()).isZero();
     }
 
+    @Test
+    @DisplayName("AI trả vocab_score = null (quá ít nội dung để chấm từ vựng): buổi KHÔNG có điểm (INSUFFICIENT), vẫn có nhận xét chữ, không gọi lại AI")
+    void aNullVocabScoreMeansNoScoreButKeepsTheWrittenFeedback() {
+        Account me = learner();
+        llm.assessReplies("{\"vocab_score\":null,\"vocab_comment_vi\":\"Quá ít câu\",\"new_words\":[],\"strengths_vi\":[],\"recurring_errors\":[],\"suggestion_vi\":\"Lần sau hãy nói nhiều hơn nhé\"}");
+        String id = hundredWordSession(me, 2);
+
+        end(me, id);
+        Api.Resp r = awaitFeedback(me, id);
+
+        assertThat(r.<String>at("$.status")).isEqualTo("INSUFFICIENT");
+        assertThat(r.<Object>at("$.scoreTotal")).isNull();
+        assertThat(r.<Object>at("$.scoreGrammar")).isNull();
+        assertThat(r.<String>at("$.suggestion")).isEqualTo("Lần sau hãy nói nhiều hơn nhé");
+        assertThat(r.<String>at("$.vocabCommentVi")).isEqualTo("Quá ít câu");
+        assertThat(llm.assessCalls()).as("null là câu trả lời hợp lệ, không gọi lại").isEqualTo(1);
+    }
+
     // ------------------------------------------------------------------ AI trả sai định dạng, AI lỗi
 
     @Test
@@ -385,7 +411,7 @@ class AiFeedbackTest extends MessagingTestBase {
     @Test
     void badFormatTwiceMeansCouldNotScoreAndNoScore() {
         Account me = learner();
-        llm.assessReplies("không phải JSON", "{\"vocab_appropriateness\":150,\"suggestion\":\"x\"}", VOCAB_60);
+        llm.assessReplies("không phải JSON", "{\"vocab_score\":150,\"suggestion_vi\":\"x\"}", VOCAB_60);
         String id = hundredWordSession(me, 2);
 
         end(me, id);
