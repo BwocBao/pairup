@@ -1,0 +1,98 @@
+# Hàng đợi việc nền: RabbitMQ và hộp thư đi (outbox)
+
+Tài liệu cho người làm backend. Mã nguồn: `backend/src/main/java/com/pairup/messaging/` (hạ tầng), `ai/worker/` (worker), `ai/llm/` (cổng gọi LLM).
+
+## 1. Để làm gì
+
+Việc **chậm hoặc có thể hỏng** (gọi LLM, chấm điểm, gọi `ml-service`) không chạy trong yêu cầu của người dùng. API ghi việc vào hàng đợi rồi trả lời ngay; worker làm sau, tối đa 1 đến 2 việc cùng lúc để không quá tải nhà cung cấp LLM.
+
+| Hàng đợi | Người gửi → worker | Trạng thái |
+|---|---|---|
+| `ai.chat` | lượt nói của người học → worker hội thoại | **Có worker** (`AiChatWorker`, dùng LLM giả) |
+| `ai.correction` | cùng lúc với `ai.chat` → worker sửa lỗi | Chỉ khai báo hàng đợi |
+| `ai.feedback` | `POST /api/ai/sessions/{id}/end` → worker chấm điểm | **Có worker** (`AiFeedbackWorker`, xem mục 7) |
+| `ai.memory` | sau `ai.feedback` → worker bộ nhớ | Chỉ khai báo hàng đợi |
+| `report.triage` | `POST /api/reports` → gọi `ml-service` | Chỉ khai báo hàng đợi |
+| `*.dlq` | hàng **thư chết** của từng hàng đợi trên | Có |
+
+Chưa chuyển sang đây: `push.send` (thông báo đẩy FCM, vẫn chạy bằng bể luồng `pushExecutor`) và email (cố ý giữ nguyên, xem `AsyncConfig.mailExecutor`).
+
+## 2. Vì sao có bảng `outbox_event`
+
+Nếu API vừa lưu dữ liệu vừa gửi thẳng sang RabbitMQ thì hai việc đó **không thể cùng thành công hoặc cùng thất bại**:
+
+- lưu xong mà RabbitMQ đang chết → việc bị **mất**;
+- gửi xong mà giao dịch lùi lại → có việc cho dữ liệu **không tồn tại**.
+
+Cách làm (transactional outbox):
+
+```
+API (trong 1 giao dịch):  lưu dữ liệu nghiệp vụ  +  OutboxService.enqueue(...)  → ghi 1 dòng outbox_event
+                          └── commit ──┐
+Sau commit:  luồng nền "gửi nhanh" (publishNow) đẩy dòng đó sang RabbitMQ ngay
+Nếu hỏng (RabbitMQ chết, server sập, hàng chờ đầy):  OutboxRelay quét mỗi 2 giây và gửi bù
+```
+
+- Giao dịch lùi lại thì dòng outbox cũng lùi → **không có việc ma**.
+- `enqueue` dùng `Propagation.MANDATORY`: gọi ngoài giao dịch là lỗi lập trình, Spring ném lỗi ngay.
+- Gửi: khóa dòng bằng `SELECT ... FOR UPDATE SKIP LOCKED` (nhiều bản server, hoặc gửi nhanh với gửi bù, không giành cùng một dòng), gửi tin **persistent** kèm **publisher confirm**, chỉ khi RabbitMQ xác nhận và tin tìm được hàng đợi mới đánh dấu `SENT`.
+- Gửi lỗi: `attempts` tăng, `last_error` ghi lý do, giờ thử lại lùi dần 1, 2, 4... tối đa 60 giây. **Không bao giờ bỏ cuộc** (RabbitMQ chết lâu cũng không mất việc); dòng kẹt từ 10 lần trở lên được ghi cảnh báo trong log.
+- Dòng `SENT` được dọn sau 7 ngày (`OutboxCleanupJob`).
+
+### Bảo đảm và giới hạn: "ít nhất một lần"
+
+Server có thể sập **sau khi RabbitMQ xác nhận nhưng trước khi commit đánh dấu SENT** → dòng được gửi lại → **tin trùng**. Đây là bản chất của mọi hệ thống gửi tin đáng tin cậy; cách xử lý là **nơi nhận chịu được tin trùng** (mục 4), không phải cố cấm trùng.
+
+Giao dịch gửi giữ khóa dòng trong lúc chờ xác nhận (tối đa `pairup.outbox.confirm-timeout`, 5 giây, thường vài mili giây) và chiếm một kết nối CSDL trong lúc đó.
+
+## 3. Hạ tầng RabbitMQ
+
+- Một exchange direct `pairup.work`; routing key = tên hàng đợi. Hàng đợi **classic, durable**, tin **persistent** → còn sau khi RabbitMQ khởi động lại. Chưa dùng quorum queue vì chỉ có một nút.
+- Thư chết: hàng đợi khai báo `x-dead-letter-exchange=pairup.dlx`; việc bị từ chối (không quay lại hàng đợi) nằm ở `{tên}.dlq`.
+- Khai báo ở `MessagingConfig`; Spring tự tạo khi kết nối. **Đổi tham số của hàng đợi đã tồn tại thì RabbitMQ từ chối** (phải xóa hàng đợi cũ): đổi cấu trúc là việc cần cân nhắc.
+- Bên nhận: `acknowledge-mode: auto` (xác nhận **sau khi** worker chạy xong không lỗi; sập giữa chừng thì RabbitMQ giao lại), `prefetch: 1`, `default-requeue-rejected: false`.
+- `/actuator/health` **không** tính RabbitMQ (cùng lý do với mail): RabbitMQ chết chỉ làm việc nền chậm, việc đã ghi vẫn được gửi khi nó sống lại.
+
+## 4. Viết worker mới
+
+1. Nhận `org.springframework.amqp.core.Message` bằng `@RabbitListener(queues = Queues.XXX)`, tự đọc JSON và **kiểm tra** (sai thì ném `AmqpRejectAndDontRequeueException`: vào thư chết ngay, không thử lại vô ích).
+2. Bọc phần xử lý trong `WorkRetry.run(...)`: lỗi tạm thời thử lại tối đa 3 lần (nghỉ 1 giây, 2 giây); hết lần thì việc sang `*.dlq`. Lỗi vĩnh viễn: ném thẳng `AmqpRejectAndDontRequeueException` bên trong để không bị thử lại.
+3. **Xử lý lặp lại an toàn (idempotent)**: kiểm tra việc đã làm chưa trước khi tốn tiền (gọi LLM), và ghi kết quả bằng `INSERT ... ON CONFLICT DO NOTHING` theo khóa duy nhất (ví dụ `ai_turn UNIQUE(session_id, turn_index)`). Hai worker cùng nhận một việc thì vẫn chỉ một dòng.
+4. Gửi việc từ nghiệp vụ: trong `@Transactional`, gọi `outboxService.enqueue(Queues.XXX, bản ghi hoặc Map)`.
+
+`AiChatWorker` là mẫu. Cổng gọi LLM là `LlmClient`; hiện chỉ có `FakeLlmClient` (`pairup.ai.llm.mode=fake`, mặc định): **không để chế độ này khi chạy thật với người dùng**.
+
+## 5. Vận hành
+
+- Dev: `docker compose -f deploy/docker-compose.dev.yml up -d` bật thêm RabbitMQ; giao diện quản trị http://localhost:15672 (pairup / pairup), chỉ mở cho máy bạn.
+- Chạy thật (`docker-compose.prod.yml`): RabbitMQ **không mở cổng nào ra ngoài**, mật khẩu qua `RABBITMQ_PASSWORD` trong `prod.env`. Xem hàng đợi:
+  `docker compose --env-file deploy/prod.env -f deploy/docker-compose.prod.yml exec rabbitmq rabbitmqctl list_queues name messages`
+- **Việc nằm ở `*.dlq`**: là việc đã lỗi hết số lần thử. Xem nội dung bằng giao diện quản trị (dev) hoặc `rabbitmqadmin`; sửa nguyên nhân rồi chuyển tin về hàng đợi chính (shovel hoặc gửi lại thủ công). Chưa có trang admin cho việc này.
+- **Dòng outbox kẹt**: `select id, routing_key, attempts, last_error, next_attempt_at from outbox_event where status = 'PENDING' order by id;`
+- Bộ nhớ: RabbitMQ giới hạn 512 MB trong compose chạy thật (ước lượng, **chưa đo dưới tải**; xem `docker stats`).
+
+## 6. Kiểm thử
+
+`OutboxTest` và `AiChatWorkerTest` chạy với RabbitMQ thật (Testcontainers): gửi nhanh sau commit, giao dịch lùi thì không có việc, gửi bù, gửi lỗi lùi giờ thử lại, nhiều bản gửi bù cùng lúc không gửi trùng (`SKIP LOCKED`), dọn dòng cũ, đường đi trọn vẹn tới `ai_turn`, tin trùng, hai worker giành một việc, lỗi tạm thời được thử lại, lỗi vĩnh viễn vào thư chết.
+
+## 7. Worker nhận xét cuối buổi (`ai.feedback`)
+
+Mã: `ai/worker/AiFeedbackWorker.java` (worker), `ai/scoring/` (công thức), `ai/service/AiFeedbackService.java` (đọc kết quả).
+
+```
+POST /api/ai/sessions/{id}/end  (một giao dịch):  đóng buổi + cộng phút luyện (PracticeService) + outbox.enqueue(ai.feedback, {sessionId})
+  → RabbitMQ → AiFeedbackWorker:
+      1. buổi phải ENDED và chưa xóa (ABANDONED: bỏ qua, không nhận xét; đã xóa: bỏ qua im lặng; không tồn tại: thư chết)
+      2. đã có dòng ai_feedback → dừng (tin trùng)
+      3. chưa đủ dữ liệu (dưới 3 lượt, hoặc dưới 40 từ và dưới 60 giây nói) → ghi INSUFFICIENT, KHÔNG gọi AI
+      4. LlmClient.assess → AssessmentParser kiểm tra JSON; sai định dạng thì gọi lại 1 lần; vẫn sai → ghi FAILED
+      5. ScoreCalculator tính điểm bằng công thức cố định → ghi OK
+  → GET /api/ai/sessions/{id}/feedback: PENDING cho tới khi có dòng ai_feedback
+```
+
+- **Điểm KHÔNG do AI quyết định.** AI chỉ trả `vocab_appropriateness` (0..100), từ mới, điểm mạnh và gợi ý. Mọi điểm còn lại do `ScoreCalculator` (hàm thuần, test từng con số) tính từ các lượt đã lưu. Hằng số ở `pairup.ai.score.*`; đổi công thức thì đổi `pairup.ai.score.version` (điểm cũ giữ nguyên, không tính lại).
+- **Dữ liệu đầu vào** nằm ở `ai_turn`: `learner_text`, `stt_confidence` (độ tin cậy nhận dạng giọng, 0..1, app báo), `speaking_seconds` (app báo), `correction` (thẻ sửa lỗi của worker sửa lỗi sau này). Thiếu số liệu thì tiêu chí liên quan là `null` và bị bỏ khỏi điểm tổng (trọng số các tiêu chí còn lại chia lại cho tổng bằng 1).
+- **Lỗi tạm thời** (AI sập, CSDL chập chờn): `WorkRetry` thử 3 lần. Hết lần thì việc vào `ai.feedback.dlq` **và** buổi được ghi `FAILED`, để app không chờ nhận xét mãi.
+- **Ghi lặp lại an toàn:** khóa chính `ai_feedback.session_id` + `ON CONFLICT DO NOTHING`; ghi nhận xét giữ khóa `FOR SHARE` trên dòng buổi nên không có nội dung hội thoại nào sống sót nếu người dùng xóa buổi đúng lúc đó.
+- **Phút luyện** được cộng lúc `end`, KHÔNG chờ worker: AI chậm hoặc hỏng không làm mất mục tiêu hôm nay của người dùng (khác với đặc tả gốc, chỗ này đã ghi chú trong đặc tả).
+- Chưa làm: tự nâng trình độ sau khi chấm (bước 5), `ai.memory` (worker bộ nhớ).

@@ -847,11 +847,39 @@ Màn hình: Luyện nói theo chủ đề, Chi tiết buổi luyện AI, Bài h�
 | Bước | API / kênh dự kiến |
 |---|---|
 | Chọn kịch bản | **Backend đã có, app chưa nối:** `GET /api/ai/scenarios/recommended` (gợi ý theo mục tiêu và trình độ trong hồ sơ, ngang hoặc khó hơn trình độ, tối đa 10) và `GET /api/ai/scenarios?query=&level=` (tìm kiếm, chọn mức khó, kể cả dễ hơn trình độ). Mỗi chủ đề có `id`, `title`, `level`, `goals`, `setting`, `learnerGoal`, `estimatedMinutes`, `countsForLevel`; `countsForLevel = false` thì hiện nhãn "Không tính vào tiến độ lên trình độ". Danh mục nằm ở bảng `scenario` (migration V18, 36 chủ đề nháp), thay cho `HomeSampleData` |
-| Bắt đầu buổi | `POST /api/ai/sessions {scenario, correctionMode, mode}` (`mode`: `TURN` bấm nói từng lượt, `HANDSFREE` rảnh tay) |
+| Bắt đầu buổi | **Backend đã có, app chưa nối:** `POST /api/ai/sessions {scenario, correctionMode?, mode?}` → 201 `{session, openingLine, suggestedPhrases, remainingToday}`. Xem "Vòng đời buổi luyện" bên dưới (409, 429, quy tắc). `mode`: `TURN` (mặc định); `HANDSFREE` chưa hỗ trợ (400 `MODE_NOT_SUPPORTED`) |
 | Người dùng nói | `SpeechRecognizer` ra chữ → WS gửi `/app/ai/say` |
 | AI trả lời | WS nhận `/user/queue/ai`: `REPLY_SENTENCE` (từng câu), `REPLY_END`, `CORRECTION` (sửa lỗi), `LIMIT_REACHED`, `ERROR` |
-| Ngắt lời, gợi ý, kết thúc | WS ngắt; API gợi ý; API kết thúc; API góp ý |
-| Lịch sử, xóa, nối lại | `GET` lịch sử, `DELETE`, nối lại buổi |
+| Ngắt lời, gợi ý | WS ngắt; WS/API gợi ý (chưa có backend) |
+| Kết thúc | **Backend đã có, app chưa nối:** `POST /api/ai/sessions/{id}/end` → buổi `ENDED` (kèm `turnCount`, `speakingSeconds`); cộng thời gian nói vào mục tiêu hôm nay; gọi lặp lại an toàn (không cộng hai lần). Sau đó hỏi `GET /api/ai/sessions/{id}/feedback` |
+| Bản nhận xét | **Backend đã có, app chưa nối:** `GET /api/ai/sessions/{id}/feedback`. Xem "Bản nhận xét cuối buổi" bên dưới |
+| Lịch sử, xem lại, xóa | **Backend đã có, app chưa nối:** `GET /api/ai/sessions?limit=&before=` (mới nhất trước), `GET /api/ai/sessions/{id}` (kèm các lượt hội thoại), `DELETE /api/ai/sessions/{id}` (204). Nối lại buổi: chưa có |
+
+**Vòng đời buổi luyện** (backend, bước 3; chưa có hội thoại thời gian thực nên chưa thử được cả buổi trên app):
+
+| Tình huống | Phản hồi | App nên làm |
+|---|---|---|
+| Đã có buổi đang chạy | `409 AI_SESSION_ACTIVE` | Lấy `GET /api/ai/sessions` (buổi `ACTIVE` luôn ở đầu) rồi cho kết thúc hoặc vào lại |
+| Đang chờ ghép, nói với người lạ hoặc gọi bạn | `409 USER_BUSY` | Báo bận |
+| Hết số buổi hôm nay (mặc định 20, tính theo giờ Việt Nam, đếm theo buổi) | `429 AI_QUOTA_EXCEEDED` | Báo "mai luyện tiếp"; `remainingToday` ở kết quả bắt đầu cho biết còn mấy buổi |
+| Chủ đề không có hoặc đã bị admin ẩn | `404 SCENARIO_NOT_FOUND` | Tải lại danh sách chủ đề |
+| `HANDSFREE` | `400 MODE_NOT_SUPPORTED` | Chưa hiện lựa chọn này |
+| Kết thúc buổi đã tự đóng | `409 SESSION_ABANDONED` | Xem như buổi đã xong |
+| Xóa buổi đang chạy | `409 SESSION_ACTIVE` | Bắt kết thúc trước |
+
+- Khi đang luyện AI: `POST /api/match/join` trả `409 AI_SESSION_ACTIVE`, bấm gọi bạn trả `409 ALREADY_IN_CALL`, và bạn bè gọi tới được ghi là bận.
+- Buổi không có lượt nói nào quá **30 phút** được server tự đóng (`ABANDONED`); tài khoản bị khóa cũng đóng buổi đang chạy.
+- Xóa buổi là xóa mềm: biến mất khỏi lịch sử, nội dung hội thoại bị xóa, nhưng buổi vẫn được tính vào số phút, tiến độ và hạn mức ngày.
+- `session.countsForLevel` tính theo trình độ **lúc bắt đầu** buổi.
+
+**Bản nhận xét cuối buổi** (`GET /api/ai/sessions/{id}/feedback`, backend bước 4):
+
+- Gọi ngay sau `POST .../end` rồi **hỏi lại mỗi 1 đến 2 giây khi `status = PENDING`** (thường vài giây; ngừng hỏi sau khoảng 30 giây và hiện "đang chấm, xem lại sau").
+- `status`: `OK` (có điểm), `INSUFFICIENT` (chưa đủ dữ liệu: dưới 3 lượt nói, hoặc dưới 40 từ và dưới 60 giây nói; hiện "chưa đủ dữ liệu để chấm", không có điểm), `FAILED` (chưa chấm được, không có điểm, nút "Thử lại" không có: chỉ báo lỗi).
+- Khi `OK`: `scoreTotal` (0-100), `label` (`Xuất sắc` từ 90, `Rất tốt` 80-89, `Tốt` 65-79, `Khá` 50-64, `Cần cố gắng` dưới 50) và bốn điểm thành phần `scoreGrammar` (35%), `scoreVocab` (25%), `scoreFluency` (25%), `scorePronunciation` (15%). **Phát âm chỉ là ước lượng**: ghi rõ "ước lượng" cạnh điểm. Điểm thành phần có thể là `null` (thiếu dữ liệu): ẩn dòng đó.
+- Hiện thêm `wpm` (từ/phút), `errors` (`original` → `corrected`, giải thích `explanationVi`), `newWords`, `strengths`, `suggestion`, và `deltaVsPrevious` ("+4 so với buổi trước"; `null` thì ẩn).
+- Điểm do server tính bằng công thức cố định, **app không gửi điểm**. App chỉ cần gửi đúng hai số đo cho mỗi lượt nói qua WebSocket sau này: `sttConfidence` (0..1, từ `EXTRA_CONFIDENCE_SCORES` của `SpeechRecognizer`) và `speakingSeconds` (thời gian người dùng nói thật). Thiếu thì điểm phát âm và tốc độ nói bị bỏ khỏi điểm tổng, không bị tính 0.
+- Lỗi: `409 SESSION_ACTIVE` (chưa kết thúc), `409 SESSION_ABANDONED` (buổi tự đóng, không có nhận xét), `404 SESSION_NOT_FOUND`.
 
 Luồng đề xuất cho màn hình:
 1. Xin quyền `RECORD_AUDIO`. Khởi tạo `SpeechRecognizer` và `TextToSpeech` (đặt `setSpeechRate(aiSpeed)`).

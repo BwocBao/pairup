@@ -6,7 +6,7 @@ Tài liệu này nói về `deploy/docker-compose.prod.yml`. Nếu bạn chỉ c
 
 | File | Dùng khi |
 |---|---|
-| `docker-compose.dev.yml` | Sửa code backend: chỉ bật PostgreSQL (cổng 5433) và Redis, backend chạy bằng IDE |
+| `docker-compose.dev.yml` | Sửa code backend: chỉ bật PostgreSQL (cổng 5433), Redis và RabbitMQ (cổng 5672, giao diện quản trị 15672, chỉ mở cho máy bạn), backend chạy bằng IDE |
 | `docker-compose.yml` | Thử nghiệm trên máy, người làm app không cần cài Java. Có dữ liệu demo, khóa mặc định **công khai** |
 | `docker-compose.fcm.yml` | File **bổ sung** (không chạy một mình) để bật thông báo đẩy FCM, gộp với `docker-compose.yml` hoặc `docker-compose.prod.yml` |
 | **`docker-compose.prod.yml`** | **Máy chủ thật** (Azure) và thử cấu hình thật trên máy. Khóa qua file môi trường, có HTTPS, không mở cổng CSDL |
@@ -17,11 +17,12 @@ Tài liệu này nói về `deploy/docker-compose.prod.yml`. Nếu bạn chỉ c
 
 Khác biệt chính của bản thật so với bản thử nghiệm:
 
-- Mật khẩu PostgreSQL, `JWT_SECRET`, `EMAIL_CODE_SECRET`, tài khoản admin **bắt buộc tự đặt**; thiếu thì compose dừng và báo tên biến.
+- Mật khẩu PostgreSQL, `RABBITMQ_PASSWORD`, `JWT_SECRET`, `EMAIL_CODE_SECRET`, tài khoản admin **bắt buộc tự đặt**; thiếu thì compose dừng và báo tên biến.
 - `PRACTICE_DEV`, `MATCH_ALLOW_REMATCH` bị đặt cứng `false`; `DEMO_SEED` và `SWAGGER_ENABLED` mặc định `false` (bật tạm bằng `prod.env` khi cần, ví dụ xem Swagger lúc demo).
-- Không mở cổng PostgreSQL, Redis, backend ra ngoài. Chỉ nginx mở 80 và 443.
+- Không mở cổng PostgreSQL, Redis, RabbitMQ, backend ra ngoài. Chỉ nginx mở 80 và 443.
 - Tên dự án khác (`pairup-prod`) nên dữ liệu ở volume riêng, không lẫn với dữ liệu demo.
 - Redis ghi đĩa (`appendonly`) để khởi động lại không mất danh sách token đã thu hồi.
+- RabbitMQ (hàng đợi việc nền của gia sư AI và báo cáo) có volume riêng, giới hạn 512 MB (ước lượng, chưa đo). Cách hoạt động, xem hàng đợi và xử lý việc nằm ở hàng thư chết: [messaging.md](messaging.md).
 - Log của mọi container bị giới hạn 3 file x 10 MB; backend ghi mã yêu cầu, nhật ký truy cập và sự kiện nghiệp vụ (đăng nhập, kết bạn, cuộc gọi), nginx ghi `rid=` cùng mã. Chi tiết: [logging.md](logging.md).
 
 ## 2. Thử cấu hình thật trên máy của bạn (Bước 3)
