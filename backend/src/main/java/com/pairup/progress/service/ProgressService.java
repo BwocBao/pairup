@@ -13,6 +13,8 @@ import com.pairup.progress.repository.DailyActivityRepository;
 import com.pairup.user.entity.User;
 import com.pairup.user.repository.UserRepository;
 import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
  * MÀN TIẾN BỘ: chuỗi ngày, mục tiêu hôm nay, tổng thời gian nói theo tuần/tháng/tất cả, biểu đồ và tiến độ lên trình độ kế tiếp.
  * Mọi số liệu đọc từ bảng daily_activity (cộng dồn khi mỗi buổi luyện kết thúc, xem PracticeService) và từ hồ sơ; không tính lại từ từng buổi.
  *
- * "Thay đổi kỹ năng" (ngữ pháp, từ vựng, độ trôi chảy) CHƯA có: đó là điểm do gia sư AI chấm, sẽ thêm cùng Module 4.
+ * "Thay đổi kỹ năng" (ngữ pháp, từ vựng, độ trôi chảy) CHƯA có ở màn này (điểm từng tiêu chí đã có trong bản nhận xét từng buổi).
  */
 @Service
 public class ProgressService {
@@ -43,13 +45,16 @@ public class ProgressService {
     private final GoalService goals;
     private final GoalCalendar calendar;
     private final LevelRules rules;
+    private final LevelProgressCalculator levelCalculator;
 
-    public ProgressService(UserRepository users, DailyActivityRepository days, GoalService goals, GoalCalendar calendar, LevelRules rules) {
+    public ProgressService(UserRepository users, DailyActivityRepository days, GoalService goals, GoalCalendar calendar, LevelRules rules,
+                           LevelProgressCalculator levelCalculator) {
         this.users = users;
         this.days = days;
         this.goals = goals;
         this.calendar = calendar;
         this.rules = rules;
+        this.levelCalculator = levelCalculator;
     }
 
     /**
@@ -101,31 +106,36 @@ public class ProgressService {
     }
 
     /**
-     * TIẾN ĐỘ LÊN TRÌNH ĐỘ KẾ TIẾP (các con số ngưỡng nằm ở {@link LevelRules}). Tính từ NGÀY của lần đổi trình độ gần nhất:
-     * - Điều kiện 1, số phút nói tích lũy: cộng số giây của từng ngày, mỗi ngày tối đa dailyCapMinutes phút.
-     * - Điều kiện 2, chuỗi ngày: các ngày đạt mục tiêu, tìm đoạn liên tiếp dài nhất.
-     * - Điều kiện 3, điểm AI: chưa tính được (chưa có gia sư AI), luôn 0 và {@code available = false}.
-     * Tiến độ chung = trung bình mức hoàn thành của ba điều kiện (mỗi điều kiện tối đa 100%), nên khi chưa có điểm AI tiến độ chung tối đa chỉ khoảng 67%.
-     * Đã ở C2 thì không còn mức kế tiếp: tiến độ 100 và ba điều kiện là null.
+     * TIẾN ĐỘ LÊN TRÌNH ĐỘ KẾ TIẾP (các con số ngưỡng nằm ở {@link LevelRules}; cách đo nằm ở {@link LevelProgressCalculator}, dùng CHUNG với cơ chế tự nâng
+     * nên số người dùng thấy đúng bằng số hệ thống dùng để nâng). Tính từ lần đổi trình độ gần nhất:
+     * - Điều kiện 1, số phút nói tích lũy: mỗi ngày tối đa dailyCapMinutes phút.
+     * - Điều kiện 2, chuỗi ngày: đoạn ngày liên tiếp đạt mục tiêu dài nhất.
+     * - Điều kiện 3, điểm AI: trung bình các buổi AI gần nhất có điểm và tính cho trình độ. Mức hoàn thành = (trung bình / ngưỡng) x (số buổi đã có / số buổi cần),
+     *   mỗi tỷ lệ tối đa 1, nên chưa đủ số buổi thì chưa thể đầy dù điểm cao. {@code scoreSessions} cho biết đã có mấy buổi trên số cần.
+     * Tiến độ chung = trung bình mức hoàn thành của ba điều kiện (mỗi điều kiện tối đa 100%). {@code nextEligibleAt} = sớm nhất được nâng (cách lần đổi trình độ gần nhất
+     * đủ số ngày tối thiểu), để app giải thích khi đã đủ ba điều kiện mà chưa được nâng.
+     * Đã ở C2 thì không còn mức kế tiếp: tiến độ 100 và các điều kiện là null.
      */
     private LevelProgressResponse levelProgress(User user) {
         Optional<String> next = rules.next(user.getLevel());
         if (next.isEmpty()) {
-            return new LevelProgressResponse(user.getLevel(), null, user.getLevelChangedAt(), 100, null, null, null);
+            return new LevelProgressResponse(user.getLevel(), null, user.getLevelChangedAt(), 100, null, null, null, null, null);
         }
-        LocalDate since = calendar.dayOf(user.getLevelChangedAt());
+        LevelProgressCalculator.Snapshot s = levelCalculator.of(user.getId(), user.getLevelChangedAt());
 
-        long cappedSeconds = days.sumCappedSecondsSince(user.getId(), since, rules.dailyCapMinutes() * 60);
-        int minutesDone = (int) Math.min(Integer.MAX_VALUE, cappedSeconds / 60);
-        LevelConditionResponse minutes = condition(rules.minutesToReach(next.get()), minutesDone, true);
+        LevelConditionResponse minutes = condition(rules.minutesToReach(next.get()), s.minutesDone(), true);
+        LevelConditionResponse streak = condition(rules.streakDays(), s.longestStreak(), true);
 
-        int longestStreak = longestRun(days.goalReachedDatesSince(user.getId(), since));
-        LevelConditionResponse streak = condition(rules.streakDays(), longestStreak, true);
-
-        LevelConditionResponse score = condition(rules.scoreRequired(), 0, false);
+        int averageScore = (int) Math.round(s.averageScore());
+        double scoreRatio = Math.min(1.0, s.averageScore() / Math.max(1, rules.scoreRequired()));
+        double sessionRatio = Math.min(1.0, s.scoreCount() / (double) rules.scoreSessions());
+        int scorePercent = (int) Math.round(scoreRatio * sessionRatio * 100);
+        LevelConditionResponse score = new LevelConditionResponse(rules.scoreRequired(), averageScore, scorePercent, true);
+        LevelConditionResponse scoreSessions = condition(rules.scoreSessions(), s.scoreCount(), true);
 
         int percent = (int) Math.round((minutes.percent() + streak.percent() + score.percent()) / 3.0);
-        return new LevelProgressResponse(user.getLevel(), next.get(), user.getLevelChangedAt(), percent, minutes, streak, score);
+        Instant nextEligibleAt = user.getLevelChangedAt().plus(Duration.ofDays(rules.minDaysBetween()));
+        return new LevelProgressResponse(user.getLevel(), next.get(), user.getLevelChangedAt(), percent, minutes, streak, score, scoreSessions, nextEligibleAt);
     }
 
     private static LevelConditionResponse condition(int required, int current, boolean available) {

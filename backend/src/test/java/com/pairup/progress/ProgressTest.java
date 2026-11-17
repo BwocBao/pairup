@@ -78,7 +78,8 @@ class ProgressTest extends IntegrationTest {
         assertThat(r.<Integer>at("$.level.minutes.current")).isZero();
         assertThat(r.<Boolean>at("$.level.minutes.available")).isTrue();
         assertThat(r.<Integer>at("$.level.streak.required")).isEqualTo(7);
-        assertThat(r.<Boolean>at("$.level.score.available")).isFalse();
+        assertThat(r.<Boolean>at("$.level.score.available")).isTrue();
+        assertThat(r.<Integer>at("$.level.score.required")).isEqualTo(80);
         assertThat(r.<Integer>at("$.level.percent")).isZero();
     }
 
@@ -150,7 +151,7 @@ class ProgressTest extends IntegrationTest {
     // ------------------------------------------------------------------ tiến độ lên trình độ
 
     @Test
-    @DisplayName("Tiến độ lên trình độ: số phút (mỗi ngày tối đa 60 phút) và chuỗi ngày chỉ tính từ lần đổi trình độ; chưa có điểm AI nên tối đa 67%")
+    @DisplayName("Tiến độ lên trình độ: số phút (mỗi ngày tối đa 60 phút) và chuỗi ngày chỉ tính từ lần đổi trình độ; chưa có buổi AI nào nên điểm là 0%")
     void levelProgress() {
         var a = newVerifiedAccount();
         setLevel(a, "A1", 20);                      // lên A2 cần 150 phút; trình độ đổi cách đây 20 ngày
@@ -169,8 +170,10 @@ class ProgressTest extends IntegrationTest {
         assertThat(r.<Integer>at("$.level.minutes.percent")).isEqualTo(86);
         assertThat(r.<Integer>at("$.level.streak.current")).as("8 ngày liên tiếp kể từ mốc, ngày trước mốc không tính").isEqualTo(8);
         assertThat(r.<Integer>at("$.level.streak.percent")).isEqualTo(100);
-        assertThat(r.<Boolean>at("$.level.score.available")).isFalse();
-        assertThat(r.<Integer>at("$.level.score.percent")).isZero();
+        assertThat(r.<Boolean>at("$.level.score.available")).isTrue();
+        assertThat(r.<Integer>at("$.level.score.percent")).as("chưa có buổi AI nào có điểm").isZero();
+        assertThat(r.<Integer>at("$.level.scoreSessions.current")).isZero();
+        assertThat(r.<Integer>at("$.level.scoreSessions.required")).isEqualTo(10);
         assertThat(r.<Integer>at("$.level.percent")).as("trung bình (86 + 100 + 0) / 3").isEqualTo(62);
     }
 

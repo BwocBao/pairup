@@ -17,10 +17,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Màn THÔNG BÁO: danh sách (có bộ lọc "Chưa đọc"), đánh dấu đã đọc từng cái và tất cả. Việc GHI thông báo nằm ở nơi sinh ra sự kiện
- * (FriendService: lời mời, đã là bạn, bị từ chối; CallService: cuộc gọi lỡ), không ở đây.
+ * (FriendService: lời mời, đã là bạn, bị từ chối; CallService: cuộc gọi lỡ; LevelUpService: lên trình độ), không ở đây.
  *
  * Mỗi người chỉ thấy thông báo của chính mình (người dùng luôn lấy từ token). Thông báo của người khác báo NOT_FOUND như không tồn tại.
  */
@@ -32,10 +34,12 @@ public class NotificationService {
 
     private final NotificationRepository notifications;
     private final UserRepository users;
+    private final JsonMapper json;
 
-    public NotificationService(NotificationRepository notifications, UserRepository users) {
+    public NotificationService(NotificationRepository notifications, UserRepository users, JsonMapper json) {
         this.notifications = notifications;
         this.users = users;
+        this.json = json;
     }
 
     /**
@@ -55,7 +59,7 @@ public class NotificationService {
 
         List<Long> actorIds = pageRows.stream().map(Notification::getActorId).filter(Objects::nonNull).distinct().toList();
         Map<Long, User> actors = users.findAllById(actorIds).stream().collect(Collectors.toMap(User::getId, Function.identity()));
-        List<NotificationResponse> items = pageRows.stream().map(n -> toResponse(n, actors.get(n.getActorId()))).toList();
+        List<NotificationResponse> items = pageRows.stream().map(n -> toResponse(n, actors.get(n.getActorId()), json)).toList();
         return new NotificationPage(items, hasMore, notifications.countUnread(me));
     }
 
@@ -73,11 +77,22 @@ public class NotificationService {
         notifications.markAllRead(me);
     }
 
-    private static NotificationResponse toResponse(Notification n, User actor) {
+    private static NotificationResponse toResponse(Notification n, User actor, JsonMapper json) {
         PeerResponse who = n.getActorId() == null ? null
                 : actor == null ? new PeerResponse(n.getActorId(), "Người dùng", null)
                 : new PeerResponse(actor.getId(), actor.getDisplayName(), actor.getAvatarUrl());
+        String fromLevel = null;
+        String toLevel = null;
+        if ("LEVEL_UP".equals(n.getType()) && n.getPayload() != null) {
+            try {
+                JsonNode payload = json.readTree(n.getPayload());
+                fromLevel = payload.path("from_level").asString(null);
+                toLevel = payload.path("to_level").asString(null);
+            } catch (RuntimeException e) {
+                // payload hỏng: vẫn hiện thông báo, chỉ thiếu "từ" và "đến"
+            }
+        }
         return new NotificationResponse(n.getId(), n.getType(), who, n.getConversationId(), n.getResolvedAt() != null,
-                n.getReadAt() != null, n.getCreatedAt());
+                n.getReadAt() != null, fromLevel, toLevel, n.getCreatedAt());
     }
 }

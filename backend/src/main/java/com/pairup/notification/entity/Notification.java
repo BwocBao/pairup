@@ -29,7 +29,7 @@ public class Notification {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
-    /** FRIEND_REQUEST, FRIEND_ACCEPTED, FRIEND_DECLINED, MISSED_CALL. */
+    /** FRIEND_REQUEST, FRIEND_ACCEPTED, FRIEND_DECLINED, MISSED_CALL, LEVEL_UP. */
     @Column(nullable = false)
     private String type;
 
@@ -39,6 +39,11 @@ public class Notification {
 
     @Column(name = "conversation_id")
     private Long conversationId;
+
+    /** Dữ liệu phụ dạng chữ JSON (cột jsonb, chỉ đọc), ví dụ LEVEL_UP: {"from_level":"B1","to_level":"B2"}. null với các loại không có. */
+    @Column(name = "payload", insertable = false, updatable = false)
+    @org.hibernate.annotations.ColumnTransformer(read = "CAST(payload AS text)")
+    private String payload;
 
     /** Đã xử lý: lời mời đã được trả lời hoặc hai người đã thành bạn; app ẩn nút Chấp nhận / Từ chối. */
     @Column(name = "resolved_at")

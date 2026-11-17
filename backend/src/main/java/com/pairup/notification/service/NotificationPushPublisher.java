@@ -6,6 +6,7 @@ import com.pairup.chat.repository.DirectMessageRepository;
 import com.pairup.chat.service.MessageSentEvent;
 import com.pairup.friend.service.FriendService.FriendRequested;
 import com.pairup.friend.service.FriendService.FriendsMade;
+import com.pairup.progress.service.LevelUpService;
 import com.pairup.push.service.PushService;
 import com.pairup.realtime.service.WebSocketSessionRegistry;
 import com.pairup.user.entity.User;
@@ -37,6 +38,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *                  tin mới nhất của mỗi cuộc trò chuyện, không nhận cả loạt. Tin nhắn KHÔNG ghi vào danh sách Thông báo (đã có màn Tin nhắn).
  *   FRIEND_REQUEST lời mời kết bạn (gửi cho người được mời).
  *   FRIEND_ACCEPTED được chấp nhận kết bạn (gửi cho người đã mời; người vừa bấm chấp nhận thì không cần). Từ chối thì không đẩy.
+ *   LEVEL_UP       được tự nâng trình độ (kèm fromLevel, toLevel).
  *
  * Lỗi chỉ ghi log, không làm hỏng việc gửi tin hay kết bạn (đã lưu).
  */
@@ -131,6 +133,26 @@ public class NotificationPushPublisher {
             push.sendToUser(inviter, data, false, Duration.ofDays(7), "friend-" + e.conversationId());
         } catch (RuntimeException ex) {
             log.warn("Không dựng được thông báo đẩy được chấp nhận kết bạn: {}", ex.toString());
+        }
+    }
+
+    /**
+     * Được tự nâng trình độ: ưu tiên thường, sống 7 ngày. Khóa gộp "level-up": nếu máy tắt lâu thì chỉ nhận thông báo mới nhất. Kèm trình độ cũ và mới
+     * (fromLevel, toLevel) để app hiện "B1 → B2". Người đang mở app nhận popup qua bản nhận xét của buổi luyện vừa kết thúc nên không cần đẩy.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onLevelUp(LevelUpService.LevelUp e) {
+        try {
+            if (!wantsPush(e.userId())) {
+                return;
+            }
+            Map<String, String> data = new HashMap<>();
+            data.put("type", "LEVEL_UP");
+            data.put("fromLevel", e.fromLevel());
+            data.put("toLevel", e.toLevel());
+            push.sendToUser(e.userId(), data, false, Duration.ofDays(7), "level-up");
+        } catch (RuntimeException ex) {
+            log.warn("Không dựng được thông báo đẩy lên trình độ: {}", ex.toString());
         }
     }
 

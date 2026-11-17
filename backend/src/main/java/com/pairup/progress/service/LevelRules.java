@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
  * Ba điều kiện, tính từ lần đổi trình độ gần nhất (hoặc từ lúc đăng ký):
  *  1. Số phút nói tích lũy (với người và với AI) đạt ngưỡng của mức kế tiếp. Mỗi ngày chỉ tính tối đa {@code dailyCapMinutes} phút (chống gian lận bằng cách ngồi nói cả ngày).
  *  2. Chuỗi ngày đạt mục tiêu dài nhất trong giai đoạn đó có ít nhất {@code streakDays} ngày liên tiếp.
- *  3. Điểm trung bình do AI chấm của các buổi AI gần nhất đạt {@code scoreRequired}. Chưa có gia sư AI nên điều kiện này chưa tính được.
+ *  3. Điểm trung bình do AI chấm của {@code scoreSessions} buổi AI gần nhất (có điểm và tính cho trình độ) đạt {@code scoreRequired}; phải có đủ ngần ấy buổi.
+ * Ngoài ba điều kiện: giữa hai lần nâng cách nhau ít nhất {@code minDaysBetween} ngày.
  */
 @Component
 public class LevelRules {
@@ -23,6 +24,8 @@ public class LevelRules {
     private final int[] upMinutes;
     private final int streakDays;
     private final int scoreRequired;
+    private final int scoreSessions;
+    private final int minDaysBetween;
     private final int dailyCapMinutes;
 
     /**
@@ -31,6 +34,8 @@ public class LevelRules {
     public LevelRules(@Value("${pairup.level.up-minutes:150,300,450,600,800}") int[] upMinutes,
                       @Value("${pairup.level.streak-days:7}") int streakDays,
                       @Value("${pairup.level.score:80}") int scoreRequired,
+                      @Value("${pairup.level.score-sessions:10}") int scoreSessions,
+                      @Value("${pairup.level.min-days-between:14}") int minDaysBetween,
                       @Value("${pairup.level.daily-cap-minutes:60}") int dailyCapMinutes) {
         if (upMinutes.length != LEVELS.size() - 1) {
             throw new IllegalStateException("pairup.level.up-minutes phải có " + (LEVELS.size() - 1) + " số (lên A2, B1, B2, C1, C2)");
@@ -38,6 +43,8 @@ public class LevelRules {
         this.upMinutes = upMinutes.clone();
         this.streakDays = streakDays;
         this.scoreRequired = scoreRequired;
+        this.scoreSessions = Math.max(1, scoreSessions);
+        this.minDaysBetween = Math.max(0, minDaysBetween);
         this.dailyCapMinutes = dailyCapMinutes;
     }
 
@@ -58,6 +65,16 @@ public class LevelRules {
 
     public int scoreRequired() {
         return scoreRequired;
+    }
+
+    /** Số buổi AI gần nhất dùng để tính điểm trung bình, cũng là số buổi tối thiểu phải có. */
+    public int scoreSessions() {
+        return scoreSessions;
+    }
+
+    /** Số ngày tối thiểu giữa hai lần nâng trình độ. */
+    public int minDaysBetween() {
+        return minDaysBetween;
     }
 
     public int dailyCapMinutes() {

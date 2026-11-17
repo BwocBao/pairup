@@ -10,7 +10,7 @@ public record LevelConditionResponse(
         int current,
         @Schema(description = "Mức hoàn thành của riêng điều kiện này, 0 đến 100 (đã giới hạn ở 100).", example = "60")
         int percent,
-        @Schema(description = "false nếu hệ thống chưa tính được điều kiện này (hiện là điểm AI vì chưa có gia sư AI): app nên hiện \"sắp có\" thay vì 0%.",
+        @Schema(description = "false nếu hệ thống chưa tính được điều kiện này: app nên hiện \"sắp có\" thay vì 0%. Hiện cả ba điều kiện đều tính được (luôn true).",
                 example = "true")
         boolean available) {
 }

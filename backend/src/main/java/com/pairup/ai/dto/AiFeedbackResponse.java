@@ -43,7 +43,17 @@ public record AiFeedbackResponse(
         Integer previousScore,
         @Schema(description = "Chênh lệch so với buổi trước (điểm tổng hiện tại trừ `previousScore`), để hiện \"+4 so với buổi trước\". null nếu không so sánh được.",
                 nullable = true, example = "4")
-        Integer deltaVsPrevious) {
+        Integer deltaVsPrevious,
+        @Schema(description = "Có khi chính buổi này làm người dùng được TỰ NÂNG trình độ: app hiện popup chúc mừng \"B1 → B2\". null nếu không nâng.", nullable = true)
+        LevelUp levelUp) {
+
+    /** Trình độ trước và sau khi tự nâng. */
+    public record LevelUp(
+            @Schema(description = "Trình độ trước khi nâng.", example = "B1")
+            String fromLevel,
+            @Schema(description = "Trình độ mới.", example = "B2")
+            String toLevel) {
+    }
 
     /** Một lỗi cần sửa. */
     public record Error(
@@ -57,6 +67,6 @@ public record AiFeedbackResponse(
 
     /** Chưa có nhận xét (worker đang chấm). */
     public static AiFeedbackResponse pending() {
-        return new AiFeedbackResponse("PENDING", null, null, null, null, null, null, null, null, null, List.of(), List.of(), List.of(), null, null, null);
+        return new AiFeedbackResponse("PENDING", null, null, null, null, null, null, null, null, null, List.of(), List.of(), List.of(), null, null, null, null);
     }
 }

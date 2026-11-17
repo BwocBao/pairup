@@ -10,6 +10,7 @@ import com.pairup.ai.scoring.ScoreCalculator;
 import com.pairup.ai.scoring.ScoreRules;
 import com.pairup.messaging.Queues;
 import com.pairup.messaging.WorkRetry;
+import com.pairup.progress.service.LevelUpService;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -39,6 +40,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <b>Lỗi.</b> Việc hỏng vĩnh viễn (nội dung sai, buổi không tồn tại) vào thư chết ngay. Lỗi tạm thời (AI lỗi, CSDL chập chờn) được {@link WorkRetry} thử lại;
  * hết lần thì việc vào thư chết VÀ buổi được ghi FAILED, để app không chờ nhận xét mãi (người vận hành vẫn thấy việc trong thư chết).
  * Ghi lặp lại an toàn: khóa chính theo session_id và {@code ON CONFLICT DO NOTHING}.
+ *
+ * <b>Sau khi ghi nhận xét OK</b> gọi {@link LevelUpService#evaluate}: đủ điều kiện thì người dùng được tự nâng một trình độ (bước tự nâng, xem lớp đó).
  */
 @Component
 public class AiFeedbackWorker {
@@ -56,9 +59,10 @@ public class AiFeedbackWorker {
     private final ScoreRules rules;
     private final JsonMapper json;
     private final WorkRetry retry;
+    private final LevelUpService levelUp;
 
     public AiFeedbackWorker(NamedParameterJdbcTemplate jdbc, LlmClient llm, AssessmentParser parser, ScoreCalculator calculator,
-                            ScoreRules rules, JsonMapper json, WorkRetry retry) {
+                            ScoreRules rules, JsonMapper json, WorkRetry retry, LevelUpService levelUp) {
         this.jdbc = jdbc;
         this.llm = llm;
         this.parser = parser;
@@ -66,6 +70,7 @@ public class AiFeedbackWorker {
         this.rules = rules;
         this.json = json;
         this.retry = retry;
+        this.levelUp = levelUp;
     }
 
     @RabbitListener(queues = Queues.AI_FEEDBACK)
@@ -95,8 +100,13 @@ public class AiFeedbackWorker {
         if (!"ENDED".equals(session.status())) {
             throw new AmqpRejectAndDontRequeueException("Buổi luyện " + sessionId + " chưa kết thúc (" + session.status() + ")");
         }
-        if (feedbackExists(sessionId)) {
+        String existing = feedbackStatus(sessionId);
+        if (existing != null) {
             log.debug("Buổi {} đã có nhận xét, bỏ qua (tin trùng)", sessionId);
+            if ("OK".equals(existing)) {
+                // Lần trước có thể đã ghi nhận xét rồi mới lỗi ở bước đánh giá nâng trình độ; đánh giá lại là vô hại (không bao giờ nâng hai lần).
+                levelUp.evaluate(session.userId(), sessionId);
+            }
             return;
         }
 
@@ -115,6 +125,8 @@ public class AiFeedbackWorker {
         }
         ScoreCalculator.Result result = calculator.score(turns, session.level(), assessed.assessment().vocabAppropriateness());
         insert(sessionId, "OK", result, assessed.assessment(), errorList(rows), stats.words(), assessed.promptVersion());
+        // Buổi vừa có điểm: xem người dùng đã đủ điều kiện tự lên trình độ chưa. Lỗi ở đây được WorkRetry thử lại (nhận xét đã lưu, lần sau đi nhánh "đã có").
+        levelUp.evaluate(session.userId(), sessionId);
     }
 
     /** Nhờ AI nhận xét; trả null nếu AI trả sai định dạng cả {@value #ASSESS_ATTEMPTS} lần. Lỗi hệ thống (AI sập, quá hạn) được ném ra để thử lại cả việc. */
@@ -201,16 +213,17 @@ public class AiFeedbackWorker {
 
     private SessionRow loadSession(UUID id) {
         return jdbc.query("""
-                SELECT s.id, s.status, s.deleted_at, s.user_level_at_start, sc.title
+                SELECT s.id, s.user_id, s.status, s.deleted_at, s.user_level_at_start, sc.title
                   FROM ai_session s JOIN scenario sc ON sc.id = s.scenario_id WHERE s.id = :id""",
                 new MapSqlParameterSource("id", id),
-                (rs, i) -> new SessionRow(rs.getObject("id", UUID.class), rs.getString("status"), rs.getTimestamp("deleted_at") != null,
+                (rs, i) -> new SessionRow(rs.getObject("id", UUID.class), rs.getLong("user_id"), rs.getString("status"), rs.getTimestamp("deleted_at") != null,
                         rs.getString("user_level_at_start"), rs.getString("title"))).stream().findFirst().orElse(null);
     }
 
-    private boolean feedbackExists(UUID id) {
-        Integer n = jdbc.queryForObject("SELECT count(*) FROM ai_feedback WHERE session_id = :id", new MapSqlParameterSource("id", id), Integer.class);
-        return n != null && n > 0;
+    /** Trạng thái nhận xét đã có của buổi (OK, INSUFFICIENT, FAILED), hoặc null nếu chưa có. */
+    private String feedbackStatus(UUID id) {
+        return jdbc.query("SELECT status FROM ai_feedback WHERE session_id = :id", new MapSqlParameterSource("id", id),
+                (rs, i) -> rs.getString("status")).stream().findFirst().orElse(null);
     }
 
     private List<TurnRow> loadTurns(UUID id) {
@@ -247,7 +260,7 @@ public class AiFeedbackWorker {
         }
     }
 
-    private record SessionRow(UUID id, String status, boolean deleted, String level, String title) {
+    private record SessionRow(UUID id, Long userId, String status, boolean deleted, String level, String title) {
     }
 
     private record Assessed(Assessment assessment, String promptVersion) {

@@ -18,11 +18,11 @@ class ApplicationSmokeTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("Flyway đã chạy đủ 21 migration V1 đến V21, tất cả thành công")
+    @DisplayName("Flyway đã chạy đủ 22 migration V1 đến V22, tất cả thành công")
     void migrationsApplied() {
         var versions = jdbc.queryForList(
                 "select version from flyway_schema_history where success order by installed_rank", String.class);
-        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21");
+        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22");
     }
 
     @Test

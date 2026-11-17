@@ -133,7 +133,9 @@ pairup:
   level:
     up-minutes: 150,300,450,600,800   # số phút nói tích lũy cần để LÊN A2, B1, B2, C1, C2 (tính từ lần đổi trình độ gần nhất)
     streak-days: 7                    # chuỗi ngày đạt mục tiêu dài nhất cần có (liên tiếp)
-    score: 80                         # điểm AI trung bình cần đạt (điều kiện này làm cùng gia sư AI)
+    score: 80                         # điểm AI trung bình cần đạt
+    score-sessions: 10                # điểm trung bình tính trên bấy nhiêu buổi AI gần nhất (có điểm, counts_for_level), và phải có đủ bấy nhiêu buổi
+    min-days-between: 14              # tối thiểu bấy nhiêu ngày kể từ lần đổi trình độ gần nhất (hoặc từ lúc đăng ký) mới được nâng tiếp
     daily-cap-minutes: 60             # mỗi ngày chỉ tính tối đa bấy nhiêu phút vào số phút tích lũy (chống gian lận)
   # Cuộc gọi video cho bạn bè (xem CallService)
   call:

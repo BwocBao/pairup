@@ -199,6 +199,58 @@ class AiFeedbackTest extends MessagingTestBase {
         assertThat(r.<String>at("$.label")).isEqualTo("Rất tốt");
     }
 
+    // ------------------------------------------------------------------ tự nâng trình độ sau buổi có điểm
+
+    /** Buổi AI cũ đã có điểm (SQL), để dựng người "chỉ còn thiếu buổi thứ 10". */
+    private void priorScoredSession(Account me, int score, int hoursAgo) {
+        UUID id = UUID.randomUUID();
+        java.time.Instant start = java.time.Instant.now().minusSeconds(hoursAgo * 3600L);
+        jdbc.update("insert into ai_session (id, user_id, scenario_id, scenario_level, user_level_at_start, counts_for_level, mode, correction_mode, status, started_at, ended_at)"
+                + " values (?, ?, ?, 'B1', 'B1', true, 'TURN', 'END', 'ENDED', ?, ?)", id, userId(me.email()), scenario(),
+                java.sql.Timestamp.from(start), java.sql.Timestamp.from(start.plusSeconds(600)));
+        jdbc.update("insert into ai_feedback (session_id, status, score_total, score_version) values (?, 'OK', ?, 'v1')", id, score);
+    }
+
+    @Test
+    @DisplayName("Buổi thứ 10 có điểm làm người dùng đủ điều kiện: nâng B1 lên B2, nhận xét kèm levelUp, có thông báo LEVEL_UP")
+    void theTenthScoredSessionTriggersTheLevelUp() {
+        Account me = learner();
+        jdbc.update("update users set level_changed_at = now() - interval '30 days' where email = ?", me.email());
+        for (int daysAgo = 8; daysAgo >= 1; daysAgo--) {
+            assertThat(api.post("/api/dev/practice", Json.of("kind", "AI", "topic", "Chu de", "seconds", 3600, "daysAgo", daysAgo), me.accessToken()).status()).isEqualTo(200);
+        }
+        for (int i = 0; i < 9; i++) {
+            priorScoredSession(me, 85, 24 + i);
+        }
+        llm.assessReplies(VOCAB_60);
+        String id = hundredWordSession(me, 2);          // điểm 90
+
+        end(me, id);
+        Api.Resp r = awaitFeedback(me, id);
+
+        assertThat(r.<Integer>at("$.scoreTotal")).isEqualTo(90);
+        assertThat(r.<String>at("$.levelUp.fromLevel")).isEqualTo("B1");
+        assertThat(r.<String>at("$.levelUp.toLevel")).isEqualTo("B2");
+        assertThat(jdbc.queryForObject("select level from users where email = ?", String.class, me.email())).isEqualTo("B2");
+        assertThat(api.get("/api/notifications", me.accessToken()).<String>at("$.items[0].type")).isEqualTo("LEVEL_UP");
+        assertThat(feedback(me, id).<String>at("$.levelUp.toLevel")).as("xem lại nhận xét sau đó vẫn thấy").isEqualTo("B2");
+    }
+
+    @Test
+    void aSessionThatDoesNotCompleteTheConditionsHasNoLevelUp() {
+        Account me = learner();
+        jdbc.update("update users set level_changed_at = now() - interval '30 days' where email = ?", me.email());
+        llm.assessReplies(VOCAB_60);
+        String id = hundredWordSession(me, 2);
+
+        end(me, id);
+        Api.Resp r = awaitFeedback(me, id);
+
+        assertThat(r.<String>at("$.status")).isEqualTo("OK");
+        assertThat(r.<Object>at("$.levelUp")).isNull();
+        assertThat(jdbc.queryForObject("select level from users where email = ?", String.class, me.email())).isEqualTo("B1");
+    }
+
     // ------------------------------------------------------------------ không đủ dữ liệu
 
     @Test
