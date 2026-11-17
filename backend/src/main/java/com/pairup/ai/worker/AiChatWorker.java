@@ -3,16 +3,17 @@ package com.pairup.ai.worker;
 import com.pairup.ai.llm.ChatRequest;
 import com.pairup.ai.llm.LlmClient;
 import com.pairup.ai.llm.LlmReply;
+import com.pairup.ai.realtime.AiEventPublisher;
 import com.pairup.messaging.Queues;
 import com.pairup.messaging.WorkRetry;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -20,112 +21,128 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Worker hội thoại: lấy một việc từ hàng đợi ai.chat, nhờ {@link LlmClient} sinh lời đáp rồi ghi vào ai_turn.
+ * Worker hội thoại: lấy một việc từ hàng đợi ai.chat, nhờ {@link LlmClient} sinh lời đáp cho lượt nói ĐÃ LƯU trong ai_turn, ghi lời đáp vào đó rồi đẩy
+ * từng câu về app ({@link AiEventPublisher}).
  *
- * Nội dung việc (JSON): {@code {"sessionId": "<uuid>", "turnIndex": 3, "learnerText": "...", "sttConfidence": 0.92, "speakingSeconds": 4.5}}.
- * Hai số cuối tùy chọn (app báo): chúng được ghi vào ai_turn làm đầu vào cho điểm phát âm và tốc độ nói của bản nhận xét cuối buổi.
+ * Nội dung việc (JSON): {@code {"sessionId": "<uuid>", "turnIndex": 3}}. Lời người học KHÔNG nằm trong việc: {@code AiConversationService.say} đã lưu nó
+ * vào ai_turn (reply_status = PENDING) trước khi xếp việc, nên lời người học không mất dù AI lỗi và việc nhỏ gọn.
  *
- * Xử lý lặp lại an toàn (RabbitMQ giao "ít nhất một lần", có thể trùng): kiểm tra lượt đã có chưa TRƯỚC khi gọi LLM (đỡ tốn một lần gọi),
- * và ghi bằng INSERT ... ON CONFLICT DO NOTHING theo UNIQUE(session_id, turn_index) (hai bản worker cùng xử lý một việc thì chỉ một dòng).
+ * Xử lý lặp lại an toàn (RabbitMQ giao "ít nhất một lần", có thể trùng): chỉ làm khi lượt còn PENDING (kiểm tra TRƯỚC khi gọi LLM, đỡ tốn một lần gọi),
+ * và ghi bằng câu UPDATE có điều kiện {@code reply_status = 'PENDING'}: hai bản worker cùng xử lý một việc thì chỉ một bên ghi được và chỉ bên đó đẩy sự kiện.
  *
- * Lỗi: việc hỏng vĩnh viễn (JSON sai, thiếu trường, buổi luyện không tồn tại) chuyển thẳng sang ai.chat.dlq, không thử lại vô ích.
- * Lỗi tạm thời (LLM lỗi, CSDL chập chờn) được {@link WorkRetry} thử lại (mặc định 3 lần, nghỉ lùi dần) rồi mới sang thư chết.
+ * Lỗi: việc hỏng vĩnh viễn (JSON sai, lượt không tồn tại) chuyển thẳng sang ai.chat.dlq, không thử lại vô ích. Buổi đã bị xóa (không còn lời người học) thì bỏ qua im lặng.
+ * Lỗi tạm thời (LLM lỗi, CSDL chập chờn) được {@link WorkRetry} thử lại (mặc định 3 lần, nghỉ lùi dần). Hết lần: việc vào thư chết, lượt được đánh dấu FAILED
+ * (để người học nói tiếp được) và app nhận sự kiện ERROR (AI_UNAVAILABLE).
  * Ack: bộ nhận tin chỉ xác nhận SAU KHI hàm này chạy xong không lỗi; server sập giữa chừng thì RabbitMQ giao lại việc.
  */
 @Component
 public class AiChatWorker {
 
     private static final Logger log = LoggerFactory.getLogger(AiChatWorker.class);
-    private static final int MAX_TEXT = 4000;
-    /** Một lượt nói quá bấy nhiêu giây là số liệu vô lý (app lỗi hoặc cố làm sai điểm). */
-    private static final double MAX_TURN_SECONDS = 600;
 
     private final NamedParameterJdbcTemplate jdbc;
     private final LlmClient llm;
     private final JsonMapper json;
     private final WorkRetry retry;
+    private final AiEventPublisher events;
 
-    public AiChatWorker(NamedParameterJdbcTemplate jdbc, LlmClient llm, JsonMapper json, WorkRetry retry) {
+    public AiChatWorker(NamedParameterJdbcTemplate jdbc, LlmClient llm, JsonMapper json, WorkRetry retry, AiEventPublisher events) {
         this.jdbc = jdbc;
         this.llm = llm;
         this.json = json;
         this.retry = retry;
+        this.events = events;
+    }
+
+    /** Một việc đã đọc xong: lượt cần đáp. */
+    private record Job(UUID sessionId, int turnIndex) {
+    }
+
+    /** Lượt nói đọc từ CSDL: người nói, buổi đã xóa chưa, lời người học (null nếu đã bị xóa) và trạng thái đáp. */
+    private record Turn(Long userId, boolean sessionDeleted, String learnerText, String replyStatus) {
     }
 
     @RabbitListener(queues = Queues.AI_CHAT)
     public void onMessage(Message message) {
-        ChatRequest request = parse(message);
-        retry.run("ai.chat " + request.sessionId() + "#" + request.turnIndex(), () -> process(request));
+        Job job = parse(message);
+        try {
+            retry.run("ai.chat " + job.sessionId() + "#" + job.turnIndex(), () -> process(job));
+        } catch (AmqpRejectAndDontRequeueException e) {
+            markFailed(job);
+            throw e;
+        }
     }
 
-    private void process(ChatRequest request) {
-        if (!sessionExists(request.sessionId())) {
-            // Buổi luyện đã bị xóa (hoặc chưa từng có): không tốn một lần gọi LLM, và thử lại cũng không khác đi.
-            throw new AmqpRejectAndDontRequeueException("Buổi luyện " + request.sessionId() + " không tồn tại");
+    private void process(Job job) {
+        Turn turn = loadTurn(job);
+        if (turn == null) {
+            throw new AmqpRejectAndDontRequeueException("Lượt " + job.sessionId() + "#" + job.turnIndex() + " không tồn tại");
         }
-        if (alreadyDone(request)) {
-            log.debug("Lượt {}#{} đã có, bỏ qua (tin trùng)", request.sessionId(), request.turnIndex());
+        if (turn.sessionDeleted() || turn.learnerText() == null) {
+            // Người dùng đã xóa buổi (lời nói bị xóa): không còn gì để đáp, không tốn một lần gọi LLM.
+            log.debug("Lượt {}#{} thuộc buổi đã xóa, bỏ qua", job.sessionId(), job.turnIndex());
             return;
         }
-        LlmReply reply = llm.reply(request);
+        if (!"PENDING".equals(turn.replyStatus())) {
+            log.debug("Lượt {}#{} đã xử lý ({}), bỏ qua (tin trùng)", job.sessionId(), job.turnIndex(), turn.replyStatus());
+            return;
+        }
+        LlmReply reply = llm.reply(new ChatRequest(job.sessionId(), job.turnIndex(), turn.learnerText()));
+        int written = jdbc.update("""
+                UPDATE ai_turn SET ai_reply = :reply, provider = :provider, model_name = :model, ttft_ms = :ttft, latency_ms = :latency,
+                                   tokens_in = :tokensIn, tokens_out = :tokensOut, reply_status = 'DONE'
+                 WHERE session_id = :sessionId AND turn_index = :turnIndex AND reply_status = 'PENDING' AND learner_text IS NOT NULL""",
+                new MapSqlParameterSource().addValue("sessionId", job.sessionId()).addValue("turnIndex", job.turnIndex())
+                        .addValue("reply", reply.text()).addValue("provider", reply.provider()).addValue("model", reply.model())
+                        .addValue("ttft", reply.ttftMs()).addValue("latency", reply.latencyMs())
+                        .addValue("tokensIn", reply.tokensIn()).addValue("tokensOut", reply.tokensOut()));
+        if (written == 0) {
+            log.debug("Lượt {}#{} đã được bản khác đáp trước (hoặc buổi vừa bị xóa), không đẩy lại", job.sessionId(), job.turnIndex());
+            return;
+        }
+        events.reply(turn.userId(), job.sessionId(), job.turnIndex(), reply.text());
+    }
+
+    /**
+     * Hết số lần thử: đánh dấu lượt FAILED (người học nói tiếp được) rồi báo app. Không bao giờ ném lỗi: việc đang vào thư chết rồi.
+     * Chỉ báo khi chính câu lệnh này đổi được trạng thái (lượt còn PENDING), nên không báo lỗi cho lượt đã có lời đáp.
+     */
+    private void markFailed(Job job) {
         try {
-            int inserted = jdbc.update("""
-                    INSERT INTO ai_turn (session_id, turn_index, learner_text, stt_confidence, speaking_seconds, ai_reply, provider, model_name, ttft_ms, latency_ms, tokens_in, tokens_out)
-                    VALUES (:sessionId, :turnIndex, :learnerText, :stt, :seconds, :reply, :provider, :model, :ttft, :latency, :tokensIn, :tokensOut)
-                    ON CONFLICT (session_id, turn_index) DO NOTHING""",
-                    new MapSqlParameterSource()
-                            .addValue("sessionId", request.sessionId()).addValue("turnIndex", request.turnIndex()).addValue("learnerText", request.learnerText())
-                            .addValue("stt", request.sttConfidence()).addValue("seconds", request.speakingSeconds())
-                            .addValue("reply", reply.text()).addValue("provider", reply.provider()).addValue("model", reply.model())
-                            .addValue("ttft", reply.ttftMs()).addValue("latency", reply.latencyMs())
-                            .addValue("tokensIn", reply.tokensIn()).addValue("tokensOut", reply.tokensOut()));
-            if (inserted == 0) {
-                log.debug("Lượt {}#{} đã được bản khác ghi trước, bỏ qua", request.sessionId(), request.turnIndex());
+            List<Long> users = jdbc.query("""
+                    UPDATE ai_turn t SET reply_status = 'FAILED' FROM ai_session s
+                     WHERE s.id = t.session_id AND t.session_id = :sessionId AND t.turn_index = :turnIndex AND t.reply_status = 'PENDING'
+                    RETURNING s.user_id""",
+                    new MapSqlParameterSource("sessionId", job.sessionId()).addValue("turnIndex", job.turnIndex()),
+                    (rs, i) -> rs.getLong("user_id"));
+            for (Long userId : users) {
+                events.error(userId, job.sessionId(), job.turnIndex(), "AI_UNAVAILABLE", "Gia sư AI đang bận, bạn nói lại giúp mình nhé");
             }
-        } catch (DataIntegrityViolationException e) {
-            // Buổi luyện bị xóa đúng lúc đang xử lý (vi phạm khóa ngoại; kiểm tra ở đầu hàm không bắt được): thử lại cũng vậy, đưa thẳng vào thư chết.
-            throw new AmqpRejectAndDontRequeueException("Không ghi được lượt " + request.sessionId() + "#" + request.turnIndex(), e);
+        } catch (RuntimeException e) {
+            log.warn("Không đánh dấu được lượt {}#{} là FAILED: {}", job.sessionId(), job.turnIndex(), e.toString());
         }
     }
 
-    private boolean sessionExists(UUID sessionId) {
-        Integer n = jdbc.queryForObject("SELECT count(*) FROM ai_session WHERE id = :id AND deleted_at IS NULL",
-                new MapSqlParameterSource("id", sessionId), Integer.class);
-        return n != null && n > 0;
-    }
-
-    private boolean alreadyDone(ChatRequest request) {
-        Integer n = jdbc.queryForObject("SELECT count(*) FROM ai_turn WHERE session_id = :sessionId AND turn_index = :turnIndex",
-                new MapSqlParameterSource("sessionId", request.sessionId()).addValue("turnIndex", request.turnIndex()), Integer.class);
-        return n != null && n > 0;
-    }
-
-    /** Số tùy chọn trong khoảng 0..{@code max}: vắng hoặc null thì null; có mà không phải số hoặc ngoài khoảng thì lỗi (việc hỏng vĩnh viễn). */
-    private static Double optionalNumber(JsonNode node, String field, double max) {
-        JsonNode value = node.path(field);
-        if (value.isMissingNode() || value.isNull()) {
-            return null;
-        }
-        if (!value.isNumber() || value.asDouble() < 0 || value.asDouble() > max) {
-            throw new IllegalArgumentException(field + " phải là số từ 0 đến " + max);
-        }
-        return value.asDouble();
+    private Turn loadTurn(Job job) {
+        return jdbc.query("""
+                SELECT s.user_id, s.deleted_at, t.learner_text, t.reply_status
+                  FROM ai_turn t JOIN ai_session s ON s.id = t.session_id
+                 WHERE t.session_id = :sessionId AND t.turn_index = :turnIndex""",
+                new MapSqlParameterSource("sessionId", job.sessionId()).addValue("turnIndex", job.turnIndex()),
+                (rs, i) -> new Turn(rs.getLong("user_id"), rs.getTimestamp("deleted_at") != null, rs.getString("learner_text"), rs.getString("reply_status")))
+                .stream().findFirst().orElse(null);
     }
 
     /** Đọc và kiểm tra nội dung việc. Sai thì ném AmqpRejectAndDontRequeueException (vào thư chết ngay). */
-    private ChatRequest parse(Message message) {
+    private Job parse(Message message) {
         try {
             JsonNode node = json.readTree(new String(message.getBody(), StandardCharsets.UTF_8));
             UUID sessionId = UUID.fromString(node.path("sessionId").asString(""));
             JsonNode turn = node.path("turnIndex");
-            String text = node.path("learnerText").asString("");
             if (!turn.isInt() || turn.asInt() < 0) {
                 throw new IllegalArgumentException("turnIndex phải là số nguyên không âm");
             }
-            if (text.isBlank() || text.length() > MAX_TEXT) {
-                throw new IllegalArgumentException("learnerText rỗng hoặc dài hơn " + MAX_TEXT + " ký tự");
-            }
-            return new ChatRequest(sessionId, turn.asInt(), text, optionalNumber(node, "sttConfidence", 1), optionalNumber(node, "speakingSeconds", MAX_TURN_SECONDS));
+            return new Job(sessionId, turn.asInt());
         } catch (RuntimeException e) {
             throw new AmqpRejectAndDontRequeueException("Nội dung việc ai.chat không hợp lệ: " + e.getMessage(), e);
         }

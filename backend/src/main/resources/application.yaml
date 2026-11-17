@@ -193,6 +193,7 @@ pairup:
     session-idle-timeout: PT30M   # buổi ACTIVE không có lượt nói nào quá bấy lâu bị server đóng thành ABANDONED (xem AiSessionSweeper)
     sweep-interval: PT1M
     sweep-initial-delay: PT1M
+    turn-pending-timeout: PT2M    # lượt nói chờ AI đáp quá bấy lâu thì coi là hỏng (FAILED) và không chặn người học nói tiếp (xem AiConversationService)
     # Công thức chấm điểm buổi luyện (xem ScoreCalculator). Mọi giá trị đều là mặc định theo đặc tả; đổi công thức thì đổi version để điểm cũ vẫn truy vết được.
     score:
       version: v1

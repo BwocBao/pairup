@@ -20,35 +20,46 @@ import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * Worker hội thoại ai.chat chạy trên RabbitMQ thật với LLM giả: đường đi đầy đủ (outbox -> RabbitMQ -> worker -> ai_turn), xử lý lặp lại an toàn,
- * thử lại lỗi tạm thời, và chuyển sang thư chết khi lỗi vĩnh viễn hoặc hết số lần thử.
+ * Worker hội thoại ai.chat chạy trên RabbitMQ thật với LLM giả. Lượt nói đã được LƯU từ trước (reply_status = PENDING, như AiConversationService.say làm);
+ * worker chỉ điền lời đáp. Kiểm tra: đường đi đầy đủ (outbox -> RabbitMQ -> worker -> ai_turn), xử lý lặp lại an toàn, thử lại lỗi tạm thời,
+ * chuyển sang thư chết khi lỗi vĩnh viễn hoặc hết số lần thử (lúc đó lượt FAILED, lời người học vẫn còn), và buổi đã xóa.
  */
 class AiChatWorkerTest extends MessagingTestBase {
 
     @Autowired AiChatWorker worker;
 
-    private void enqueueChat(UUID sessionId, int turn, String text) {
-        tx.executeWithoutResult(s -> outbox.enqueue(Queues.AI_CHAT, Map.of("sessionId", sessionId.toString(), "turnIndex", turn, "learnerText", text)));
+    /** Lưu một lượt đang chờ AI (như say()), chưa xếp việc. */
+    private void pendingTurn(UUID session, int turn, String text) {
+        jdbc.update("insert into ai_turn (session_id, turn_index, learner_text, reply_status) values (?, ?, ?, 'PENDING')", session, turn, text);
     }
 
-    private int turnCount(UUID sessionId) {
-        return jdbc.queryForObject("select count(*) from ai_turn where session_id = ?", Integer.class, sessionId);
+    private void enqueueChat(UUID sessionId, int turn) {
+        tx.executeWithoutResult(s -> outbox.enqueue(Queues.AI_CHAT, Map.of("sessionId", sessionId.toString(), "turnIndex", turn)));
     }
 
-    private static Message chatMessage(UUID sessionId, int turn, String text) {
-        String json = "{\"sessionId\":\"" + sessionId + "\",\"turnIndex\":" + turn + ",\"learnerText\":\"" + text + "\"}";
+    private static Message chatMessage(UUID sessionId, int turn) {
+        String json = "{\"sessionId\":\"" + sessionId + "\",\"turnIndex\":" + turn + "}";
         return MessageBuilder.withBody(json.getBytes(StandardCharsets.UTF_8)).build();
     }
 
+    private String status(UUID session, int turn) {
+        return jdbc.queryForObject("select reply_status from ai_turn where session_id = ? and turn_index = ?", String.class, session, turn);
+    }
+
+    private void awaitStatus(UUID session, int turn, String expected) {
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(status(session, turn)).isEqualTo(expected));
+    }
+
     @Test
-    void jobEnqueuedInATransactionEndsUpAsATurnWithTheReply() {
+    void jobEnqueuedInATransactionFillsInTheReplyOfTheSavedTurn() {
         UUID session = newAiSession();
+        pendingTurn(session, 0, "I goes to school");
 
-        enqueueChat(session, 0, "I goes to school");
+        enqueueChat(session, 0);
 
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(turnCount(session)).isEqualTo(1));
+        awaitStatus(session, 0, "DONE");
         Map<String, Object> turn = jdbc.queryForMap("select * from ai_turn where session_id = ? and turn_index = 0", session);
-        assertThat(turn.get("learner_text")).isEqualTo("I goes to school");
+        assertThat(turn.get("learner_text")).as("lời người học giữ nguyên").isEqualTo("I goes to school");
         assertThat(turn.get("ai_reply")).isEqualTo("Reply to: I goes to school");
         assertThat(turn.get("provider")).isEqualTo("FAKE");
         assertThat(turn.get("model_name")).isEqualTo("test-model");
@@ -60,35 +71,36 @@ class AiChatWorkerTest extends MessagingTestBase {
     }
 
     @Test
-    void sameJobDeliveredTwiceCreatesOneTurnAndCallsTheLlmOnce() {
+    void sameJobDeliveredTwiceCallsTheLlmOnceAndKeepsTheFirstReply() {
         UUID session = newAiSession();
+        pendingTurn(session, 0, "Hello");
 
-        enqueueChat(session, 0, "Hello");
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(turnCount(session)).isEqualTo(1));
-        enqueueChat(session, 0, "Hello");          // RabbitMQ giao lặp, hoặc bên gửi gửi hai lần
+        enqueueChat(session, 0);
+        awaitStatus(session, 0, "DONE");
+        enqueueChat(session, 0);          // RabbitMQ giao lặp, hoặc bên gửi gửi hai lần
         await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.queryForObject("select count(*) from outbox_event where status = 'SENT'", Integer.class) == 2);
-        // Việc thứ hai đã tới worker: chờ hàng đợi ai.chat trống hẳn rồi mới kết luận.
         await().atMost(Duration.ofSeconds(10)).until(() -> rabbitAdmin.getQueueInfo(Queues.AI_CHAT).getMessageCount() == 0);
-        await().pollDelay(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(turnCount(session)).isEqualTo(1));
+        await().pollDelay(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(status(session, 0)).isEqualTo("DONE"));
 
-        assertThat(llm.calls()).as("lượt đã có thì không tốn thêm một lần gọi LLM").isEqualTo(1);
+        assertThat(llm.calls()).as("lượt đã đáp thì không tốn thêm một lần gọi LLM").isEqualTo(1);
     }
 
     @Test
-    void twoWorkersRacingOnTheSameJobStillWriteOneRow() throws Exception {
+    void twoWorkersRacingOnTheSameJobStillFillTheReplyOnce() throws Exception {
         UUID session = newAiSession();
-        llm.delay(300);                              // cả hai cùng qua bước "đã có chưa" rồi mới ghi: chỉ ON CONFLICT DO NOTHING cứu được
+        pendingTurn(session, 0, "Hi");
+        llm.delay(300);                              // cả hai cùng qua bước "còn PENDING" rồi mới ghi: chỉ câu UPDATE có điều kiện cứu được
         CountDownLatch go = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
             Future<?> a = pool.submit(() -> {
                 go.await();
-                worker.onMessage(chatMessage(session, 0, "Hi"));
+                worker.onMessage(chatMessage(session, 0));
                 return null;
             });
             Future<?> b = pool.submit(() -> {
                 go.await();
-                worker.onMessage(chatMessage(session, 0, "Hi"));
+                worker.onMessage(chatMessage(session, 0));
                 return null;
             });
             go.countDown();
@@ -99,95 +111,91 @@ class AiChatWorkerTest extends MessagingTestBase {
         }
 
         assertThat(llm.calls()).isEqualTo(2);
-        assertThat(turnCount(session)).isEqualTo(1);
+        assertThat(status(session, 0)).isEqualTo("DONE");
+        assertThat(jdbc.queryForObject("select count(*) from ai_turn where session_id = ?", Integer.class, session)).isEqualTo(1);
     }
 
     @Test
     void temporaryLlmFailureIsRetriedAndThenSucceeds() {
         UUID session = newAiSession();
+        pendingTurn(session, 0, "Hello");
         llm.failNext(2);
 
-        enqueueChat(session, 0, "Hello");
+        enqueueChat(session, 0);
 
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(turnCount(session)).isEqualTo(1));
+        awaitStatus(session, 0, "DONE");
         assertThat(llm.calls()).as("2 lần lỗi + 1 lần được").isEqualTo(3);
         assertThat(receive(Queues.dlq(Queues.AI_CHAT), 300)).isNull();
     }
 
     @Test
-    void jobThatKeepsFailingGoesToTheDeadLetterQueueAfterThreeAttempts() {
+    void jobThatKeepsFailingGoesToTheDeadLetterQueueAndTheTurnIsMarkedFailedButKeepsTheLearnersWords() {
         UUID session = newAiSession();
+        pendingTurn(session, 0, "Hello");
         llm.alwaysFail();
 
-        enqueueChat(session, 0, "Hello");
+        enqueueChat(session, 0);
 
         Message dead = receive(Queues.dlq(Queues.AI_CHAT), 10000);
         assertThat(dead).as("việc lỗi mãi phải nằm ở ai.chat.dlq").isNotNull();
-        assertThat(body(dead)).contains(session.toString()).contains("Hello");
+        assertThat(body(dead)).contains(session.toString());
         assertThat(llm.calls()).isEqualTo(3);
-        assertThat(turnCount(session)).isZero();
+        awaitStatus(session, 0, "FAILED");
+        assertThat(jdbc.queryForObject("select learner_text from ai_turn where session_id = ?", String.class, session)).as("lời người học không mất").isEqualTo("Hello");
+        assertThat(jdbc.queryForObject("select ai_reply is null from ai_turn where session_id = ?", Boolean.class, session)).isTrue();
         assertThat(rabbitAdmin.getQueueInfo(Queues.AI_CHAT).getMessageCount()).as("không được quay lại hàng đợi chính").isZero();
     }
 
     @Test
     void malformedJobGoesStraightToTheDeadLetterQueueWithoutCallingTheLlm() {
+        rabbit.send(Queues.WORK_EXCHANGE, Queues.AI_CHAT, MessageBuilder.withBody("không phải json".getBytes(StandardCharsets.UTF_8)).build());
+        rabbit.send(Queues.WORK_EXCHANGE, Queues.AI_CHAT, MessageBuilder.withBody("{\"sessionId\":\"abc\",\"turnIndex\":0}".getBytes(StandardCharsets.UTF_8)).build());
         rabbit.send(Queues.WORK_EXCHANGE, Queues.AI_CHAT,
-                MessageBuilder.withBody("không phải json".getBytes(StandardCharsets.UTF_8)).build());
+                MessageBuilder.withBody(("{\"sessionId\":\"" + UUID.randomUUID() + "\",\"turnIndex\":-1}").getBytes(StandardCharsets.UTF_8)).build());
         rabbit.send(Queues.WORK_EXCHANGE, Queues.AI_CHAT,
-                MessageBuilder.withBody("{\"sessionId\":\"abc\",\"turnIndex\":0,\"learnerText\":\"x\"}".getBytes(StandardCharsets.UTF_8)).build());
-        rabbit.send(Queues.WORK_EXCHANGE, Queues.AI_CHAT,
-                MessageBuilder.withBody(("{\"sessionId\":\"" + UUID.randomUUID() + "\",\"turnIndex\":-1,\"learnerText\":\"x\"}").getBytes(StandardCharsets.UTF_8)).build());
-        rabbit.send(Queues.WORK_EXCHANGE, Queues.AI_CHAT,
-                MessageBuilder.withBody(("{\"sessionId\":\"" + UUID.randomUUID() + "\",\"turnIndex\":0,\"learnerText\":\"  \"}").getBytes(StandardCharsets.UTF_8)).build());
+                MessageBuilder.withBody(("{\"sessionId\":\"" + UUID.randomUUID() + "\",\"turnIndex\":\"0\"}").getBytes(StandardCharsets.UTF_8)).build());
 
         await().atMost(Duration.ofSeconds(10)).until(() -> rabbitAdmin.getQueueInfo(Queues.dlq(Queues.AI_CHAT)).getMessageCount() == 4);
         assertThat(llm.calls()).isZero();
     }
 
     @Test
-    void jobForAMissingSessionGoesToTheDeadLetterQueueWithoutCallingTheLlm() {
-        UUID noSuchSession = UUID.randomUUID();
+    void jobForAMissingTurnGoesToTheDeadLetterQueueWithoutCallingTheLlm() {
+        UUID session = newAiSession();                // buổi có thật nhưng chưa có lượt nào
 
-        enqueueChat(noSuchSession, 0, "Hello");
+        enqueueChat(session, 0);
+        enqueueChat(UUID.randomUUID(), 0);             // buổi không có
 
-        assertThat(receive(Queues.dlq(Queues.AI_CHAT), 10000)).isNotNull();
-        assertThat(llm.calls()).as("buổi không tồn tại: không tốn lần gọi LLM nào").isZero();
+        await().atMost(Duration.ofSeconds(10)).until(() -> rabbitAdmin.getQueueInfo(Queues.dlq(Queues.AI_CHAT)).getMessageCount() == 2);
+        assertThat(llm.calls()).as("lượt không tồn tại: không tốn lần gọi LLM nào").isZero();
     }
 
     @Test
-    void speechMeasurementsFromTheAppAreStoredOnTheTurn() {
+    void aTurnOfADeletedSessionIsSkippedQuietly() {
         UUID session = newAiSession();
-        String json = "{\"sessionId\":\"" + session + "\",\"turnIndex\":0,\"learnerText\":\"Hello\",\"sttConfidence\":0.92,\"speakingSeconds\":4.5}";
-        rabbit.send(Queues.WORK_EXCHANGE, Queues.AI_CHAT, MessageBuilder.withBody(json.getBytes(StandardCharsets.UTF_8)).build());
+        pendingTurn(session, 0, "Hello");
+        jdbc.update("update ai_session set deleted_at = now(), status = 'ENDED' where id = ?", session);
+        jdbc.update("update ai_turn set learner_text = null where session_id = ?", session);     // xóa buổi xóa luôn lời người học
 
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(turnCount(session)).isEqualTo(1));
-        Map<String, Object> turn = jdbc.queryForMap("select stt_confidence, speaking_seconds from ai_turn where session_id = ?", session);
-        assertThat(((Number) turn.get("stt_confidence")).doubleValue()).isEqualTo(0.92, org.assertj.core.api.Assertions.within(1e-6));
-        assertThat(((Number) turn.get("speaking_seconds")).doubleValue()).isEqualTo(4.5, org.assertj.core.api.Assertions.within(1e-6));
-    }
+        enqueueChat(session, 0);
+        await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.queryForObject("select count(*) from outbox_event where status = 'SENT'", Integer.class) == 1);
+        await().atMost(Duration.ofSeconds(10)).until(() -> rabbitAdmin.getQueueInfo(Queues.AI_CHAT).getMessageCount() == 0);
+        await().pollDelay(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(status(session, 0)).isEqualTo("PENDING"));
 
-    @Test
-    void speechMeasurementsAreOptional() {
-        UUID session = newAiSession();
-
-        enqueueChat(session, 0, "Hello");
-
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(turnCount(session)).isEqualTo(1));
-        Map<String, Object> turn = jdbc.queryForMap("select stt_confidence, speaking_seconds from ai_turn where session_id = ?", session);
-        assertThat(turn.get("stt_confidence")).isNull();
-        assertThat(turn.get("speaking_seconds")).isNull();
-    }
-
-    @Test
-    void absurdSpeechMeasurementsGoStraightToTheDeadLetterQueue() {
-        UUID session = newAiSession();
-        for (String bad : new String[] {"\"sttConfidence\":1.5", "\"sttConfidence\":-0.1", "\"sttConfidence\":\"0.9\"", "\"speakingSeconds\":-1", "\"speakingSeconds\":601", "\"speakingSeconds\":\"fast\""}) {
-            String json = "{\"sessionId\":\"" + session + "\",\"turnIndex\":0,\"learnerText\":\"Hello\"," + bad + "}";
-            rabbit.send(Queues.WORK_EXCHANGE, Queues.AI_CHAT, MessageBuilder.withBody(json.getBytes(StandardCharsets.UTF_8)).build());
-        }
-
-        await().atMost(Duration.ofSeconds(10)).until(() -> rabbitAdmin.getQueueInfo(Queues.dlq(Queues.AI_CHAT)).getMessageCount() == 6);
         assertThat(llm.calls()).isZero();
-        assertThat(turnCount(session)).isZero();
+        assertThat(receive(Queues.dlq(Queues.AI_CHAT), 300)).as("buổi bị xóa là chuyện bình thường, không phải việc hỏng").isNull();
+    }
+
+    @Test
+    void anAlreadyFailedTurnIsNotRetriedByALateDelivery() {
+        UUID session = newAiSession();
+        pendingTurn(session, 0, "Hello");
+        jdbc.update("update ai_turn set reply_status = 'FAILED' where session_id = ?", session);
+
+        enqueueChat(session, 0);
+        await().atMost(Duration.ofSeconds(10)).until(() -> rabbitAdmin.getQueueInfo(Queues.AI_CHAT).getMessageCount() == 0);
+        await().pollDelay(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(status(session, 0)).isEqualTo("FAILED"));
+
+        assertThat(llm.calls()).isZero();
     }
 }

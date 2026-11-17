@@ -127,6 +127,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 .setHeartbeatValue(new long[] {10_000, 10_000})
                 .setTaskScheduler(wsHeartbeatScheduler());
 
+        // Tin server gửi xuống một app đến ĐÚNG THỨ TỰ gửi. Mặc định Spring xử lý tin ra song song nên hai tin gửi liên tiếp có thể đến đảo thứ tự;
+        // với lời đáp của gia sư AI (REPLY_SENTENCE từng câu rồi REPLY_END) thứ tự câu là điều bắt buộc để app đọc đúng.
+        // (Việc xử lý tin VÀO vẫn song song, xem applicationTaskExecutor.)
+        broker.setPreservePublishOrder(true);
+
         // Tiền tố cho tin nhắn gửi lên Controller
         broker.setApplicationDestinationPrefixes("/app");
         // Tiền tố cho tin nhắn riêng tư

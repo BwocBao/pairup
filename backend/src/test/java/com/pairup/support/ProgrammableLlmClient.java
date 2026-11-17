@@ -21,6 +21,7 @@ public class ProgrammableLlmClient implements LlmClient {
     private volatile int failuresLeft;
     private volatile boolean alwaysFail;
     private volatile long delayMillis;
+    private volatile String replyText;
 
     /** Phần nhận xét cuối buổi (assess): đếm lần gọi, cho lỗi hệ thống, và dựng sẵn các câu trả lời THÔ lần lượt (để thử AI trả sai định dạng). */
     public static final String VALID_ASSESSMENT = "{\"vocab_appropriateness\":80,\"new_words\":[\"itinerary\"],\"strengths\":[\"Nói rõ ý\"],\"suggestion\":\"Luyện thêm thì quá khứ\"}";
@@ -37,6 +38,7 @@ public class ProgrammableLlmClient implements LlmClient {
         assessScript.clear();
         assessRequests.clear();
         calls.set(0);
+        replyText = null;
         failuresLeft = 0;
         alwaysFail = false;
         delayMillis = 0;
@@ -57,6 +59,11 @@ public class ProgrammableLlmClient implements LlmClient {
 
     public void delay(long millis) {
         delayMillis = millis;
+    }
+
+    /** Mọi lời đáp hội thoại sau đó là đúng chuỗi này (để thử lời đáp nhiều câu); null thì về mặc định "Reply to: ...". */
+    public void replyText(String text) {
+        replyText = text;
     }
 
     public int assessCalls() {
@@ -105,6 +112,7 @@ public class ProgrammableLlmClient implements LlmClient {
         if (alwaysFail || failuresLeft-- > 0) {
             throw new IllegalStateException("LLM giả: lỗi theo yêu cầu của test");
         }
-        return new LlmReply("Reply to: " + request.learnerText(), "FAKE", "test-model", 5, 10, 3, 4);
+        String text = replyText != null ? replyText : "Reply to: " + request.learnerText();
+        return new LlmReply(text, "FAKE", "test-model", 5, 10, 3, 4);
     }
 }
