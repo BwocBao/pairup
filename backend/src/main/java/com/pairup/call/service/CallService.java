@@ -385,7 +385,7 @@ public class CallService {
     }
 
     private static ApiException alreadyInCall() {
-        return new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_CALL", "Bạn đang bận (đang tìm bạn luyện, đang nói với người khác hoặc đang trong một cuộc gọi khác)");
+        return new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_CALL", "Bạn đang bận (đang tìm bạn luyện, đang nói với người khác, đang luyện với AI hoặc đang trong một cuộc gọi khác)");
     }
 
     private static ApiException notRinging(DirectCall c, Instant now) {

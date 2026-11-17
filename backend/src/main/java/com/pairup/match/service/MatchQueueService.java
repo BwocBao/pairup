@@ -56,6 +56,10 @@ public class MatchQueueService {
         if (activity.isWaiting(me)) {
             return Joined.WAITING;
         }
+        if (activity.isInAiSession(me)) {
+            throw new ApiException(HttpStatus.CONFLICT, "AI_SESSION_ACTIVE",
+                    "Bạn đang luyện với gia sư AI; kết thúc buổi đó trước khi tìm bạn luyện");
+        }
         if (activity.isInDirectCall(me, now)) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_CALL",
                     "Bạn đang bận (đang trong một cuộc gọi); kết thúc cuộc gọi trước khi tìm bạn luyện");

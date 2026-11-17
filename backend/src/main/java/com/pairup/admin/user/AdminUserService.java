@@ -7,6 +7,7 @@ import com.pairup.admin.user.dto.AdminUserDetailResponse;
 import com.pairup.admin.user.dto.AdminUserPageResponse;
 import com.pairup.admin.user.dto.AdminUserSummaryResponse;
 import com.pairup.auth.service.RefreshTokenService;
+import com.pairup.ai.service.AiSessionService;
 import com.pairup.call.service.CallService;
 import com.pairup.common.error.ApiException;
 import com.pairup.match.repository.MatchSessionRepository;
@@ -31,7 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
  *  3. rút khỏi hàng đợi ghép cặp;
  *  4. kết thúc buổi ghép cặp đang diễn ra (lý do BANNED, người kia nhận SESSION_ENDED);
  *  5. hủy hoặc kết thúc các cuộc gọi bạn bè đang đổ chuông hoặc đang gọi;
- *  6. ghi nhật ký thao tác của admin.
+ *  6. đóng buổi luyện với gia sư AI đang chạy (ABANDONED), để người đó không còn bị coi là đang bận;
+ *  7. ghi nhật ký thao tác của admin.
  * Không khóa được tài khoản ADMIN (kể cả chính mình). Khóa lặp lại vô hại: đã bị khóa thì không làm gì và không ghi nhật ký thêm.
  * MỞ KHÓA chỉ đổi trạng thái về ACTIVE: các phiên đã thu hồi không sống lại, người dùng phải đăng nhập lại.
  */
@@ -54,10 +56,11 @@ public class AdminUserService {
     private final AdminAuditService audit;
     private final GoalService goals;
     private final GoalCalendar calendar;
+    private final AiSessionService aiSessions;
 
     public AdminUserService(AdminUserRepository repository, UserRepository users, RefreshTokenService refreshTokens, MatchQueueService matchQueue,
                             MatchSessionRepository matchSessions, MatchSessionService matchSessionService, CallService calls,
-                            AdminAuditService audit, GoalService goals, GoalCalendar calendar) {
+                            AdminAuditService audit, GoalService goals, GoalCalendar calendar, AiSessionService aiSessions) {
         this.repository = repository;
         this.users = users;
         this.refreshTokens = refreshTokens;
@@ -68,6 +71,7 @@ public class AdminUserService {
         this.audit = audit;
         this.goals = goals;
         this.calendar = calendar;
+        this.aiSessions = aiSessions;
     }
 
     /** Một trang người dùng. Lấy {@code limit + 1} dòng để biết còn trang sau không (hasMore) mà không phải đếm. */
@@ -111,6 +115,7 @@ public class AdminUserService {
             matchQueue.leave(userId, MatchQueueService.Exit.BANNED);
             matchSessions.findActiveOf(userId).ifPresent(s -> matchSessionService.end(userId, s.getId(), MatchSessionService.BANNED));
             calls.onUserBanned(userId);
+            aiSessions.onUserBanned(userId);
             audit.record(adminId, AdminAuditService.BAN_USER, "USER", String.valueOf(userId), why);
         }
         return detail(userId);
