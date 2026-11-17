@@ -186,6 +186,6 @@ public class ProgrammableLlmClient implements LlmClient {
             throw new IllegalStateException("LLM giả: lỗi theo yêu cầu của test");
         }
         String text = replyText != null ? replyText : "Reply to: " + request.learnerText();
-        return new LlmReply(text, "FAKE", "test-model", 5, 10, 3, 4);
+        return new LlmReply(text, "FAKE", "test-model", 5, 10, 3, 4, "test-1");
     }
 }

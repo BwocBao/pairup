@@ -6,6 +6,7 @@ package com.pairup.ai.llm;
  * @param provider FREE_API | OLLAMA | FAKE
  * @param ttftMs thời gian tới token đầu, mili giây
  * @param latencyMs thời gian cả lượt, mili giây
+ * @param promptVersion phiên bản lời dặn đã dùng (ghi vào ai_turn.prompt_version để biết lời đáp đến từ lời dặn nào)
  */
-public record LlmReply(String text, String provider, String model, int ttftMs, int latencyMs, int tokensIn, int tokensOut) {
+public record LlmReply(String text, String provider, String model, int ttftMs, int latencyMs, int tokensIn, int tokensOut, String promptVersion) {
 }

@@ -117,6 +117,9 @@ services:
       AGORA_APP_ID: ${AGORA_APP_ID:-}
       AGORA_APP_CERTIFICATE: ${AGORA_APP_CERTIFICATE:-}
       PUSH_MODE: ${PUSH_MODE:-none}            # đổi thành fcm bằng cách gộp thêm docker-compose.fcm.yml
+      # Gia sư AI: gemini = Google AI Studio (cần GEMINI_API_KEY, thiếu thì backend KHÔNG khởi động và báo rõ). fake = LLM giả chỉ trả câu cố định: KHÔNG dùng khi chạy thật với người dùng.
+      AI_LLM_MODE: ${AI_LLM_MODE:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # Web admin: bắt buộc tự đặt tài khoản (mật khẩu 8-72 ký tự, có chữ hoa, chữ thường, chữ số).
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Chưa đặt ADMIN_EMAIL trong deploy/prod.env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Chưa đặt ADMIN_PASSWORD trong deploy/prod.env}

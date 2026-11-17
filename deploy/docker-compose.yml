@@ -105,6 +105,8 @@ services:
       RABBITMQ_USER: pairup
       RABBITMQ_PASSWORD: pairup
       DEMO_SEED: ${DEMO_SEED:-true}          # nạp tài khoản và dữ liệu demo lúc khởi động (xem đầu file)
+      AI_LLM_MODE: ${AI_LLM_MODE:-fake}      # gia sư AI: fake = câu cố định (đủ để thử luồng); muốn thử Gemini thật: AI_LLM_MODE=gemini và GEMINI_API_KEY=... trong deploy/.env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       MAIL_MODE: ${MAIL_MODE:-log}           # log = in mã ra log; smtp = gửi email thật
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}

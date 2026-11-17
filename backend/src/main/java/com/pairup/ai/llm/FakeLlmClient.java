@@ -15,7 +15,7 @@ public class FakeLlmClient implements LlmClient {
     @Override
     public LlmReply reply(ChatRequest request) {
         String text = "(Bản thử, chưa có AI thật) I heard you say: " + request.learnerText();
-        return new LlmReply(text, "FAKE", "fake-echo", 1, 1, 0, 0);
+        return new LlmReply(text, "FAKE", "fake-echo", 1, 1, 0, 0, "fake-1");
     }
 
     /** Nhận xét giả cố định (mức phù hợp 70, một gợi ý chung). Chỉ để hạ tầng chạy được khi chưa có AI thật. */

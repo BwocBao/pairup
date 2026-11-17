@@ -217,8 +217,30 @@ pairup:
       min-turns: 3                     # đủ dữ liệu để chấm: tối thiểu bấy nhiêu lượt VÀ (min-words từ HOẶC min-seconds giây nói)
       min-words: 40
       min-seconds: 60
+    max-history-turns: 20         # gửi cho gia sư tối đa bấy nhiêu lượt gần nhất của buổi (cũ hơn thì bỏ để đỡ tốn token)
     llm:
-      mode: ${AI_LLM_MODE:fake}   # fake = LLM giả (trả câu cố định, chỉ để thử hạ tầng). Nối LLM thật ở bước sau; KHÔNG để fake khi chạy thật cho người dùng
+      mode: ${AI_LLM_MODE:fake}   # fake = LLM giả (trả câu cố định, chỉ để thử hạ tầng); gemini = Google AI Studio (cần GEMINI_API_KEY). KHÔNG để fake khi chạy thật cho người dùng
+      gemini:
+        api-key: ${GEMINI_API_KEY:}                        # KHÔNG ghi khóa vào file này, KHÔNG commit, KHÔNG dán vào chat; chỉ đặt bằng biến môi trường
+        base-url: https://generativelanguage.googleapis.com/v1beta
+        chat-model: gemini-3.5-flash-lite                  # đáp lời hội thoại
+        correction-model: gemini-3.5-flash-lite            # kiểm lỗi từng câu
+        assess-model: gemini-3.5-flash-lite                # nhận xét cuối buổi
+        fallback-model: gemini-3.1-flash-lite              # khi mô hình chính hết hạn mức, quá tải, quá hạn hoặc bị gỡ (mỗi mô hình có hạn mức riêng); rỗng = không dự phòng
+        thinking-level: minimal                            # mức suy nghĩ để giảm độ trễ; rỗng = mặc định của mô hình
+        chat-temperature: 0.7
+        chat-max-tokens: 300
+        correction-max-tokens: 400
+        assess-max-tokens: 700
+        connect-timeout: PT5S
+        chat-timeout: PT25S
+        correction-timeout: PT25S
+        assess-timeout: PT40S
+        rpm: 12                                            # lượt gọi tối đa mỗi phút MỖI MÔ HÌNH (gói miễn phí của Google cho 15)
+        low-priority-reserve: 4                            # trong rpm, dành riêng bấy nhiêu lượt cho đáp lời và nhận xét; kiểm lỗi chỉ dùng phần còn lại
+        daily-budget: 450                                  # lượt gọi tối đa mỗi ngày MỖI MÔ HÌNH (gói miễn phí cho 500; ngày tính theo giờ Thái Bình Dương)
+        chat-max-wait: PT8S                                # đáp lời chờ tới lượt gọi tối đa bấy lâu, quá thì thử mô hình dự phòng
+        low-max-wait: PT30S                                # kiểm lỗi và nhận xét chờ tối đa bấy lâu
   # Nơi lưu ảnh người dùng tải lên (ảnh đại diện)
   storage:
     mode: ${STORAGE_MODE:none}        # none = chưa bật (API tải ảnh trả 503); cloudinary = lưu lên Cloudinary
