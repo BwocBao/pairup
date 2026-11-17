@@ -56,6 +56,25 @@ services:
     logging: *default-logging
     mem_limit: 128m
 
+  # Hàng đợi việc nền (gia sư AI, báo cáo; xem docs/messaging.md). KHÔNG có mục ports: không mở cổng nào ra ngoài, kể cả giao diện quản trị
+  # (bản alpine không có giao diện). Cần xem hàng đợi thì chạy: docker compose -f deploy/docker-compose.prod.yml exec rabbitmq rabbitmqctl list_queues
+  rabbitmq:
+    image: rabbitmq:3-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: pairup
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Chưa đặt RABBITMQ_PASSWORD trong deploy/prod.env}
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq      # hàng đợi và tin persistent còn lại sau khi khởi động lại
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *default-logging
+    # Ước lượng (cần đo bằng `docker stats` khi chạy thật): RabbitMQ rảnh dùng vài trăm MB. Khi chạm 40% bộ nhớ máy nó tự chặn bên gửi (flow control).
+    mem_limit: 512m
+
   backend:
     build:
       context: ../backend
@@ -64,12 +83,17 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     # KHÔNG có mục ports: chỉ nginx (cùng mạng Docker) gọi tới backend.
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pairup
       SPRING_DATASOURCE_USERNAME: pairup
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Chưa đặt POSTGRES_PASSWORD trong deploy/prod.env}
       SPRING_DATA_REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: pairup
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Chưa đặt RABBITMQ_PASSWORD trong deploy/prod.env}
       # Khóa ký token và băm mã email: bắt buộc tự đặt (backend từ chối khóa ngắn hơn 32 ký tự). KHÔNG dùng giá trị mặc định trong application.yaml.
       JWT_SECRET: ${JWT_SECRET:?Chưa đặt JWT_SECRET trong deploy/prod.env}
       EMAIL_CODE_SECRET: ${EMAIL_CODE_SECRET:?Chưa đặt EMAIL_CODE_SECRET trong deploy/prod.env}
@@ -138,4 +162,5 @@ services:
 volumes:
   pgdata:
   redisdata:
+  rabbitmqdata:
   certbot-www:

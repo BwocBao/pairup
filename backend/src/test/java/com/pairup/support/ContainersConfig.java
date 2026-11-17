@@ -5,9 +5,10 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 /**
- * Khởi động PostgreSQL và Redis THẬT trong Docker cho test (Testcontainers), dùng đúng phiên bản như môi trường dev
+ * Khởi động PostgreSQL, Redis và RabbitMQ THẬT trong Docker cho test (Testcontainers), dùng đúng phiên bản như môi trường dev
  * (deploy/docker-compose.dev.yml). Test không đụng vào CSDL/Redis dev của bạn và không cần cài gì thêm ngoài Docker.
  *
  * @ServiceConnection: Spring Boot tự đọc địa chỉ và cổng ngẫu nhiên của container rồi gán vào cấu hình kết nối
@@ -28,5 +29,12 @@ public class ContainersConfig {
     @ServiceConnection(name = "redis")
     GenericContainer<?> redis() {
         return new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+    }
+
+    /** RabbitMQ thật (hàng đợi việc nền, xem docs/messaging.md). Bản alpine nhẹ, không có giao diện quản trị (test không cần). */
+    @Bean
+    @ServiceConnection
+    RabbitMQContainer rabbitmq() {
+        return new RabbitMQContainer("rabbitmq:3-alpine");
     }
 }

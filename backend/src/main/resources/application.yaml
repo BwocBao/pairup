@@ -43,9 +43,31 @@ spring:
       # Đặt ngắn để lỗi báo ngay (hệ thống "đóng cửa khi lỗi", trả 500 thay vì treo).
       timeout: 2s
       connect-timeout: 2s
+  # RabbitMQ: hàng đợi việc nền (gia sư AI, báo cáo). Việc được ghi vào bảng outbox_event rồi mới gửi sang đây (xem docs/messaging.md).
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:pairup}     # mặc định khớp deploy/docker-compose.dev.yml (chỉ để dev; tài khoản guest của RabbitMQ không cho kết nối từ ngoài container)
+    password: ${RABBITMQ_PASSWORD:pairup} # chạy thật: đặt RABBITMQ_PASSWORD riêng (docker-compose.prod.yml bắt buộc)
+    connection-timeout: 5s                # mặc định 60 giây: RabbitMQ chết thì lượt gửi bù treo cả phút
+    # Publisher confirm: RabbitMQ báo "đã nhận và ghi" cho từng tin; OutboxRelay chỉ đánh dấu SENT sau khi có báo đó.
+    publisher-confirm-type: correlated
+    # Tin gửi vào mà không có hàng đợi nào nhận (sai routing key) được trả về thay vì rơi mất lặng lẽ; OutboxRelay coi đó là lỗi.
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: auto            # xác nhận SAU KHI worker chạy xong không lỗi; lỗi hoặc sập thì RabbitMQ giao lại
+        prefetch: 1                       # mỗi worker chỉ giữ 1 việc chưa xong: không giành việc của nhau, không dồn việc khi nhà cung cấp LLM chậm
+        default-requeue-rejected: false   # việc bị từ chối KHÔNG quay lại hàng đợi mà sang thư chết (*.dlq); việc thử lại do WorkRetry lo
 
 management:
   health:
+    # RabbitMQ chết chỉ làm việc nền (gia sư AI, báo cáo) chậm lại, việc đã ghi trong outbox_event vẫn được gửi khi RabbitMQ sống lại; không để nó
+    # kéo /actuator/health của cả backend xuống DOWN (cùng lý do với mail bên dưới).
+    rabbit:
+      enabled: false
     # Mặc định Spring thêm "kiểm tra SMTP còn sống" vào sức khỏe tổng; Gmail chập chờn thì /actuator/health báo DOWN
     # và cả app bị coi là chết dù chỉ việc gửi email gặp sự cố. Gửi email lỗi chỉ ảnh hưởng người dùng xin mã.
     mail:
@@ -147,6 +169,50 @@ pairup:
   push:
     mode: ${PUSH_MODE:none}       # none = không gửi (chỉ ghi log); fcm = gửi thật bằng Firebase. Đặt fcm khi chạy thật
     firebase-credentials-file: ${FIREBASE_CREDENTIALS_FILE:}   # đường dẫn tới file khóa service account (JSON). KHÔNG commit file này
+  # Hộp thư đi (xem OutboxService, OutboxRelay, docs/messaging.md)
+  outbox:
+    relay-interval: PT2S          # chu kỳ quét gửi bù các việc chưa gửi được
+    relay-initial-delay: PT10S
+    relay-min-age: PT3S           # chỉ gửi bù việc đã ghi quá bấy lâu (dành cho "gửi nhanh" sau commit làm trước, đỡ giành việc)
+    batch-size: 50                # số việc tối đa mỗi lượt gửi bù
+    confirm-timeout: PT5S         # chờ RabbitMQ xác nhận tối đa bấy lâu; quá thì coi là lỗi và thử lại sau
+    retention: P7D                # việc đã gửi cũ hơn bấy nhiêu ngày bị xóa khỏi bảng
+    cleanup-interval: PT6H
+    cleanup-initial-delay: PT5M
+  # Thử lại việc nền khi lỗi tạm thời (xem WorkRetry): hết lần thì việc sang hàng thư chết *.dlq
+  messaging:
+    retry:
+      max-attempts: 3
+      initial-backoff: PT1S       # lần nghỉ đầu; mỗi lần sau gấp đôi (1 giây, 2 giây)
+  # Gia sư AI
+  ai:
+    # Số BUỔI luyện với gia sư AI tối đa mỗi người mỗi ngày (giờ Việt Nam), đếm bằng Redis (xem AiQuota). Đã chốt 20 (16/11/2026); có thể đổi theo chi phí LLM thật.
+    daily-session-limit: 20
+    session-idle-timeout: PT30M   # buổi ACTIVE không có lượt nói nào quá bấy lâu bị server đóng thành ABANDONED (xem AiSessionSweeper)
+    sweep-interval: PT1M
+    sweep-initial-delay: PT1M
+    # Công thức chấm điểm buổi luyện (xem ScoreCalculator). Mọi giá trị đều là mặc định theo đặc tả; đổi công thức thì đổi version để điểm cũ vẫn truy vết được.
+    score:
+      version: v1
+      weight-grammar: 0.35
+      weight-vocab: 0.25
+      weight-fluency: 0.25
+      weight-pronunciation: 0.15
+      min-error-confidence: 0.7        # chỉ thẻ sửa lỗi tin cậy từ mức này mới tính là lỗi
+      error-penalty-per-100-words: 5   # mỗi lỗi chắc chắn trên 100 từ trừ bấy nhiêu điểm ngữ pháp
+      diversity-window: 50             # độ dài đoạn (số từ) để tính độ đa dạng từ vựng
+      sentence-target-words: 8         # câu trung bình đạt bấy nhiêu từ là đủ điểm độ dài câu
+      wpm-share: 0.7                   # phần của điểm lưu loát đến từ tốc độ nói (còn lại: độ dài câu)
+      wpm-a: 60-90                     # khoảng tốc độ mục tiêu (từ/phút) theo bậc trình độ
+      wpm-b: 90-130
+      wpm-c: 120-160
+      unclear-threshold: 0.5           # độ tin cậy giọng nói dưới mức này = "máy nghe chưa rõ"
+      unclear-penalty: 30              # điểm phát âm bị trừ nhiều nhất khi mọi lượt đều nghe chưa rõ
+      min-turns: 3                     # đủ dữ liệu để chấm: tối thiểu bấy nhiêu lượt VÀ (min-words từ HOẶC min-seconds giây nói)
+      min-words: 40
+      min-seconds: 60
+    llm:
+      mode: ${AI_LLM_MODE:fake}   # fake = LLM giả (trả câu cố định, chỉ để thử hạ tầng). Nối LLM thật ở bước sau; KHÔNG để fake khi chạy thật cho người dùng
   # Nơi lưu ảnh người dùng tải lên (ảnh đại diện)
   storage:
     mode: ${STORAGE_MODE:none}        # none = chưa bật (API tải ảnh trả 503); cloudinary = lưu lên Cloudinary

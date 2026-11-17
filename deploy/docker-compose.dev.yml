@@ -22,5 +22,23 @@ services:
     ports:
       - "6379:6379"              # Redis dùng cho: danh sách đen access token, giới hạn tần suất (sau này cả presence, quota AI)
 
+  # RabbitMQ: hàng đợi việc nền (gia sư AI, báo cáo; xem docs/messaging.md). Bản có giao diện quản trị để xem hàng đợi và hàng thư chết (*.dlq).
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: pairup
+      RABBITMQ_DEFAULT_PASS: pairup
+    ports:
+      - "127.0.0.1:5672:5672"    # backend chạy bằng IDE nối vào đây. Chỉ mở cho máy bạn (127.0.0.1), không mở ra mạng Wi-Fi
+      - "127.0.0.1:15672:15672"  # giao diện quản trị http://localhost:15672 (tài khoản pairup / pairup)
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
 volumes:
   pgdata:
+  rabbitmqdata:

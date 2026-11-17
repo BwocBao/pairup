@@ -69,6 +69,20 @@ services:
       timeout: 3s
       retries: 20
 
+  # Hàng đợi việc nền (gia sư AI, báo cáo). KHÔNG mở cổng ra máy: chỉ backend (cùng mạng Docker) kết nối được.
+  rabbitmq:
+    image: rabbitmq:3-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: pairup
+      RABBITMQ_DEFAULT_PASS: pairup
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   backend:
     build:
       context: ../backend
@@ -76,6 +90,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     ports:
       - "${BACKEND_PORT:-8080}:8080"
@@ -85,6 +101,9 @@ services:
       SPRING_DATASOURCE_USERNAME: pairup
       SPRING_DATASOURCE_PASSWORD: pairup
       SPRING_DATA_REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: pairup
+      RABBITMQ_PASSWORD: pairup
       DEMO_SEED: ${DEMO_SEED:-true}          # nạp tài khoản và dữ liệu demo lúc khởi động (xem đầu file)
       MAIL_MODE: ${MAIL_MODE:-log}           # log = in mã ra log; smtp = gửi email thật
       MAIL_USERNAME: ${MAIL_USERNAME:-}
@@ -117,3 +136,4 @@ services:
 
 volumes:
   pgdata:
+  rabbitmqdata:

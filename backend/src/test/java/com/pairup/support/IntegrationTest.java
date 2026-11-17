@@ -49,6 +49,12 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
                 "pairup.presence.offline-grace=PT2S",
                 "pairup.match.allow-rematch=true",
                 "pairup.cleanup.initial-delay=PT24H",
+                "pairup.outbox.relay-initial-delay=PT24H",           // gửi bù không tự chạy giữa test; OutboxTest gọi tay relayDue()
+                "pairup.outbox.relay-min-age=PT0S",
+                "pairup.outbox.cleanup-initial-delay=PT24H",         // như trên: OutboxTest gọi tay purge()
+                "pairup.ai.daily-session-limit=3",                   // hạn mức nhỏ để test chạm trần nhanh (mặc định thật là 20)
+                "pairup.ai.sweep-initial-delay=PT24H",               // bộ quét buổi AI bỏ quên không tự chạy giữa test; AiSessionTest gọi tay abandonIdle()
+                "pairup.messaging.retry.initial-backoff=PT0.05S",    // thử lại nhanh để test lỗi tạm thời không chờ hàng giây
                 "pairup.notification.cleanup-initial-delay=PT24H",    // như trên: NotificationPushTest gọi tay purge()
                 "pairup.match.queue-log-cleanup-initial-delay=PT24H"  // như trên: MatchQueueLogCleanupTest gọi tay purge()
         })
@@ -72,6 +78,13 @@ public abstract class IntegrationTest {
             return new CapturingImageStorage();
         }
 
+        /** LLM giả điều khiển được (@Primary: thắng FakeLlmClient trong code chính), để test worker AI đếm lượt gọi và dựng lỗi. */
+        @Bean
+        @org.springframework.context.annotation.Primary
+        ProgrammableLlmClient programmableLlmClient() {
+            return new ProgrammableLlmClient();
+        }
+
         /** Bộ gửi thông báo đẩy giả thay cho Firebase (pairup.push.mode=test tắt hai bộ gửi thật). */
         @Bean
         CapturingPushSender capturingPushSender() {
@@ -91,6 +104,7 @@ public abstract class IntegrationTest {
     @Autowired protected com.pairup.presence.PresencePublisher presencePublisher;
     @Autowired protected org.springframework.messaging.simp.SimpMessagingTemplate messaging;
     @Autowired protected JwtService jwtService;
+    @Autowired protected org.springframework.amqp.rabbit.core.RabbitAdmin rabbitAdmin;
     @Autowired @Qualifier("mailExecutor") protected Executor mailExecutor;
     @Autowired @Qualifier("pushExecutor") protected Executor pushExecutor;
 
@@ -102,6 +116,7 @@ public abstract class IntegrationTest {
         api = new Api(Integer.parseInt(env.getRequiredProperty("local.server.port")));
         awaitMailIdle();                                  // email của test trước (nếu còn) gửi xong rồi mới xóa
         awaitPushIdle();                                  // thông báo đẩy của test trước (nếu còn) cũng vậy
+        awaitBackgroundWorkIdle();                        // worker AI của test trước (nếu còn) làm xong, kẻo giữ khóa bảng làm TRUNCATE bị deadlock
         jdbc.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
         presencePublisher.reset();                        // lịch "báo offline" của test trước không được rơi vào test này (mã người dùng được dùng lại)
         flushRedis();
@@ -180,6 +195,28 @@ public abstract class IntegrationTest {
         ThreadPoolExecutor pool = ((ThreadPoolTaskExecutor) mailExecutor).getThreadPoolExecutor();
         await().atMost(Duration.ofSeconds(10))
                 .until(() -> pool.getQueue().isEmpty() && pool.getActiveCount() == 0);
+    }
+
+    /**
+     * Chờ các worker nền (hàng đợi ai.chat, ai.feedback) làm xong việc của test trước: hàng đợi trống VÀ CSDL không còn câu lệnh nào đang chạy ngoài
+     * kết nối này. Không chờ thì một worker đang ghi (giữ khóa dòng) gặp lệnh TRUNCATE ... CASCADE của test sau có thể gây deadlock.
+     * Quá hạn thì thôi, không làm hỏng test (việc nền có thể đang bị chính test đó cố ý giữ).
+     */
+    protected void awaitBackgroundWorkIdle() {
+        try {
+            await().atMost(Duration.ofSeconds(10)).pollInterval(Duration.ofMillis(50)).until(() -> {
+                for (String queue : java.util.List.of(com.pairup.messaging.Queues.AI_CHAT, com.pairup.messaging.Queues.AI_FEEDBACK)) {
+                    if (rabbitAdmin.getQueueInfo(queue).getMessageCount() > 0) {
+                        return false;
+                    }
+                }
+                Integer busy = jdbc.queryForObject("select count(*) from pg_stat_activity where datname = current_database() "
+                        + "and pid <> pg_backend_pid() and backend_type = 'client backend' and state <> 'idle'", Integer.class);
+                return busy != null && busy == 0;
+            });
+        } catch (org.awaitility.core.ConditionTimeoutException e) {
+            // đi tiếp
+        }
     }
 
     /** Chờ bể luồng gửi thông báo đẩy rảnh (mọi thông báo đã được giao cho bộ gửi giả). */

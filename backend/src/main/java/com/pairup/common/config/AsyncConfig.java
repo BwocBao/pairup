@@ -67,4 +67,20 @@ public class AsyncConfig {
         executor.initialize();
         return executor;
     }
+
+    /**
+     * Bể luồng cho "gửi nhanh" của hộp thư đi (OutboxService): ngay sau khi giao dịch commit, một luồng đẩy dòng vừa ghi sang RabbitMQ để việc nền
+     * bắt đầu gần như tức thì. Chỉ 1 luồng, hàng chờ 500; đầy thì bỏ qua lượt gửi nhanh (không mất việc: dòng vẫn nằm trong outbox_event và
+     * OutboxRelay gửi bù trong vài giây). Kiểu Executor vì lý do như mailExecutor.
+     */
+    @Bean("outboxExecutor")
+    public Executor outboxExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setQueueCapacity(500);
+        executor.setThreadNamePrefix("outbox-");
+        executor.initialize();
+        return executor;
+    }
 }

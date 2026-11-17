@@ -1,0 +1,28 @@
+package com.pairup.ai.llm;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+/**
+ * LLM GIẢ: trả một câu cố định, không gọi mạng. Dùng để dựng và thử hạ tầng hàng đợi, worker, ghi dữ liệu khi chưa chọn nhà cung cấp LLM.
+ * Bật bằng pairup.ai.llm.mode=fake (mặc định hiện tại). Khi nối LLM thật, thêm bản cài đặt khác của {@link LlmClient} cho mode khác
+ * và đổi mặc định; KHÔNG để mode=fake khi chạy thật với người dùng.
+ */
+@Component
+@ConditionalOnProperty(name = "pairup.ai.llm.mode", havingValue = "fake", matchIfMissing = true)
+public class FakeLlmClient implements LlmClient {
+
+    @Override
+    public LlmReply reply(ChatRequest request) {
+        String text = "(Bản thử, chưa có AI thật) I heard you say: " + request.learnerText();
+        return new LlmReply(text, "FAKE", "fake-echo", 1, 1, 0, 0);
+    }
+
+    /** Nhận xét giả cố định (mức phù hợp 70, một gợi ý chung). Chỉ để hạ tầng chạy được khi chưa có AI thật. */
+    @Override
+    public AssessReply assess(AssessRequest request) {
+        String json = "{\"vocab_appropriateness\":70,\"new_words\":[],\"strengths\":[],"
+                + "\"suggestion\":\"(Bản thử, chưa có AI thật) Hãy luyện thêm để có nhận xét chi tiết.\"}";
+        return new AssessReply(json, "FAKE", "fake-assess", "fake-1");
+    }
+}
