@@ -95,4 +95,5 @@ POST /api/ai/sessions/{id}/end  (một giao dịch):  đóng buổi + cộng ph�
 - **Lỗi tạm thời** (AI sập, CSDL chập chờn): `WorkRetry` thử 3 lần. Hết lần thì việc vào `ai.feedback.dlq` **và** buổi được ghi `FAILED`, để app không chờ nhận xét mãi.
 - **Ghi lặp lại an toàn:** khóa chính `ai_feedback.session_id` + `ON CONFLICT DO NOTHING`; ghi nhận xét giữ khóa `FOR SHARE` trên dòng buổi nên không có nội dung hội thoại nào sống sót nếu người dùng xóa buổi đúng lúc đó.
 - **Phút luyện** được cộng lúc `end`, KHÔNG chờ worker: AI chậm hoặc hỏng không làm mất mục tiêu hôm nay của người dùng (khác với đặc tả gốc, chỗ này đã ghi chú trong đặc tả).
-- Chưa làm: tự nâng trình độ sau khi chấm (bước 5), `ai.memory` (worker bộ nhớ).
+- **Tự nâng trình độ:** ngay sau khi ghi nhận xét `OK`, worker gọi `LevelUpService.evaluate` (một giao dịch riêng; xem javadoc lớp đó). Lỗi ở bước này được `WorkRetry` thử lại; lần thử sau thấy nhận xét đã có thì chỉ đánh giá lại bước nâng (vô hại, không bao giờ nâng hai lần vì khóa dòng người dùng và mốc `level_changed_at` mới).
+- Chưa làm: `ai.memory` (worker bộ nhớ).

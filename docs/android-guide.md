@@ -717,6 +717,7 @@ Màn Thông báo lấy dữ liệu từ server thay cho `NotificationSampleData`
 | `FRIEND_ACCEPTED` | "Hai bạn đã là bạn" | Không | Mở chat của `conversationId` |
 | `FRIEND_DECLINED` | "**actor** đã từ chối kết bạn" | Không | Mở chat của `conversationId` |
 | `MISSED_CALL` | "Bạn đã lỡ cuộc gọi luyện nói từ **actor**" (badge cuộc gọi lỡ) | **Mời luyện lại** | `POST /api/conversations/{conversationId}/call` (mục 6.8) |
+| `LEVEL_UP` | "Chúc mừng! Bạn đã lên trình độ **toLevel**" kèm "**fromLevel** → **toLevel**" | Không (hoặc "Xem tiến độ") | Mở màn Tiến bộ. Thông báo này **không có `actor` và không có `conversationId`**; `fromLevel` và `toLevel` chỉ có ở loại này |
 
 **Phân trang theo `id`, không theo số trang:** trang đầu bỏ trống `before`; muốn xem cũ hơn thì truyền `before` = `id` của dòng **cuối** danh sách khi `hasMore == true`. Nhờ vậy thông báo mới tới trong lúc đang cuộn không làm trùng hay sót dòng. `limit` từ 1 đến 100, mặc định 30.
 
@@ -782,11 +783,14 @@ Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (m
 | Gửi góp ý, Báo lỗi | `POST /api/feedback` |
 
 **`GET /api/progress`:** `streak` (giống mục 5.4), `today` (mục tiêu hôm nay), `totals` (số **giây** tuần này, tháng này, tất cả, tách AI và người), `chart` (mỗi ngày một cột, **cũ nhất ở đầu**, đủ `days` ngày kết thúc ở hôm nay: tab Tuần dùng `days=7`, tab Tháng `days=30`) và `level` (tiến độ lên trình độ kế tiếp). Ngày tính theo giờ Việt Nam.
-- `level.percent` là trung bình ba điều kiện: `minutes` (số phút nói tích lũy kể từ lần đổi trình độ, mỗi ngày tính tối đa 60 phút), `streak` (chuỗi ngày đạt mục tiêu dài nhất, cần 7 ngày liên tiếp), `score` (điểm AI trung bình). Mỗi điều kiện có `required`, `current`, `percent`, `available`. **`score.available = false`** cho tới khi có gia sư AI: hiện "sắp có" thay vì 0%. Vì vậy `level.percent` hiện **tối đa khoảng 67%**.
-- Đã ở C2: `level.nextLevel`, `minutes`, `streak`, `score` là `null` và `percent = 100`.
+- `level.percent` là trung bình ba điều kiện: `minutes` (số phút nói tích lũy kể từ lần đổi trình độ, mỗi ngày tính tối đa 60 phút), `streak` (chuỗi ngày đạt mục tiêu dài nhất, cần 7 ngày liên tiếp), `score` (điểm AI trung bình). Mỗi điều kiện có `required`, `current`, `percent`, `available` (cả ba hiện đều `true`).
+- **`score`:** `current` là điểm trung bình (làm tròn) của **10 buổi AI gần nhất có điểm** và tính cho trình độ (`countsForLevel`), `required` = 80. `percent` = (điểm trung bình / 80) x (số buổi đã có / 10), mỗi tỷ lệ tối đa 100%, nên chưa đủ 10 buổi thì chưa đầy dù điểm cao. **`level.scoreSessions`** cho biết đã có mấy buổi trên số cần (`current` / `required`): hiện "còn thiếu 4 buổi".
+- **`level.nextEligibleAt`:** sớm nhất được nâng (lần đổi trình độ gần nhất + 14 ngày). Đã đủ ba điều kiện (100%) mà chưa được nâng thì hiện "Bạn có thể lên trình độ mới từ <ngày>".
+- Các con số này do **cùng một đoạn mã** với cơ chế tự nâng tính, nên app thấy 100% thì hệ thống nâng ở buổi AI có điểm kế tiếp.
+- Đã ở C2: `level.nextLevel`, `minutes`, `streak`, `score`, `scoreSessions`, `nextEligibleAt` là `null` và `percent = 100`.
 - **Chưa có "thay đổi kỹ năng"** (ngữ pháp, từ vựng, độ trôi chảy): đó là điểm do gia sư AI chấm. Màn hình phần này hiện "sắp có", không bịa số.
 
-**`GET /api/users/me/level-history`:** `currentLevel`, `changedAt` và `entries` **cũ nhất ở đầu** (luôn có ít nhất một bước: trình độ chọn lúc đăng ký, `reason = INITIAL`). Các bước `AUTO` chỉ xuất hiện khi hệ thống tự nâng trình độ (làm cùng gia sư AI), nên hiện giờ danh sách chỉ có một bước. Người dùng **không tự đổi trình độ được**.
+**`GET /api/users/me/level-history`:** `currentLevel`, `changedAt` và `entries` **cũ nhất ở đầu** (luôn có ít nhất một bước: trình độ chọn lúc đăng ký, `reason = INITIAL`). Các bước `AUTO` xuất hiện khi hệ thống tự nâng trình độ (xem "Tự nâng trình độ" bên dưới). Người dùng **không tự đổi trình độ được**.
 
 **`GET /api/history/matches`:** các buổi ghép ngẫu nhiên đã kết thúc, **mới nhất ở đầu**. Mỗi buổi có `peer` (tên, ảnh), `topic`, `startedAt`, `endedAt`, `durationSeconds` (có thể `null`), `endReason`, `myRating`, `conversationId` và `friendStatus` (`NONE`, `REQUEST_SENT`, `REQUEST_RECEIVED`, `FRIENDS`) để hiện nút "Kết bạn" hay "Mời luyện lại". **Phân trang:** trang đầu không truyền `before`; trang sau truyền `before` = `startedAt` của buổi **cuối** trang trước, chỉ khi `hasMore = true`. `limit` 1 đến 50 (mặc định 20). **Chỉ gồm buổi ghép ngẫu nhiên**: cuộc gọi với bạn bè và buổi luyện với AI không nằm ở đây.
 
@@ -879,7 +883,10 @@ Màn hình: Luyện nói theo chủ đề, Chi tiết buổi luyện AI, Bài h�
 - Khi `OK`: `scoreTotal` (0-100), `label` (`Xuất sắc` từ 90, `Rất tốt` 80-89, `Tốt` 65-79, `Khá` 50-64, `Cần cố gắng` dưới 50) và bốn điểm thành phần `scoreGrammar` (35%), `scoreVocab` (25%), `scoreFluency` (25%), `scorePronunciation` (15%). **Phát âm chỉ là ước lượng**: ghi rõ "ước lượng" cạnh điểm. Điểm thành phần có thể là `null` (thiếu dữ liệu): ẩn dòng đó.
 - Hiện thêm `wpm` (từ/phút), `errors` (`original` → `corrected`, giải thích `explanationVi`), `newWords`, `strengths`, `suggestion`, và `deltaVsPrevious` ("+4 so với buổi trước"; `null` thì ẩn).
 - Điểm do server tính bằng công thức cố định, **app không gửi điểm**. App chỉ cần gửi đúng hai số đo cho mỗi lượt nói qua WebSocket sau này: `sttConfidence` (0..1, từ `EXTRA_CONFIDENCE_SCORES` của `SpeechRecognizer`) và `speakingSeconds` (thời gian người dùng nói thật). Thiếu thì điểm phát âm và tốc độ nói bị bỏ khỏi điểm tổng, không bị tính 0.
+- **`levelUp`:** có (`{fromLevel, toLevel}`) khi chính buổi này làm người dùng được **tự nâng trình độ**: hiện popup chúc mừng "B1 → B2" rồi cập nhật trình độ trong app (đổi trình độ ảnh hưởng ghép cặp và độ khó AI từ lượt sau). `null` thì không có popup. Xem lại nhận xét sau này vẫn thấy `levelUp`.
 - Lỗi: `409 SESSION_ACTIVE` (chưa kết thúc), `409 SESSION_ABANDONED` (buổi tự đóng, không có nhận xét), `404 SESSION_NOT_FOUND`.
+
+**Tự nâng trình độ** (server làm, app không gọi API nào): sau mỗi buổi AI vừa có điểm, nếu đủ **cả ba điều kiện** (tối thiểu 450 phút cho B1 lên B2: A2 150, B1 300, B2 450, C1 600, C2 800 phút; chuỗi 7 ngày đạt mục tiêu; điểm trung bình 10 buổi AI gần nhất có điểm và `countsForLevel` từ 80) **và** đã cách lần đổi trình độ gần nhất ít nhất **14 ngày**, thì nâng đúng **một** mức. Sau khi nâng, mọi điều kiện tính lại từ đầu. Người dùng không tự đổi và không bị hạ. Khi nâng: có dòng `AUTO` trong `GET /api/users/me/level-history`, có thông báo `LEVEL_UP` (mục 6.9), thiết bị tắt app nhận thông báo đẩy `type = LEVEL_UP` (kèm `fromLevel`, `toLevel`), và bản nhận xét của buổi vừa rồi có `levelUp`. Chỉ đánh giá sau buổi AI có điểm: phút và chuỗi ngày đạt sau cùng nhờ cuộc gọi với người sẽ được xét ở buổi AI kế tiếp.
 
 Luồng đề xuất cho màn hình:
 1. Xin quyền `RECORD_AUDIO`. Khởi tạo `SpeechRecognizer` và `TextToSpeech` (đặt `setSpeechRate(aiSpeed)`).
@@ -913,7 +920,7 @@ Việc **chỉ phía app** (đã làm: màn cuộc gọi đến lúc khóa máy,
 | Màn hình | API / kênh |
 |---|---|
 | Lịch sử luyện tập (người) | ✅ `GET /api/history/matches`, xem mục 6.11. Lịch sử luyện với AI chờ gia sư AI |
-| Tiến bộ (Tuần/Tháng/Tất cả), Chuỗi ngày luyện | ✅ `GET /api/progress`, `GET /api/users/me/level-history`, xem mục 6.11. "Thay đổi kỹ năng" chờ gia sư AI |
+| Tiến bộ (Tuần/Tháng/Tất cả), Chuỗi ngày luyện | ✅ `GET /api/progress`, `GET /api/users/me/level-history`, xem mục 6.11. "Thay đổi kỹ năng" chưa có (điểm từng tiêu chí đã có trong nhận xét từng buổi) |
 | Thông báo | ✅ đã làm, xem mục 6.9 (`GET /api/notifications`, `PUT .../read`, `PUT .../read-all`) và mục 6.8 (đăng ký mã FCM) |
 | Nhắc luyện tập, hẹn lịch luyện | ✅ **Trên máy**: báo thức `AlarmManager` theo `Settings.reminder*` (mục 10.3) |
 | Báo lỗi, Gửi góp ý | ✅ `POST /api/feedback` và `POST /api/feedback/{id}/screenshot` (ảnh chụp màn hình), xem mục 6.11 |
@@ -992,11 +999,12 @@ Chức năng làm **độc lập hoàn toàn** (không cần backend) còn lại
 | `MESSAGE` | Có tin nhắn mới, **chỉ khi bạn không có kết nối WebSocket** | `conversationId`, `messageId`, `senderId`, `senderName`, `senderAvatar` (rỗng nếu không có ảnh), `messageType` (`TEXT` hoặc `IMAGE`), `preview` (đoạn đầu tin, tối đa 100 ký tự; tin ảnh là "Đã gửi một ảnh"), `unreadCount` (số tin chưa đọc của cuộc trò chuyện này) | Hiện **MỘT** thông báo cho mỗi `conversationId` (dùng `conversationId` làm id thông báo, các tin sau **cập nhật** nó): `senderName` + `preview`, hoặc "`senderName`: `unreadCount` tin nhắn mới" khi `unreadCount` > 1. Bấm vào mở đúng cuộc trò chuyện |
 | `FRIEND_REQUEST` | Có người gửi lời mời kết bạn | `conversationId`, `userId`, `userName`, `userAvatar` | "`userName` muốn kết bạn với bạn"; bấm vào mở chat, có nút Chấp nhận / Từ chối (mục 6.7) |
 | `FRIEND_ACCEPTED` | Lời mời của bạn được chấp nhận | `conversationId`, `userId`, `userName`, `userAvatar` | "`userName` đã chấp nhận lời mời kết bạn"; bấm vào mở chat |
+| `LEVEL_UP` | Được tự nâng trình độ (ưu tiên thường, hết hạn sau 7 ngày) | `fromLevel`, `toLevel` | "Chúc mừng! Bạn đã lên trình độ `toLevel`"; bấm vào mở màn Tiến bộ |
 
 **Quy tắc:**
 - Tin nhắn **không** có trong màn Thông báo (chỉ đẩy FCM); lời mời và được chấp nhận kết bạn thì có cả hai (mục 6.9).
 - Server chỉ đẩy khi **không có kết nối WebSocket** của bạn: app đang mở đã nhận qua WebSocket, đừng tự hiện thêm. Vì vậy hãy đóng WebSocket khi app vào nền (mục 6.2), không thì sẽ không nhận được FCM.
-- `pushEnabled = false` (mục 5.3) tắt `MESSAGE`, `FRIEND_REQUEST`, `FRIEND_ACCEPTED`; **cuộc gọi đến vẫn đến**.
+- `pushEnabled = false` (mục 5.3) tắt `MESSAGE`, `FRIEND_REQUEST`, `FRIEND_ACCEPTED`, `LEVEL_UP`; **cuộc gọi đến vẫn đến**.
 - Tin cùng cuộc trò chuyện chưa kịp giao thì FCM chỉ giữ tin mới nhất (khóa gộp), nên máy tắt lâu mở lên không nhận một loạt: nhớ lấy `unreadCount` từ tin cuối thay vì tự đếm số thông báo nhận được. Tin thiếu thì lấy bù qua `GET /api/conversations/{id}/messages?after=...` (mục 6.5).
 - Thông báo trong danh sách (mục 6.9) được server tự dọn sau 90 ngày.
 
