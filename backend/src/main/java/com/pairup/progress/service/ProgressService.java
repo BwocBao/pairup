@@ -66,7 +66,7 @@ public class ProgressService {
      * 2. Tổng thời gian: tuần này (từ thứ Hai), tháng này (từ mùng 1), tất cả, mỗi cái MỘT câu truy vấn cộng dồn trên daily_activity.
      * 3. Biểu đồ: {@code chartDays} ngày kết thúc ở hôm nay, ngày không luyện điền 0 để app vẽ đủ cột.
      * 4. Tiến độ lên trình độ: xem {@link #levelProgress}.
-     * 5. Kỹ năng so với tuần trước: xem {@link SkillProgressCalculator}.
+     * 5. Kỹ năng so với tuần trước và kỹ năng trung bình (hồ sơ): xem {@link SkillProgressCalculator}.
      */
     @Transactional(readOnly = true)
     public ProgressResponse progress(Long userId, int chartDays) {
@@ -90,7 +90,8 @@ public class ProgressService {
         ProgressTotalsResponse totals = new ProgressTotalsResponse(week.getAi() + week.getHuman(), month.getAi() + month.getHuman(),
                 all.getAi() + all.getHuman(), all.getAi(), all.getHuman());
 
-        return new ProgressResponse(streak, todayDto, totals, chart(userId, today, chartDays), levelProgress(user), skillCalculator.of(userId, today));
+        return new ProgressResponse(streak, todayDto, totals, chart(userId, today, chartDays), levelProgress(user), skillCalculator.of(userId, today),
+                skillCalculator.averageOf(userId));
     }
 
     /** Biểu đồ {@code count} ngày kết thúc ở {@code today}, cũ nhất trước, mỗi ngày một cột (ngày không có dòng thì 0 giây). */

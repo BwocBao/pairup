@@ -1,10 +1,12 @@
 package com.pairup.progress.service;
 
+import com.pairup.progress.dto.AverageSkillsResponse;
 import com.pairup.progress.dto.ProgressSkillsResponse;
 import com.pairup.progress.dto.ProgressSkillsResponse.Skill;
 import java.sql.Timestamp;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -16,16 +18,41 @@ import org.springframework.stereotype.Component;
  * khi xóa, cùng quy ước với tiến độ lên trình độ); buổi tự đóng vì bỏ quên không có nhận xét nên không có mặt.
  * <b>Tuần:</b> từ thứ Hai 00:00 giờ Việt Nam (cùng quy ước với {@code totals.week}). Tuần này là từ thứ Hai đến lúc gọi, tuần trước là cả tuần liền trước.
  * <b>Trung bình</b> là trung bình cộng điểm từng buổi (mỗi buổi một phiếu); điểm null (ví dụ phát âm khi app không gửi độ tin cậy) bị bỏ qua, nên một kỹ năng có thể có mẫu ít hơn tổng số buổi.
+ *
+ * <p>Ngoài ra {@link #averageOf} cho "Kỹ năng trung bình" của màn Hồ sơ: trung bình các điểm đó trên {@code averageSessions} buổi có điểm KẾT THÚC gần nhất (không phân biệt tuần).</p>
  */
 @Component
 public class SkillProgressCalculator {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final GoalCalendar calendar;
+    private final int averageSessions;
 
-    public SkillProgressCalculator(NamedParameterJdbcTemplate jdbc, GoalCalendar calendar) {
+    public SkillProgressCalculator(NamedParameterJdbcTemplate jdbc, GoalCalendar calendar,
+                                   @Value("${pairup.progress.average-skill-sessions:10}") int averageSessions) {
         this.jdbc = jdbc;
         this.calendar = calendar;
+        this.averageSessions = Math.max(1, averageSessions);
+    }
+
+    /**
+     * Trung bình từng kỹ năng trên các buổi có điểm ({@code ai_feedback.status = OK}) kết thúc gần nhất, tối đa {@code averageSessions} buổi. Buổi đã xóa mềm vẫn tính
+     * (cùng quy ước với tiến độ lên trình độ). Kỹ năng không có mẫu nào là null; không có buổi nào thì mọi kỹ năng null và {@code sessions} = 0.
+     */
+    public AverageSkillsResponse averageOf(Long userId) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) AS n, AVG(grammar) AS grammar, AVG(vocab) AS vocab, AVG(fluency) AS fluency, AVG(pron) AS pron
+                  FROM (SELECT f.score_grammar AS grammar, f.score_vocab AS vocab, f.score_fluency AS fluency, f.score_pronunciation AS pron
+                          FROM ai_feedback f JOIN ai_session s ON s.id = f.session_id
+                         WHERE s.user_id = :me AND f.status = 'OK' AND s.ended_at IS NOT NULL
+                         ORDER BY s.ended_at DESC, s.id LIMIT :n) recent""",
+                new MapSqlParameterSource("me", userId).addValue("n", averageSessions),
+                (rs, i) -> new AverageSkillsResponse(rounded(rs, "grammar"), rounded(rs, "vocab"), rounded(rs, "fluency"), rounded(rs, "pron"), rs.getInt("n")));
+    }
+
+    private static Integer rounded(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
+        Double value = avg(rs, column);
+        return value == null ? null : (int) Math.round(value);
     }
 
     public ProgressSkillsResponse of(Long userId, LocalDate today) {

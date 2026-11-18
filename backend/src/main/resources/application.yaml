@@ -137,6 +137,9 @@ pairup:
     score-sessions: 10                # điểm trung bình tính trên bấy nhiêu buổi AI gần nhất (có điểm, counts_for_level), và phải có đủ bấy nhiêu buổi
     min-days-between: 14              # tối thiểu bấy nhiêu ngày kể từ lần đổi trình độ gần nhất (hoặc từ lúc đăng ký) mới được nâng tiếp
     daily-cap-minutes: 60             # mỗi ngày chỉ tính tối đa bấy nhiêu phút vào số phút tích lũy (chống gian lận)
+  # Màn Hồ sơ: "Kỹ năng trung bình" (xem SkillProgressCalculator)
+  progress:
+    average-skill-sessions: 10        # trung bình điểm từng kỹ năng trên bấy nhiêu buổi AI có điểm gần nhất
   # Cuộc gọi video cho bạn bè (xem CallService)
   call:
     ring-seconds: 60              # đổ chuông tối đa bấy nhiêu giây, quá hạn thì hết hạn và người nhận có mục "cuộc gọi lỡ"

@@ -16,5 +16,7 @@ public record ProgressResponse(
         @Schema(description = "Tiến độ lên trình độ kế tiếp, kèm từng điều kiện.")
         LevelProgressResponse level,
         @Schema(description = "Kỹ năng so với tuần trước: điểm trung bình ngữ pháp, từ vựng, lưu loát, phát âm của các buổi luyện với gia sư AI có điểm, tuần này so với tuần trước. Chưa có buổi AI nào thì các số là null.")
-        ProgressSkillsResponse skills) {
+        ProgressSkillsResponse skills,
+        @Schema(description = "Kỹ năng trung bình (màn Hồ sơ): điểm trung bình ngữ pháp, từ vựng, lưu loát, phát âm của các buổi AI có điểm gần đây nhất (mặc định 10 buổi). Chưa có buổi nào thì các số là null và `sessions` là 0.")
+        AverageSkillsResponse averageSkills) {
 }
