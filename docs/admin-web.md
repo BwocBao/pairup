@@ -33,6 +33,7 @@ npm run build     # kiểm tra kiểu và dựng bản chạy thật vào dist/
 | Trang | Làm gì | API |
 |---|---|---|
 | Tổng quan | Số liệu tức thời (tự làm mới 30 giây), biểu đồ theo ngày, chất lượng ghép cặp (kèm thời gian chờ ghép và tỉ lệ hủy tìm), an toàn | `/metrics/overview`, `/daily`, `/matching`, `/safety` |
+| Gia sư AI | Theo dõi gia sư AI theo 7, 14 hoặc 30 ngày: lời đáp (thành công, hỏng, bị ngắt, **tỉ lệ lỗi** tô màu theo mức), **độ trễ** và **TTFT** (trung bình, p50, p95), token và tốc độ sinh; buổi luyện (đang chạy, kết thúc, bỏ quên, tiếp tục, số người học); việc trả JSON (kiểm lỗi, nhận xét cuối buổi: hỏng và tỉ lệ); **gợi ý và bộ nhớ gia sư** (số lượt gọi mô hình, sai định dạng và lỗi, số lần xin gợi ý khi đã hết lượt dùng AI, độ trễ; lấy từ nhật ký gọi mô hình `ai_call_log`); **mô hình** đang trả lời (mô hình dự phòng hiện riêng) và **phiên bản lời dặn**; **hạn mức hôm nay** (số buổi, người đã hết hạn mức, lượt gọi mô hình so với ngân sách ngày, dòng từ 80% được tô cảnh báo) | `/metrics/ai` |
 | Hệ thống | Sức khỏe máy chủ backend (tự làm mới 15 giây): thời gian chạy, bộ nhớ, CPU, luồng, PostgreSQL, Redis, WebSocket, yêu cầu HTTP | `/metrics/system` |
 | Người dùng | Tìm theo email, tên hoặc mã; lọc theo trạng thái, vai trò; tải thêm | `GET /users` |
 | Chi tiết người dùng | Hồ sơ, số liệu, thiết bị (trình duyệt, IP), phiên gần đây, **khóa và mở khóa** | `GET /users/{id}`, `POST /users/{id}/ban`, `/unban`, `GET /sessions?userId=` |
@@ -89,7 +90,7 @@ Quy tắc:
 - "Đang online" đếm từ sổ WebSocket trong RAM của **một** máy chủ (đủ cho cách triển khai hiện tại, không đúng nếu chạy nhiều bản backend).
 - **Thời gian chờ ghép và tỉ lệ hủy tìm** lấy từ bảng `match_queue_log` (migration V15, mỗi lần rời hàng đợi ghi một dòng với kết cục `MATCHED`, `CANCELLED`, `DISCONNECTED` hoặc `BANNED`), nên **chỉ có từ khi có bảng này**; người còn đang chờ chưa được tính. Thời gian chờ chỉ tính lượt được ghép. Tỉ lệ hủy = lượt tự hủy chia cho lượt đã kết thúc (ghép được, hủy, rớt mạng); lượt bị admin khóa lúc chờ không tính. Dòng nhật ký cũ hơn 100 ngày được dọn tự động (`MatchQueueLogCleanupJob`, chỉnh bằng `pairup.match.queue-log-retention`, phải từ 90 ngày trở lên để dashboard luôn đủ số liệu).
 - **Trang Hệ thống** chỉ cho biết tình trạng của MỘT máy chủ backend (máy đang trả lời) từ lúc nó khởi động; không có lịch sử hay cảnh báo. Khi Redis ngừng hẳn thì chính API này trả 500 (kiểm tra thu hồi token cần Redis), nên `Redis: Không trả lời` chỉ hiện trong lúc Redis chập chờn.
-- **Chưa có số liệu AI** (gia sư AI, độ trễ, lỗi) và **gợi ý AI cho báo cáo**: chờ Module 8. Các cột `sessionsAi`, `minutesAi`, `aiScore` hiện luôn trống hoặc 0.
+- **Gợi ý AI cho báo cáo** (`report.v1`, chấm điểm độc hại bằng `ml-service`): chờ Module 8; cột `aiScore` hiện luôn trống. Số liệu gia sư AI (độ trễ, lỗi, mô hình) đã có ở trang "Gia sư AI", với các giới hạn ghi ở đó (chưa có circuit breaker; số đo gợi ý và bộ nhớ chỉ có từ khi có bảng `ai_call_log`).
 - Danh sách phiên và báo cáo phân trang theo số trang; người dùng, nhật ký, góp ý phân trang theo mã (tải thêm).
 
 ## Việc cần làm trước khi deploy thật
@@ -100,5 +101,5 @@ Quy tắc:
 
 ## Kiểm thử
 
-- Backend: `AdminAuthTest`, `AdminUserTest`, `AdminReportTest`, `AdminReportChatTest` (đoạn chat có ảnh, tin đã sửa, đã thu hồi), `AdminSessionTest`, `AdminLogFeedbackTest`, `AdminMetricsTest` (chạy trên PostgreSQL và Redis thật bằng Testcontainers, đi qua cả Spring Security).
-- Web: `npm test` (client API: token, làm mới dùng chung, lỗi; các trang đăng nhập, người dùng, chi tiết người dùng, chi tiết báo cáo, tổng quan, hệ thống; định tuyến và chặn trang khi chưa đăng nhập).
+- Backend: `AdminAuthTest`, `AdminUserTest`, `AdminReportTest`, `AdminReportChatTest` (đoạn chat có ảnh, tin đã sửa, đã thu hồi), `AdminSessionTest`, `AdminLogFeedbackTest`, `AdminMetricsTest`, `AdminAiMetricsTest` (số liệu gia sư AI: buổi, lời đáp, độ trễ p50/p95, kiểm lỗi, nhận xét, mô hình, hạn mức và bộ đếm Redis) (chạy trên PostgreSQL và Redis thật bằng Testcontainers, đi qua cả Spring Security).
+- Web: `npm test` (client API: token, làm mới dùng chung, lỗi; các trang đăng nhập, người dùng, chi tiết người dùng, chi tiết báo cáo, tổng quan, hệ thống, gia sư AI; định tuyến và chặn trang khi chưa đăng nhập).

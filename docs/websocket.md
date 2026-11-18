@@ -402,16 +402,17 @@ Sổ "ai đang có kết nối" nằm trong RAM của MỘT bản server (`WebSo
 | `type` | Khi nào | Trường |
 |---|---|---|
 | `ACK` | Server đã nhận và lưu lượt nói | `sessionId`, `turnIndex` (số thứ tự lượt trong buổi, từ 0), `clientTurnId` (nếu app có gửi) |
-| `REPLY_SENTENCE` | Một câu trả lời của gia sư | `sessionId`, `turnIndex`, `index` (câu thứ mấy, từ 0), `text`. **Hiện phụ đề và đưa câu vào hàng đợi `TextToSpeech` (`QUEUE_ADD`) ngay**, không chờ hết lời đáp |
-| `REPLY_END` | Hết lời đáp của lượt | `sessionId`, `turnIndex`, `text` (TOÀN BỘ lời đáp), `sentenceCount` |
+| `REPLY_SENTENCE` | Một câu trả lời của gia sư. **Server truyền luồng:** câu được gửi NGAY khi mô hình viết xong câu đó, lúc mô hình còn đang viết các câu sau (không chờ cả lời đáp) | `sessionId`, `turnIndex`, `index` (câu thứ mấy, từ 0), `text`. **Hiện phụ đề và đưa câu vào hàng đợi `TextToSpeech` (`QUEUE_ADD`) ngay**, không chờ hết lời đáp |
+| `REPLY_END` | Hết lời đáp của lượt (sau câu cuối) | `sessionId`, `turnIndex`, `text` (TOÀN BỘ lời đáp), `sentenceCount` |
 | `CORRECTION` | Có lỗi ngữ pháp ở câu người học vừa nói **và** buổi chọn `correctionMode = IMMEDIATE` **và** AI đủ chắc (độ tin cậy từ 0,7). Chế độ `END` không gửi: xem lỗi ở nhận xét cuối buổi | `sessionId`, `turnIndex`, `original` (câu đã nói), `corrected` (câu đã sửa), `explanationVi`, `errorType` (ví dụ `GRAMMAR`). Hiện cạnh bong bóng chat của lượt đó |
-| `HINT` | Trả lời `/app/ai/hint` | `sessionId`, `phrases` (tối đa 3 mẫu câu của chủ đề mà người học chưa dùng; rỗng nếu đã dùng hết) |
+| `HINT` | Trả lời `/app/ai/hint` | `sessionId`, `source` (`AI` hoặc `SCENARIO`), `suggestions` (tối đa 3 mục `{text, noteVi}`: `text` là câu tiếng Anh nên nói, `noteVi` là ghi chú rất ngắn bằng tiếng Việt khi nào dùng, **không có** khi `source = SCENARIO`; danh sách rỗng nếu `SCENARIO` mà đã dùng hết mẫu), `phrases` (danh sách các `text`, giữ cho app bản cũ) |
 | `INTERRUPTED` | Trả lời `/app/ai/interrupt` | `sessionId`, `cancelled` (`true` nếu đã hủy một lượt đang chờ gia sư, kèm `turnIndex` của lượt đó; `false` và không có `turnIndex` nếu không có gì để hủy) |
 | `LIMIT_REACHED` | Buổi chạm giới hạn (60 lượt hoặc 45 phút kể từ lúc bắt đầu) và lượt vừa gửi **không được nhận** | `sessionId`, `reason` (`MAX_TURNS` hoặc `MAX_DURATION`), `clientTurnId`. Đây là sự kiện, không phải lỗi: cho người dùng kết thúc buổi và xem nhận xét (buổi vẫn `ACTIVE` đến khi họ bấm kết thúc) |
 | `ERROR` | Gia sư không đáp được sau khi đã thử lại | `sessionId`, `turnIndex`, `code` (`AI_UNAVAILABLE`), `message`. Người học nói lại được |
 
 - Các sự kiện của một lượt luôn có cùng `sessionId` và `turnIndex`. **Khớp theo `turnIndex`, đừng dựa vào thứ tự giữa `ACK` và `REPLY_SENTENCE`** (hai việc chạy song song). Các `REPLY_SENTENCE` của một lượt đến đúng thứ tự `index` (server bật `preservePublishOrder`); vẫn nên sắp theo `index` cho chắc, và `REPLY_END.text` luôn đủ toàn văn. `CORRECTION` chạy song song với lời đáp nên có thể đến trước hoặc sau `REPLY_END`: khớp theo `turnIndex`.
 - Trường không dùng cho loại sự kiện đó bị bỏ khỏi JSON.
+- **Lời đáp đến theo luồng nên có thể DỞ DANG:** nếu mô hình đứt giữa chừng SAU khi đã gửi vài câu, server giữ phần đã gửi làm lời đáp (không thử lại, tránh phát trùng): app nhận `REPLY_END` với `text` chỉ gồm các câu đã nhận và `sentenceCount` đúng số đó, không có `ERROR`. Chỉ khi chưa gửi được câu nào mà hết lần thử thì mới có `ERROR`. Người học bấm Ngắt giữa lúc gia sư đang nói thì các câu sau không bao giờ tới và không có `REPLY_END` (xem "Ngắt lời").
 
 ### Ngắt lời: `/app/ai/interrupt`
 
@@ -419,7 +420,7 @@ Sổ "ai đang có kết nối" nằm trong RAM của MỘT bản server (`WebSo
 
 ### Gợi ý: `/app/ai/hint`
 
-`{"sessionId":"<mã buổi>"}`. Trả sự kiện `HINT` với tối đa 3 mẫu câu của chủ đề mà người học **chưa dùng** trong buổi này. Hiện lấy từ danh sách mẫu câu của kịch bản (không tốn lượt AI, gọi bao nhiêu lần cũng được); khi nối LLM thật có thể trở thành gợi ý theo ngữ cảnh mà app không phải đổi.
+`{"sessionId":"<mã buổi>"}`. Trả sự kiện `HINT` với tối đa 3 gợi ý. **Mỗi buổi được gợi ý bằng AI tối đa 5 lần** (`source = "AI"`): AI đọc câu gia sư vừa nói và gợi ý 3 câu đáp khác nhau đúng trình độ, kèm ghi chú tiếng Việt (`noteVi`); mất vài giây (vì phải hỏi mô hình), hiện vòng chờ cho tới khi nhận `HINT`. Hết 5 lần, hoặc khi AI không gợi ý được (lỗi, hết hạn mức, trả sai định dạng), server trả tối đa 3 mẫu câu có sẵn của kịch bản mà người học **chưa dùng** trong buổi (`source = "SCENARIO"`, không có `noteVi`): không bao giờ báo lỗi chỉ vì AI không gợi ý được, và app xử lý hai nguồn giống nhau (hiện `text`, hiện `noteVi` nếu có). Lỗi nghiệp vụ (buổi không có, đã kết thúc, thiếu `sessionId`) báo ở kênh lỗi như các khung khác.
 
 ### Sửa lỗi
 
