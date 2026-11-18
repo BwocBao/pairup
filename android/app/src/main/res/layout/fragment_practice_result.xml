@@ -13,6 +13,7 @@
     tools:context=".ai.PracticeResultFragment">
 
     <LinearLayout
+        android:id="@+id/result_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
@@ -210,5 +211,67 @@
                 android:textColor="@color/white"
                 android:textSize="16sp" />
         </LinearLayout>
+    </LinearLayout>
+
+    <!-- Đang chờ server chấm điểm, hoặc không có điểm (nói quá ít, chấm lỗi, mất mạng) -->
+    <LinearLayout
+        android:id="@+id/ll_result_loading"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp">
+
+        <ProgressBar
+            android:id="@+id/pb_result_loading"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:indeterminateTint="@color/accent_pink" />
+
+        <TextView
+            android:id="@+id/tv_result_loading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="@font/inter_regular"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            tools:text="Gia sư đang chấm điểm cho bạn..." />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_result_retry"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_practice_secondary_button"
+            android:fontFamily="@font/inter_bold"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:text="@string/practice_result_retry"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btn_result_home"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_practice_secondary_button"
+            android:fontFamily="@font/inter_bold"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:text="@string/practice_result_home"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
     </LinearLayout>
 </FrameLayout>

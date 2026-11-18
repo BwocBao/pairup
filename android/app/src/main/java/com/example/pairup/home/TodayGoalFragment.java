@@ -23,6 +23,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
 import com.example.pairup.core.ui.RingProgressView;
 
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Màn Mục tiêu hôm nay - Figma 299:2085 (Đang đạt), 299:2390 (Chưa đạt), 299:2199 (Đã đạt).
  *
@@ -32,11 +35,14 @@ import com.example.pairup.core.ui.RingProgressView;
  *
  * <p>Trạng thái "Đã đạt" có thêm khối "Hôm nay bạn đã luyện" (Figma còn thiếu) để vẫn thấy số phút luyện với gia sư AI và với người. Cả hai thẻ đều bấm
  * được để xổ chi tiết: thẻ AI theo chủ đề, thẻ với người theo từng người (tên, giờ, thời lượng). Chưa nối: danh sách "bạn luyện đang online" (server chưa
- * có trạng thái online nên thẻ đó bị ẩn) và chủ đề gợi ý (chờ gia sư AI, hiện là danh sách cố định).</p>
+ * có trạng thái online nên thẻ đó bị ẩn). Chủ đề gợi ý lấy từ gia sư AI qua {@link AiHomeViewModel}.</p>
  */
 public class TodayGoalFragment extends Fragment {
 
     private GoalViewModel viewModel;
+    private AiHomeViewModel aiViewModel;
+    @Nullable
+    private HomeTopicAdapter recommendationAdapter;
     private FrameLayout contentContainer;
     @Nullable
     private GoalSummary summary;
@@ -52,6 +58,7 @@ public class TodayGoalFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         viewModel = new ViewModelProvider(requireActivity()).get(GoalViewModel.class);
+        aiViewModel = new ViewModelProvider(requireActivity()).get(AiHomeViewModel.class);
         contentContainer = view.findViewById(R.id.fl_goal_content);
 
         view.findViewById(R.id.btn_goal_back)
@@ -71,6 +78,12 @@ public class TodayGoalFragment extends Fragment {
         viewModel.getSummary().observe(getViewLifecycleOwner(), s -> {
             summary = s;
             render();
+        });
+        // chủ đề gợi ý tải từ server: cập nhật dải chủ đề đang hiện (nếu có)
+        aiViewModel.getTopics().observe(getViewLifecycleOwner(), list -> {
+            if (recommendationAdapter != null) {
+                recommendationAdapter.setTopics(list);
+            }
         });
         viewModel.getMessage().observe(getViewLifecycleOwner(), event -> {
             String message = event == null ? null : event.getContentIfNotHandled();
@@ -143,13 +156,14 @@ public class TodayGoalFragment extends Fragment {
         RecyclerView recommendations = root.findViewById(R.id.rv_goal_recommendations);
         recommendations.setLayoutManager(new LinearLayoutManager(
                 requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        recommendations.setAdapter(new HomeTopicAdapter(HomeSampleData.topics(), topic -> {
+        List<HomeTopic> current = aiViewModel.getTopics().getValue();
+        recommendationAdapter = new HomeTopicAdapter(current == null ? Collections.emptyList() : current, topic -> {
             Bundle bundle = new Bundle();
-            bundle.putString(com.example.pairup.ai.TopicDetailFragment.ARG_TOPIC_ID,
-                    com.example.pairup.ai.PracticeTopics.slug(topic.getName()));
+            bundle.putString(com.example.pairup.ai.TopicDetailFragment.ARG_TOPIC_ID, topic.getId());
             Navigation.findNavController(root)
                     .navigate(R.id.action_goal_to_practice_topic, bundle);
-        }));
+        });
+        recommendations.setAdapter(recommendationAdapter);
 
         // Thẻ "N bạn luyện đang online" chỉ hiện khi có ít nhất một bạn bè đang online với mình (server tính lúc tải màn)
         View peopleCard = root.findViewById(R.id.card_goal_people);

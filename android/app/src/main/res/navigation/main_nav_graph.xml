@@ -45,15 +45,6 @@
             app:exitAnim="@anim/fade_out"
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
-
-        <!-- "Xếp trình độ" ở Trang chủ: mở thẳng bài kiểm tra (mode = level_test). -->
-        <action
-            android:id="@+id/action_home_to_level_test"
-            app:destination="@id/practiceFragment"
-            app:enterAnim="@anim/fade_in"
-            app:exitAnim="@anim/fade_out"
-            app:popEnterAnim="@anim/fade_in"
-            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -491,7 +482,7 @@
 
     <!--
         Luyện nói với AI: chi tiết chủ đề -> luyện -> kết quả.
-        topicId là khóa trong PracticeTopics (ví dụ "ordering_food").
+        topicId là mã chủ đề của server (ví dụ "ordering_food").
     -->
     <fragment
         android:id="@+id/practiceTopicFragment"
@@ -531,34 +522,25 @@
             app:popEnterAnim="@anim/fade_in"
             app:popExitAnim="@anim/fade_out" />
 
-        <!-- Bài xếp trình độ trả lời xong: bỏ màn kiểm tra, sang màn "Đang phân tích..." -->
-        <action
-            android:id="@+id/action_practice_to_level_analyzing"
-            app:destination="@id/levelAnalyzingFragment"
-            app:popUpTo="@id/practiceFragment"
-            app:popUpToInclusive="true"
-            app:enterAnim="@anim/fade_in"
-            app:exitAnim="@anim/fade_out"
-            app:popEnterAnim="@anim/fade_in"
-            app:popExitAnim="@anim/fade_out" />
-
         <argument
             android:name="topicId"
             android:defaultValue="@null"
             app:argType="string"
             app:nullable="true" />
 
-        <!-- "topic" (luyện theo chủ đề) hoặc "level_test" (bài xếp trình độ) -->
+        <!-- tên chủ đề để hiện ở tiêu đề khi chủ đề chưa có trong bộ nhớ đệm -->
         <argument
-            android:name="mode"
-            android:defaultValue="topic"
-            app:argType="string" />
+            android:name="topicName"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
 
-        <!-- true: mở lại buổi luyện bị bỏ dở thay vì bắt đầu từ câu đầu -->
+        <!-- mã buổi cũ cần tiếp tục (thiếu thì bắt đầu buổi mới) -->
         <argument
-            android:name="resume"
-            android:defaultValue="false"
-            app:argType="boolean" />
+            android:name="resumeSessionId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 
     <fragment
@@ -592,55 +574,17 @@
             android:defaultValue="@null"
             app:argType="string"
             app:nullable="true" />
-    </fragment>
 
-    <!--
-        Xếp trình độ: màn "Đang phân tích..." (Figma 417:2614) -> "Kết quả trình độ" (417:2689).
-        Dữ liệu hiện là giả lập trong LevelTestStore.
-    -->
-    <fragment
-        android:id="@+id/levelAnalyzingFragment"
-        android:name="com.example.pairup.ai.LevelTestAnalyzingFragment"
-        android:label="@string/level_test_analyzing"
-        tools:layout="@layout/fragment_level_test_analyzing">
+        <argument
+            android:name="sessionId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
 
-        <action
-            android:id="@+id/action_levelAnalyzing_to_levelResult"
-            app:destination="@id/levelResultFragment"
-            app:popUpTo="@id/levelAnalyzingFragment"
-            app:popUpToInclusive="true"
-            app:enterAnim="@anim/fade_in"
-            app:exitAnim="@anim/fade_out"
-            app:popEnterAnim="@anim/fade_in"
-            app:popExitAnim="@anim/fade_out" />
-    </fragment>
-
-    <fragment
-        android:id="@+id/levelResultFragment"
-        android:name="com.example.pairup.ai.LevelTestResultFragment"
-        android:label="@string/level_test_result_title"
-        tools:layout="@layout/fragment_level_test_result">
-
-        <!-- "OK": về Trang chủ -->
-        <action
-            android:id="@+id/action_levelResult_to_home"
-            app:destination="@id/homeFragment"
-            app:popUpTo="@id/homeFragment"
-            app:popUpToInclusive="false"
-            app:enterAnim="@anim/fade_in"
-            app:exitAnim="@anim/fade_out"
-            app:popEnterAnim="@anim/fade_in"
-            app:popExitAnim="@anim/fade_out" />
-
-        <!-- "Làm lại bài test": mở lại bài kiểm tra ở chế độ level_test -->
-        <action
-            android:id="@+id/action_levelResult_to_test"
-            app:destination="@id/practiceFragment"
-            app:popUpTo="@id/levelResultFragment"
-            app:popUpToInclusive="true"
-            app:enterAnim="@anim/fade_in"
-            app:exitAnim="@anim/fade_out"
-            app:popEnterAnim="@anim/fade_in"
-            app:popExitAnim="@anim/fade_out" />
+        <argument
+            android:name="topicName"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 </navigation>

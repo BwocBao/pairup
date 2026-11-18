@@ -619,12 +619,12 @@
     <string name="home_continue_subtitle">Ordering food</string>
     <!-- Dialog "Tiếp tục buổi trước?" (Figma 417:2973) -->
     <string name="continue_practice_title">Tiếp tục buổi trước?</string>
-    <string name="continue_practice_message">Những lỗi bạn mắc phải trong chủ đề đang được lưu lại</string>
+    <string name="continue_practice_message">Gia sư sẽ nhớ bạn đã nói gì ở buổi trước và nói tiếp từ đó</string>
     <string name="continue_practice_resume">Tiếp tục</string>
     <string name="continue_practice_restart">Bắt đầu buổi mới</string>
-    <string name="continue_practice_percent">%1$d%%</string>
-    <string name="home_rank_title">Xếp trình độ</string>
-    <string name="home_rank_subtitle">Bài nói 5 phút</string>
+    <plurals name="continue_practice_turns">
+        <item quantity="other">%1$d lượt nói</item>
+    </plurals>
     <string name="home_avatar_description">Ảnh đại diện</string>
 
     <!-- Màn Chuỗi ngày luyện (Figma 287:919) -->
@@ -846,9 +846,28 @@
     <string name="practice_stt_denied">Cần quyền micro để luyện nói.</string>
     <string name="practice_stt_error">Không nghe rõ. Bạn thử nói lại nhé.</string>
     <string name="practice_stt_empty">Chưa nghe được câu nào. Bạn thử nói lại nhé.</string>
+    <string name="practice_default_title">Luyện nói</string>
+    <string name="practice_starting">Đang chuẩn bị buổi luyện...</string>
+    <string name="practice_ending">Đang kết thúc buổi luyện...</string>
+    <string name="practice_thinking">Gia sư đang nghĩ...</string>
+    <string name="practice_thinking_hint">Bấm để ngắt gia sư</string>
+    <string name="practice_hint_button">Tôi nên nói gì?</string>
+    <string name="practice_hint_loading">Đang nghĩ gợi ý...</string>
+    <string name="practice_hint_title">Bạn có thể nói (chạm để nghe)</string>
+    <string name="practice_hint_failed">Chưa có gợi ý. Bạn thử lại nhé.</string>
+    <string name="practice_not_connected">Chưa kết nối tới máy chủ. Bạn thử lại sau vài giây.</string>
+    <string name="practice_reply_timeout">Gia sư chưa phản hồi. Bạn nói lại nhé.</string>
+    <string name="practice_ai_error">Gia sư chưa đáp được. Bạn nói lại nhé.</string>
+    <string name="practice_start_failed">Chưa bắt đầu được buổi luyện</string>
+    <string name="practice_start_failed_hint">Vui lòng kiểm tra mạng rồi thử lại.</string>
+    <string name="practice_retry_start">Thử lại</string>
+    <string name="practice_limit_title">Buổi luyện đã đủ dài</string>
+    <string name="practice_limit_message">Hãy kết thúc buổi để xem nhận xét của gia sư.</string>
+    <string name="practice_limit_finish">Kết thúc</string>
+    <string name="practice_topic_missing">Chủ đề này không còn nữa.</string>
     <string name="practice_tts_unavailable">Thiết bị chưa hỗ trợ đọc tiếng Anh.</string>
     <string name="practice_finish_title">Bạn muốn thoát khỏi buổi luyện?</string>
-    <string name="practice_finish_message">Buổi luyện này sẽ được lưu lại cho lần ôn kế tiếp</string>
+    <string name="practice_finish_message">Buổi luyện sẽ kết thúc và gia sư sẽ chấm điểm cho bạn</string>
     <string name="practice_finish_continue">Tiếp tục làm</string>
     <string name="practice_finish_exit">Thoát</string>
     <string name="practice_result_title">Nhận xét buổi luyện</string>
@@ -862,31 +881,21 @@
     <string name="practice_result_score_great">Rất tốt!</string>
     <string name="practice_result_score_good">Khá tốt!</string>
     <string name="practice_result_score_need_work">Cần luyện thêm</string>
+    <string name="practice_result_loading">Gia sư đang chấm điểm cho bạn...</string>
+    <string name="practice_result_slow">Gia sư chấm lâu hơn dự kiến. Bạn thử tải lại nhé.</string>
+    <string name="practice_result_retry">Tải lại</string>
+    <string name="practice_result_insufficient">Bạn nói chưa đủ nhiều để chấm điểm. Hãy luyện thêm một buổi nữa nhé.</string>
+    <string name="practice_result_failed">Chưa chấm được buổi này. Bạn có thể luyện lại.</string>
+    <string name="practice_result_delta">%1$+d so với buổi trước</string>
+    <string name="practice_result_level_up_title">Chúc mừng!</string>
+    <string name="practice_result_level_up_message">Bạn đã lên trình độ %1$s.</string>
+    <string name="practice_result_level_up_ok">Tuyệt vời</string>
     <string name="practice_result_tip_default">luyện thêm \"I\'d like to...\" để nói lịch sự hơn</string>
 
     <!--
         Xếp trình độ (Figma 412:2718, 412:2758, 412:3012, 415:2442,
         417:2510, 417:2614, 417:2689).
     -->
-    <string name="level_test_sheet_title">Bài xếp trình độ</string>
-    <string name="level_test_sheet_subtitle">Gia sư hỏi bạn vài câu bằng giọng nói trong khoảng 5 phút rồi đề xuất trình độ</string>
-    <string name="level_test_point_free">Nói thoải mái, không bị chấm điểm</string>
-    <string name="level_test_quiet">Nên ở nơi yên tĩnh</string>
-    <string name="level_test_duration">Khoảng 5 phút</string>
-    <string name="level_test_start">Bắt đầu kiểm tra</string>
-    <string name="level_test_question_counter">Câu %1$d/%2$d</string>
-    <string name="level_test_analyzing">Đang phân tích...</string>
-    <string name="level_test_analyzing_subtitle">Gia sư AI đang đánh giá phát âm, ngữ pháp và vốn từ của bạn</string>
-    <string name="level_test_analyzing_wait">Chỉ mất vài giây</string>
-    <string name="level_test_result_title">Trình độ đề xuất cho bạn</string>
-    <string name="level_test_pronunciation">Phát âm</string>
-    <string name="level_test_grammar">Ngữ pháp</string>
-    <string name="level_test_vocabulary">Từ vựng</string>
-    <string name="level_test_ok">OK</string>
-    <string name="level_test_percent">%1$d%%</string>
-    <string name="level_test_retry">Làm lại bài test</string>
-    <string name="level_test_finish_title">Bạn muốn thoát khỏi bài kiểm tra?</string>
-    <string name="level_test_finish_message">Bài kiểm tra chưa hoàn thành sẽ không được lưu kết quả</string>
 
     <!-- Màn "Sau khi call video" (Figma 403:3699): hiện sau khi cuộc gọi video kết thúc bình thường. -->
     <string name="call_summary_title">Buổi luyện hoàn tất!</string>

@@ -4,10 +4,9 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 
 /**
- * Một chủ đề trong "Chủ đề dành cho bạn" - Figma 365:2037.
+ * Một chủ đề trong "Chủ đề dành cho bạn" - Figma 365:2037. Lấy từ server (chủ đề gợi ý theo trình độ và mục tiêu), xem {@code AiScenarios}.
  *
- * <p>Dùng chung cho dải chủ đề ở tab Trang chủ, gợi ý ở trạng thái "Chưa đạt"
- * và phần xổ chi tiết số phút của gia sư AI.</p>
+ * <p>Dùng chung cho dải chủ đề ở tab Trang chủ và gợi ý ở trạng thái "Chưa đạt".</p>
  */
 public final class HomeTopic {
 
@@ -17,22 +16,28 @@ public final class HomeTopic {
         HARD
     }
 
+    private final String id;
     private final String name;
     private final String minutesLabel;
     private final Level level;
     private final int imageRes;
-    private final int aiMinutes;
 
-    public HomeTopic(@NonNull String name,
+    public HomeTopic(@NonNull String id,
+                     @NonNull String name,
                      @NonNull String minutesLabel,
                      @NonNull Level level,
-                     @DrawableRes int imageRes,
-                     int aiMinutes) {
+                     @DrawableRes int imageRes) {
+        this.id = id;
         this.name = name;
         this.minutesLabel = minutesLabel;
         this.level = level;
         this.imageRes = imageRes;
-        this.aiMinutes = aiMinutes;
+    }
+
+    /** Mã chủ đề của server (ví dụ ordering_food), dùng để bắt đầu buổi luyện. */
+    @NonNull
+    public String getId() {
+        return id;
     }
 
     @NonNull
@@ -53,10 +58,5 @@ public final class HomeTopic {
     @DrawableRes
     public int getImageRes() {
         return imageRes;
-    }
-
-    /** Số phút đã luyện chủ đề này với gia sư AI hôm nay. */
-    public int getAiMinutes() {
-        return aiMinutes;
     }
 }

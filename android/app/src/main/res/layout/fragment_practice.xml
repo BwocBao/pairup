@@ -73,21 +73,6 @@
             android:textSize="11sp"
             tools:text="01 : 30" />
 
-        <!-- Chỉ hiện ở bài xếp trình độ: tiến độ Câu 1/3 -> 3/3 -->
-        <ProgressBar
-            android:id="@+id/pb_level"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:layout_marginStart="17dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="17dp"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/progress_level_test"
-            android:visibility="gone"
-            tools:visibility="visible" />
-
         <ScrollView
             android:id="@+id/practice_scroll"
             android:layout_width="match_parent"
@@ -284,6 +269,53 @@
                         android:visibility="gone"
                         tools:text="Wonderful! Would you like something to drink?"
                         tools:visibility="visible" />
+
+                    <!-- "Tôi nên nói gì?" -->
+                    <TextView
+                        android:id="@+id/btn_suggest"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_practice_secondary_button"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:text="@string/practice_hint_button"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+
+                    <LinearLayout
+                        android:id="@+id/ll_hints"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_practice_answer_box"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="6dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <TextView
+                            android:id="@+id/tv_hints_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/practice_hint_title"
+                            android:textColor="@color/practice_muted"
+                            android:textSize="11sp" />
+
+                        <LinearLayout
+                            android:id="@+id/ll_hint_items"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>

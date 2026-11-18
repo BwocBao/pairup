@@ -15,12 +15,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.pairup.R;
 import com.example.pairup.ai.ContinuePracticeDialogFragment;
-import com.example.pairup.ai.LevelTestIntroSheet;
-import com.example.pairup.ai.PracticeDraft;
-import com.example.pairup.ai.PracticeDraftStore;
 import com.example.pairup.core.ui.AvatarImages;
 import com.example.pairup.core.ui.GoalProgressView;
+import com.example.pairup.network.ApiModels.AiSession;
 import com.google.android.material.imageview.ShapeableImageView;
+
+import java.util.Collections;
 
 /**
  * Tab Trang chủ - Figma 365:2037.
@@ -28,12 +28,14 @@ import com.google.android.material.imageview.ShapeableImageView;
  * <p>Gồm lời chào, thẻ mục tiêu hôm nay (bấm "Sửa" mở màn Mục tiêu hôm nay), dải chủ đề lướt ngang và hai thẻ hành động.</p>
  *
  * <p>Tên, ảnh đại diện, tiến độ hôm nay và các mục tiêu học lấy từ server qua {@link GoalViewModel} (dùng chung với màn Mục tiêu, nên hai màn
- * luôn khớp nhau) và tải lại mỗi khi tab hiện ra. Dải chủ đề, "Tiếp tục buổi trước" và "Xếp trình độ" vẫn là dữ liệu mẫu chờ Module 4 (gia sư AI)
- * và Module 6 (tiến bộ).</p>
+ * luôn khớp nhau) và tải lại mỗi khi tab hiện ra. Dải chủ đề và "Tiếp tục buổi trước" lấy từ gia sư AI qua {@link AiHomeViewModel}.</p>
  */
 public class HomeFragment extends Fragment {
 
     private GoalViewModel viewModel;
+    private AiHomeViewModel aiViewModel;
+    private HomeTopicAdapter topicAdapter;
+    private View continueCard;
     private TextView continueSubtitle;
 
     public HomeFragment() {
@@ -45,6 +47,7 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         viewModel = new ViewModelProvider(requireActivity()).get(GoalViewModel.class);
+        aiViewModel = new ViewModelProvider(requireActivity()).get(AiHomeViewModel.class);
 
         TextView goalProgress = view.findViewById(R.id.tv_home_goal_progress);
         GoalProgressView progressView = view.findViewById(R.id.view_home_goal_progress);
@@ -82,86 +85,78 @@ public class HomeFragment extends Fragment {
         RecyclerView topics = view.findViewById(R.id.rv_home_topics);
         topics.setLayoutManager(new LinearLayoutManager(
                 requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        topics.setAdapter(new HomeTopicAdapter(HomeSampleData.topics(), topic -> {
+        topicAdapter = new HomeTopicAdapter(Collections.emptyList(), topic -> {
             Bundle bundle = new Bundle();
-            bundle.putString(com.example.pairup.ai.TopicDetailFragment.ARG_TOPIC_ID,
-                    com.example.pairup.ai.PracticeTopics.slug(topic.getName()));
+            bundle.putString(com.example.pairup.ai.TopicDetailFragment.ARG_TOPIC_ID, topic.getId());
             Navigation.findNavController(view)
                     .navigate(R.id.action_home_to_practice_topic, bundle);
-        }));
+        });
+        topics.setAdapter(topicAdapter);
+        aiViewModel.getTopics().observe(getViewLifecycleOwner(), list -> topicAdapter.setTopics(list));
+        aiViewModel.getMessage().observe(getViewLifecycleOwner(), event -> {
+            String text = event == null ? null : event.getContentIfNotHandled();
+            if (text != null) {
+                Toast.makeText(requireContext(), text, Toast.LENGTH_SHORT).show();
+            }
+        });
 
         view.findViewById(R.id.tv_home_goal_edit).setOnClickListener(v ->
                 Navigation.findNavController(v)
                         .navigate(R.id.action_homeFragment_to_todayGoalFragment));
-        view.findViewById(R.id.card_home_continue).setOnClickListener(v -> showContinueDialog());
-        view.findViewById(R.id.card_home_rank).setOnClickListener(v -> {
-            // Bottom sheet giới thiệu (Figma 412:2718); "Bắt đầu kiểm tra" sẽ mở bài test.
-            if (getParentFragmentManager().findFragmentByTag(LevelTestIntroSheet.TAG) == null) {
-                new LevelTestIntroSheet().show(
-                        getParentFragmentManager(), LevelTestIntroSheet.TAG);
-            }
-        });
-
-        getParentFragmentManager().setFragmentResultListener(
-                LevelTestIntroSheet.REQUEST_KEY, getViewLifecycleOwner(), (key, bundle) -> {
-                    if (bundle.getBoolean(LevelTestIntroSheet.RESULT_START, false)) {
-                        startLevelTest(view);
-                    }
-                });
+        continueCard = view.findViewById(R.id.card_home_continue);
+        continueCard.setOnClickListener(v -> showContinueDialog());
 
         getParentFragmentManager().setFragmentResultListener(
                 ContinuePracticeDialogFragment.REQUEST_KEY, getViewLifecycleOwner(),
                 (key, bundle) -> {
-                    PracticeDraft draft = PracticeDraftStore.get();
-                    if (draft == null) {
+                    AiSession session = aiViewModel.currentResumable();
+                    if (session == null) {
                         return;
                     }
                     Bundle args = new Bundle();
-                    args.putString(com.example.pairup.ai.PracticeFragment.ARG_TOPIC_ID,
-                            draft.getTopicId());
-                    args.putBoolean(com.example.pairup.ai.PracticeFragment.ARG_RESUME,
-                            bundle.getBoolean(ContinuePracticeDialogFragment.RESULT_RESUME, false));
+                    args.putString(com.example.pairup.ai.PracticeFragment.ARG_TOPIC_ID, session.scenarioId);
+                    args.putString(com.example.pairup.ai.PracticeFragment.ARG_TOPIC_NAME, session.scenarioTitle);
+                    if (bundle.getBoolean(ContinuePracticeDialogFragment.RESULT_RESUME, false)) {
+                        args.putString(com.example.pairup.ai.PracticeFragment.ARG_RESUME_SESSION_ID, session.id);
+                    }
                     Navigation.findNavController(view)
                             .navigate(R.id.action_home_to_practice_continue, args);
                 });
 
         continueSubtitle = view.findViewById(R.id.tv_home_continue_subtitle);
+        aiViewModel.getResumable().observe(getViewLifecycleOwner(), session -> refreshContinueCard());
         refreshContinueCard();
     }
 
-    /** Thẻ "Tiếp tục buổi trước" luôn hiện đúng chủ đề của buổi bị bỏ dở. */
+    /** Thẻ "Tiếp tục buổi trước" chỉ hiện khi có buổi để tiếp tục, và ghi đúng chủ đề của buổi đó. */
     private void refreshContinueCard() {
-        if (continueSubtitle == null) {
+        if (continueCard == null || continueSubtitle == null) {
             return;
         }
-        PracticeDraft draft = PracticeDraftStore.get();
-        continueSubtitle.setText(draft == null
-                ? getString(R.string.home_continue_subtitle)
-                : draft.getTopicName());
+        AiSession session = aiViewModel.currentResumable();
+        continueCard.setVisibility(session == null ? View.GONE : View.VISIBLE);
+        if (session != null) {
+            continueSubtitle.setText(session.scenarioTitle == null ? getString(R.string.home_continue_subtitle) : session.scenarioTitle);
+        }
     }
 
     private void showContinueDialog() {
         if (!isAdded()) {
             return;
         }
+        AiSession session = aiViewModel.currentResumable();
+        if (session == null) {
+            return;
+        }
         if (getParentFragmentManager().findFragmentByTag(ContinuePracticeDialogFragment.TAG) != null) {
             return;
         }
-        PracticeDraft draft = PracticeDraftStore.getOrDefault();
         Bundle args = new Bundle();
-        args.putString(ContinuePracticeDialogFragment.ARG_TOPIC_NAME, draft.getTopicName());
-        args.putInt(ContinuePracticeDialogFragment.ARG_PERCENT, draft.getProgressPercent());
+        args.putString(ContinuePracticeDialogFragment.ARG_TOPIC_NAME, session.scenarioTitle);
+        args.putInt(ContinuePracticeDialogFragment.ARG_TURNS, session.turnCount);
         ContinuePracticeDialogFragment dialog = new ContinuePracticeDialogFragment();
         dialog.setArguments(args);
         dialog.show(getParentFragmentManager(), ContinuePracticeDialogFragment.TAG);
-    }
-
-    /** Mở bài kiểm tra trình độ dùng chung màn hội thoại với chế độ level_test. */
-    private void startLevelTest(@NonNull View view) {
-        Bundle bundle = new Bundle();
-        bundle.putString(com.example.pairup.ai.PracticeFragment.ARG_MODE,
-                com.example.pairup.ai.PracticeFragment.MODE_LEVEL_TEST);
-        Navigation.findNavController(view).navigate(R.id.action_home_to_level_test, bundle);
     }
 
     @Override
@@ -169,7 +164,7 @@ public class HomeFragment extends Fragment {
         super.onStart();
         // quay lại tab: có thể đã luyện thêm, hoặc đã sang ngày mới
         viewModel.refresh();
-        refreshContinueCard();
+        aiViewModel.refresh();
     }
 
     /** "7/10 phút - Giao tiếp, Công việc"; chưa có mục tiêu học nào thì chỉ hiện "7/10 phút". */

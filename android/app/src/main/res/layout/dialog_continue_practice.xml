@@ -80,15 +80,6 @@
                 tools:text="60%" />
         </LinearLayout>
 
-        <ProgressBar
-            android:id="@+id/pb_continue"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="7dp"
-            android:layout_marginTop="9dp"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/progress_level_test" />
     </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatButton

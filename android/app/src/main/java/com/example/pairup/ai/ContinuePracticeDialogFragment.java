@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -19,8 +18,8 @@ import com.example.pairup.R;
 /**
  * Dialog "Tiếp tục buổi trước?" - Figma 417:2973 (Frame 322).
  *
- * <p>Hai lựa chọn: "Tiếp tục" mở lại buổi luyện bị bỏ dở đúng chỗ đã dừng,
- * "Bắt đầu buổi mới" giữ chủ đề đó nhưng luyện lại từ câu đầu tiên.</p>
+ * <p>Hai lựa chọn: "Tiếp tục" tạo buổi nối tiếp buổi trước (gia sư nhớ ngữ cảnh và mở lại bằng một câu nhắc lại),
+ * "Bắt đầu buổi mới" giữ chủ đề đó nhưng luyện lại từ đầu.</p>
  */
 public class ContinuePracticeDialogFragment extends DialogFragment {
 
@@ -31,7 +30,8 @@ public class ContinuePracticeDialogFragment extends DialogFragment {
     public static final String RESULT_TOPIC_ID = "topicId";
 
     public static final String ARG_TOPIC_NAME = "topicName";
-    public static final String ARG_PERCENT = "percent";
+    /** Số lượt nói của buổi trước. */
+    public static final String ARG_TURNS = "turns";
 
     /** Khung Figma 331px quy đổi sang 360dp (hệ số 0.857). */
     private static final int DIALOG_WIDTH_DP = 284;
@@ -49,10 +49,9 @@ public class ContinuePracticeDialogFragment extends DialogFragment {
             if (topicName != null) {
                 ((TextView) view.findViewById(R.id.tv_continue_topic)).setText(topicName);
             }
-            int percent = args.getInt(ARG_PERCENT, 0);
+            int turns = args.getInt(ARG_TURNS, 0);
             ((TextView) view.findViewById(R.id.tv_continue_percent))
-                    .setText(getString(R.string.continue_practice_percent, percent));
-            ((ProgressBar) view.findViewById(R.id.pb_continue)).setProgress(percent);
+                    .setText(getResources().getQuantityString(R.plurals.continue_practice_turns, turns, turns));
         }
 
         view.findViewById(R.id.btn_continue).setOnClickListener(v -> sendResult(true));

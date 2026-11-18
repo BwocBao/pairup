@@ -1,5 +1,10 @@
 package com.example.pairup.network;
 
+import com.example.pairup.network.ApiModels.AiFeedback;
+import com.example.pairup.network.ApiModels.AiMemory;
+import com.example.pairup.network.ApiModels.AiScenario;
+import com.example.pairup.network.ApiModels.AiSession;
+import com.example.pairup.network.ApiModels.AiSessionPage;
 import com.example.pairup.network.ApiModels.AuthResponse;
 import com.example.pairup.network.ApiModels.ChangePasswordRequest;
 import com.example.pairup.network.ApiModels.CallInfo;
@@ -19,6 +24,9 @@ import com.example.pairup.network.ApiModels.MarkReadRequest;
 import com.example.pairup.network.ApiModels.MarkReadResponse;
 import com.example.pairup.network.ApiModels.MessagePage;
 import com.example.pairup.network.ApiModels.RefreshRequest;
+import com.example.pairup.network.ApiModels.ResumeAiSessionRequest;
+import com.example.pairup.network.ApiModels.StartAiSessionRequest;
+import com.example.pairup.network.ApiModels.StartedAiSession;
 import com.example.pairup.network.ApiModels.RegisterRequest;
 import com.example.pairup.network.ApiModels.RegisterResponse;
 import com.example.pairup.network.ApiModels.ResetPasswordRequest;
@@ -299,4 +307,42 @@ public interface PairUpApi {
     /** Lịch sử các buổi luyện với người, mới nhất trước. {@code before} = {@code startedAt} của buổi cuối trang trước (null cho trang đầu); {@code limit} 1 đến 50. */
     @GET("api/history/matches")
     Call<MatchHistoryPage> matchHistory(@Query("before") String before, @Query("limit") int limit);
+
+    // ------------------------------------------------------------------ gia sư AI (hội thoại thời gian thực đi qua WebSocket, xem ChatRealtime)
+
+    /** Chủ đề gợi ý theo mục tiêu và trình độ trong hồ sơ (ngang hoặc khó hơn trình độ), tối đa 10. */
+    @GET("api/ai/scenarios/recommended")
+    Call<List<AiScenario>> aiRecommendedScenarios();
+
+    /** Tìm chủ đề theo từ khóa và mức khó (cả hai tùy chọn). */
+    @GET("api/ai/scenarios")
+    Call<List<AiScenario>> aiScenarios(@Query("query") String query, @Query("level") String level);
+
+    /** Bắt đầu buổi luyện. 409 AI_SESSION_ACTIVE nếu đang có buổi chạy, 429 AI_QUOTA_EXCEEDED nếu hết buổi hôm nay. */
+    @POST("api/ai/sessions")
+    Call<StartedAiSession> aiStartSession(@Body StartAiSessionRequest body);
+
+    /** Tiếp tục một buổi cũ: tạo buổi MỚI nối tiếp, gia sư nhớ ngữ cảnh. Body có thể rỗng (giữ cách sửa lỗi cũ). */
+    @POST("api/ai/sessions/{id}/resume")
+    Call<StartedAiSession> aiResumeSession(@Path("id") String id, @Body ResumeAiSessionRequest body);
+
+    /** Kết thúc buổi (xếp việc chấm điểm). Gọi lặp lại an toàn. */
+    @POST("api/ai/sessions/{id}/end")
+    Call<AiSession> aiEndSession(@Path("id") String id);
+
+    /** Nhận xét cuối buổi; status PENDING thì hỏi lại sau 1-2 giây. */
+    @GET("api/ai/sessions/{id}/feedback")
+    Call<AiFeedback> aiFeedback(@Path("id") String id);
+
+    /** Lịch sử các buổi với gia sư AI, mới nhất trước. */
+    @GET("api/ai/sessions")
+    Call<AiSessionPage> aiSessions(@Query("before") String before, @Query("limit") int limit);
+
+    /** Bộ nhớ gia sư về mình. */
+    @GET("api/ai/memory")
+    Call<AiMemory> aiMemory();
+
+    /** Xóa bộ nhớ gia sư (204). */
+    @DELETE("api/ai/memory")
+    Call<Void> aiDeleteMemory();
 }

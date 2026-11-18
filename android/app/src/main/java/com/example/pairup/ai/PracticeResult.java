@@ -1,86 +1,110 @@
 package com.example.pairup.ai;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.example.pairup.network.ApiModels.AiFeedback;
+import com.example.pairup.network.ApiModels.AiFeedbackError;
+import com.example.pairup.network.ApiModels.AiNewWord;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Kết quả một buổi luyện, dùng cho màn "Nhận xét buổi luyện".
+ * Nhận xét một buổi luyện để hiện ở màn kết quả, dựng từ {@link AiFeedback} của server (hàm thuần, có test {@code PracticeResultTest}).
  *
- * <p>Số liệu tạm tính tại máy từ dữ liệu của buổi luyện; khi có backend, API sẽ trả về cùng
- * cấu trúc này để màn kết quả không phải đổi.</p>
+ * <p>{@code status}: PENDING (server đang chấm, hỏi lại sau), OK, INSUFFICIENT (nói quá ít để chấm) hoặc FAILED (chấm lỗi). Chỉ OK mới có điểm.</p>
  */
 public final class PracticeResult {
 
-    private final String topicId;
-    private final String topicName;
+    public static final String PENDING = "PENDING";
+    public static final String OK = "OK";
+    public static final String INSUFFICIENT = "INSUFFICIENT";
+    public static final String FAILED = "FAILED";
+
+    private final String status;
     private final int score;
     private final int wordsPerMinute;
     private final int mistakes;
-    private final int newWords;
-    private final int durationSeconds;
+    private final List<String> newWords;
     private final String tip;
     private final List<TutorCorrection> corrections;
-    private final List<String> vocabulary;
+    @Nullable
+    private final Integer deltaVsPrevious;
+    @Nullable
+    private final String levelUpTo;
+    private final List<String> strengths;
+    @Nullable
+    private final String vocabComment;
 
-    public PracticeResult(@NonNull String topicId,
-                          @NonNull String topicName,
-                          int score,
-                          int wordsPerMinute,
-                          int mistakes,
-                          int newWords,
-                          int durationSeconds,
-                          @NonNull String tip,
-                          @NonNull List<TutorCorrection> corrections,
-                          @NonNull List<String> vocabulary) {
-        this.topicId = topicId;
-        this.topicName = topicName;
+    private PracticeResult(String status, int score, int wordsPerMinute, int mistakes, List<String> newWords, String tip,
+                           List<TutorCorrection> corrections, @Nullable Integer deltaVsPrevious, @Nullable String levelUpTo,
+                           List<String> strengths, @Nullable String vocabComment) {
+        this.status = status;
         this.score = score;
         this.wordsPerMinute = wordsPerMinute;
         this.mistakes = mistakes;
-        this.newWords = newWords;
-        this.durationSeconds = durationSeconds;
+        this.newWords = Collections.unmodifiableList(newWords);
         this.tip = tip;
-        this.corrections = Collections.unmodifiableList(new ArrayList<>(corrections));
-        this.vocabulary = Collections.unmodifiableList(new ArrayList<>(vocabulary));
+        this.corrections = Collections.unmodifiableList(corrections);
+        this.deltaVsPrevious = deltaVsPrevious;
+        this.levelUpTo = levelUpTo;
+        this.strengths = Collections.unmodifiableList(strengths);
+        this.vocabComment = vocabComment;
     }
 
-    /** Tính điểm tạm theo độ lưu loát, số lượt nói và số lỗi. */
+    /** Dựng từ nhận xét của server. Trường thiếu thì lấy giá trị an toàn (0, danh sách rỗng), status lạ coi như FAILED. */
     @NonNull
-    public static PracticeResult from(@NonNull PracticeSession session) {
-        PracticeTopic topic = session.getTopic();
-        int minutes = Math.max(1, (int) Math.ceil(session.getElapsedSeconds() / 60.0));
-        int wpm = Math.round(session.getSpokenWords() / (float) minutes);
+    public static PracticeResult from(@NonNull AiFeedback feedback) {
+        String status = feedback.status == null ? FAILED : feedback.status;
+        if (!PENDING.equals(status) && !OK.equals(status) && !INSUFFICIENT.equals(status)) {
+            status = FAILED;
+        }
+        List<TutorCorrection> corrections = new ArrayList<>();
+        if (feedback.errors != null) {
+            for (AiFeedbackError error : feedback.errors) {
+                if (error != null && error.original != null && error.corrected != null) {
+                    corrections.add(new TutorCorrection(error.original, error.corrected, error.explanationVi == null ? "" : error.explanationVi));
+                }
+            }
+        }
+        List<String> words = new ArrayList<>();
+        if (feedback.newWords != null) {
+            for (AiNewWord word : feedback.newWords) {
+                if (word != null && word.word != null && !word.word.isEmpty()) {
+                    words.add(word.word);
+                }
+            }
+        }
+        List<String> strengths = new ArrayList<>();
+        if (feedback.strengths != null) {
+            for (String strength : feedback.strengths) {
+                if (strength != null && !strength.isEmpty()) {
+                    strengths.add(strength);
+                }
+            }
+        }
+        int score = feedback.scoreTotal == null ? 0 : Math.max(0, Math.min(100, feedback.scoreTotal));
+        int wpm = feedback.wpm == null ? 0 : (int) Math.round(feedback.wpm);
+        int mistakes = feedback.errorCount != null ? feedback.errorCount : corrections.size();
+        String levelUpTo = feedback.levelUp == null ? null : feedback.levelUp.toLevel;
+        return new PracticeResult(status, score, Math.max(0, wpm), Math.max(0, mistakes), words,
+                feedback.suggestion == null ? "" : feedback.suggestion, corrections, feedback.deltaVsPrevious, levelUpTo, strengths,
+                feedback.vocabCommentVi);
+    }
 
-        int score = 62
-                + Math.min(24, wpm / 5)
-                + Math.min(10, session.getUserTurnCount() * 2)
-                - session.getMistakeCount() * 3;
-        score = Math.max(40, Math.min(98, score));
+    public boolean isPending() {
+        return PENDING.equals(status);
+    }
 
-        return new PracticeResult(
-                topic.getId(),
-                topic.getName(),
-                score,
-                wpm,
-                session.getMistakeCount(),
-                topic.getVocabulary().size(),
-                (int) session.getElapsedSeconds(),
-                topic.getTip(),
-                session.getCorrections(),
-                topic.getVocabulary());
+    public boolean isOk() {
+        return OK.equals(status);
     }
 
     @NonNull
-    public String getTopicId() {
-        return topicId;
-    }
-
-    @NonNull
-    public String getTopicName() {
-        return topicName;
+    public String getStatus() {
+        return status;
     }
 
     public int getScore() {
@@ -96,13 +120,15 @@ public final class PracticeResult {
     }
 
     public int getNewWords() {
+        return newWords.size();
+    }
+
+    @NonNull
+    public List<String> getVocabulary() {
         return newWords;
     }
 
-    public int getDurationSeconds() {
-        return durationSeconds;
-    }
-
+    /** Gợi ý cải thiện (tiếng Việt, từ server); rỗng nếu không có. */
     @NonNull
     public String getTip() {
         return tip;
@@ -113,8 +139,25 @@ public final class PracticeResult {
         return corrections;
     }
 
+    /** Chênh điểm so với buổi trước cùng chủ đề (dương là tiến bộ); null nếu chưa có buổi trước. */
+    @Nullable
+    public Integer getDeltaVsPrevious() {
+        return deltaVsPrevious;
+    }
+
+    /** Trình độ mới nếu buổi này làm người học lên trình độ (ví dụ "B2"); null nếu không. */
+    @Nullable
+    public String getLevelUpTo() {
+        return levelUpTo;
+    }
+
     @NonNull
-    public List<String> getVocabulary() {
-        return vocabulary;
+    public List<String> getStrengths() {
+        return strengths;
+    }
+
+    @Nullable
+    public String getVocabComment() {
+        return vocabComment;
     }
 }

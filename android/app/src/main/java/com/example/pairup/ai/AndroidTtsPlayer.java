@@ -1,16 +1,23 @@
 package com.example.pairup.ai;
 
 import android.content.Context;
-import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
 
-/** Đọc câu của gia sư AI bằng TTS có sẵn trên máy. */
+/**
+ * Đọc lời của gia sư AI bằng TTS có sẵn trên máy. {@link #speak} thay hàng đợi bằng một câu; {@link #enqueue} nối thêm câu (gia sư đáp từng câu,
+ * câu nào xong là đọc ngay). {@link Listener#onDone} chỉ gọi khi CẢ HÀNG ĐỢI đã đọc xong; mọi callback chạy ở main thread.
+ */
 public final class AndroidTtsPlayer {
 
     public interface Listener {
@@ -20,13 +27,17 @@ public final class AndroidTtsPlayer {
         void onDone();
     }
 
-    private static final String UTTERANCE_ID = "pairup_practice_reply";
+    private static final String ID_PREFIX = "pairup_practice_reply_";
 
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final UtteranceTracker tracker = new UtteranceTracker();
+    private final AtomicInteger counter = new AtomicInteger();
     private final float rate;
     private TextToSpeech tts;
     private boolean ready;
     private boolean available;
-    private String pendingText;
+    /** Câu xin đọc trước khi TTS khởi tạo xong (giữ đúng thứ tự). */
+    private final List<String> pending = new ArrayList<>();
     private Listener listener;
 
     public AndroidTtsPlayer(@NonNull Context context, float rate) {
@@ -42,34 +53,54 @@ public final class AndroidTtsPlayer {
         return available;
     }
 
-    /** Đọc {@code text}; nếu TTS chưa khởi tạo xong thì đợi rồi đọc sau. */
+    /** Đọc {@code text}, bỏ các câu đang đọc hoặc đang chờ. Chưa khởi tạo xong thì đợi rồi đọc sau. */
     public void speak(@NonNull String text) {
+        submit(text, true);
+    }
+
+    /** Nối {@code text} vào cuối hàng đợi (không ngắt câu đang đọc). */
+    public void enqueue(@NonNull String text) {
+        submit(text, false);
+    }
+
+    private void submit(@NonNull String text, boolean flush) {
         String trimmed = text.trim();
         if (trimmed.isEmpty()) {
             return;
         }
         if (!ready) {
-            pendingText = trimmed;
+            if (flush) {
+                pending.clear();
+            }
+            pending.add(trimmed);
             return;
         }
-        if (!available) {
+        if (!available || tts == null) {
             return;
         }
+        String id = ID_PREFIX + counter.incrementAndGet();
+        boolean started = tracker.begin(id, flush);
         tts.setSpeechRate(rate);
-        tts.speak(trimmed, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID);
-        notifyStart();
+        tts.speak(trimmed, flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, id);
+        if (started) {
+            notifyStart();
+        }
     }
 
     public void stop() {
-        pendingText = null;
+        pending.clear();
+        boolean had = tracker.clear();
         if (tts != null) {
             tts.stop();
         }
-        notifyDone();
+        if (had) {
+            notifyDone();
+        }
     }
 
     public void shutdown() {
-        pendingText = null;
+        pending.clear();
+        tracker.clear();
         if (tts != null) {
             tts.stop();
             tts.shutdown();
@@ -77,6 +108,7 @@ public final class AndroidTtsPlayer {
         }
         ready = false;
         available = false;
+        listener = null;
     }
 
     private void onInitialized(int status) {
@@ -100,45 +132,53 @@ public final class AndroidTtsPlayer {
 
             @Override
             public void onDone(String utteranceId) {
-                if (UTTERANCE_ID.equals(utteranceId)) {
-                    notifyDone();
-                }
+                finished(utteranceId);
             }
 
             @Override
             public void onError(String utteranceId) {
-                notifyDone();
+                finished(utteranceId);
             }
 
             @Override
             public void onError(String utteranceId, int errorCode) {
-                notifyDone();
+                finished(utteranceId);
             }
 
             @Override
             public void onStop(String utteranceId, boolean interrupted) {
-                notifyDone();
+                finished(utteranceId);
             }
         });
         ready = true;
-        if (pendingText != null) {
-            String text = pendingText;
-            pendingText = null;
-            speak(text);
+        List<String> waiting = new ArrayList<>(pending);
+        pending.clear();
+        for (int i = 0; i < waiting.size(); i++) {
+            submit(waiting.get(i), i == 0);
+        }
+    }
+
+    private void finished(@Nullable String utteranceId) {
+        if (utteranceId != null && tracker.finish(utteranceId)) {
+            main.post(this::notifyDone);
         }
     }
 
     private void notifyStart() {
-        Listener current = listener;
-        if (current != null) {
-            current.onStart();
-        }
+        main.post(() -> {
+            Listener current = listener;
+            if (current != null) {
+                current.onStart();
+            }
+        });
     }
 
     private void notifyDone() {
-        Listener current = listener;
-        if (current != null) {
-            current.onDone();
-        }
+        main.post(() -> {
+            Listener current = listener;
+            if (current != null) {
+                current.onDone();
+            }
+        });
     }
 }

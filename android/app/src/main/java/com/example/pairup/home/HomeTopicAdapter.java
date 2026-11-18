@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * Dải chủ đề lướt ngang - dùng ở tab Trang chủ và ở gợi ý của trạng thái "Chưa đạt".
- * Bấm vào chủ đề hiện chưa có hành động (chờ chốt luồng luyện tập + backend).
+ * Bấm vào chủ đề mở màn chi tiết chủ đề. Danh sách đổi được ({@link #setTopics}) vì chủ đề tải từ server.
  */
 class HomeTopicAdapter extends RecyclerView.Adapter<HomeTopicAdapter.TopicViewHolder> {
 
@@ -23,12 +23,17 @@ class HomeTopicAdapter extends RecyclerView.Adapter<HomeTopicAdapter.TopicViewHo
         void onTopicClick(@NonNull HomeTopic topic);
     }
 
-    private final List<HomeTopic> topics;
+    private List<HomeTopic> topics;
     private final Listener listener;
 
     HomeTopicAdapter(@NonNull List<HomeTopic> topics, @NonNull Listener listener) {
         this.topics = topics;
         this.listener = listener;
+    }
+
+    void setTopics(@NonNull List<HomeTopic> newTopics) {
+        this.topics = newTopics;
+        notifyDataSetChanged();
     }
 
     @NonNull

@@ -9,6 +9,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.example.pairup.BuildConfig;
 import com.example.pairup.network.ApiClient;
+import com.example.pairup.network.ApiModels.AiEvent;
+import com.example.pairup.network.ApiModels.AiSayRequest;
+import com.example.pairup.network.ApiModels.AiSessionRef;
 import com.example.pairup.network.ApiModels.CallEvent;
 import com.example.pairup.network.ApiModels.DmEvent;
 import com.example.pairup.network.ApiModels.DmSendRequest;
@@ -62,6 +65,13 @@ public final class ChatRealtime {
 
         /** Một người bạn vừa online hoặc offline (kênh /user/queue/presence). Chỉ có với bạn bè đã cho phép hiện trạng thái. */
         default void onPresenceEvent(@NonNull PresenceEvent event) {
+        }
+
+        /**
+         * Sự kiện của gia sư AI ở kênh /user/queue/ai: ACK, REPLY_SENTENCE (từng câu, đến NGAY khi mô hình viết xong câu đó), REPLY_END, CORRECTION,
+         * HINT, INTERRUPTED, LIMIT_REACHED, ERROR. Các sự kiện của một lượt khớp theo {@code turnIndex}, không dựa vào thứ tự giữa ACK và REPLY_SENTENCE.
+         */
+        default void onAiEvent(@NonNull AiEvent event) {
         }
 
         /** Lỗi khi gửi ({@code details.clientMsgId} cho biết lỗi của tin nào), ví dụ BLOCKED, TOO_MANY_REQUESTS. */
@@ -177,6 +187,7 @@ public final class ChatRealtime {
         created.subscribe("match", "/user/queue/match");
         created.subscribe("session", "/user/queue/session");
         created.subscribe("presence", "/user/queue/presence");
+        created.subscribe("ai", "/user/queue/ai");
         return created;
     }
 
@@ -234,6 +245,30 @@ public final class ChatRealtime {
         }
     }
 
+    // ------------------------------------------------------------------ gia sư AI
+
+    /**
+     * Người học nói một lượt: gửi {@code /app/ai/say}. Trả {@code false} nếu chưa nối (lượt KHÔNG được gửi). Kết quả đến ở {@link Listener#onAiEvent}
+     * (ACK rồi lời đáp từng câu); lỗi (TURN_PENDING, SESSION_NOT_ACTIVE...) đến ở {@link Listener#onSendError} với {@code details.clientTurnId}.
+     */
+    public boolean sendAiSay(@NonNull String sessionId, @NonNull String text, @Nullable Double sttConfidence, @Nullable Double speakingSeconds,
+                             @NonNull String clientTurnId) {
+        PairUpStompClient current = client;
+        return current != null && current.send("/app/ai/say", gson.toJson(new AiSayRequest(sessionId, text, sttConfidence, speakingSeconds, clientTurnId)));
+    }
+
+    /** "Tôi nên nói gì?": gửi {@code /app/ai/hint}; gợi ý đến ở {@link Listener#onAiEvent} (HINT), mất vài giây khi do AI nghĩ. */
+    public boolean sendAiHint(@NonNull String sessionId) {
+        PairUpStompClient current = client;
+        return current != null && current.send("/app/ai/hint", gson.toJson(new AiSessionRef(sessionId)));
+    }
+
+    /** Ngắt gia sư đang nói/nghĩ: gửi {@code /app/ai/interrupt}; trả lời INTERRUPTED. */
+    public boolean sendAiInterrupt(@NonNull String sessionId) {
+        PairUpStompClient current = client;
+        return current != null && current.send("/app/ai/interrupt", gson.toJson(new AiSessionRef(sessionId)));
+    }
+
     // ------------------------------------------------------------------ nội bộ
 
     private void dispatch(String destination, String body) {
@@ -276,6 +311,13 @@ public final class ChatRealtime {
                 if (event != null && event.userId > 0) {
                     for (Listener l : listeners) {
                         l.onPresenceEvent(event);
+                    }
+                }
+            } else if (destination != null && destination.endsWith("/queue/ai")) {
+                AiEvent event = gson.fromJson(body, AiEvent.class);
+                if (event != null && event.type != null) {
+                    for (Listener l : listeners) {
+                        l.onAiEvent(event);
                     }
                 }
             } else if (destination != null && destination.endsWith("/queue/errors")) {

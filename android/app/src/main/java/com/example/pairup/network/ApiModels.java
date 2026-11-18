@@ -557,6 +557,25 @@ public final class ApiModels {
         public ProgressTotals totals;
         public List<ProgressDay> chart;       // cũ nhất ở đầu, đủ N ngày kết thúc ở hôm nay
         public LevelProgress level;
+        public ProgressSkills skills;         // kỹ năng so với tuần trước (có thể null với server cũ)
+    }
+
+    /** "Kỹ năng so với tuần trước": điểm trung bình các buổi AI có điểm. Tuần thiếu dữ liệu thì số tuần đó là null, change null khi thiếu một trong hai tuần. */
+    public static class ProgressSkills {
+        public Skill grammar;
+        public Skill vocabulary;
+        public Skill fluency;
+        public Skill pronunciation;
+        public int sessionsThisWeek;
+        public int sessionsLastWeek;
+        public String thisWeekStart;
+        public String lastWeekStart;
+    }
+
+    public static class Skill {
+        public Integer thisWeek;
+        public Integer lastWeek;
+        public Integer change;                // dương là tiến bộ
     }
 
     public static class ProgressToday {
@@ -631,5 +650,178 @@ public final class ApiModels {
         public Long conversationId;
         public String friendStatus;           // NONE, REQUEST_SENT, REQUEST_RECEIVED, FRIENDS
         public Integer myRating;              // 1 (👍), -1 (👎) hoặc null nếu chưa đánh giá
+    }
+
+    // ------------------------------------------------------------------ gia sư AI
+
+    /** Một chủ đề luyện với gia sư AI (GET /api/ai/scenarios và /recommended). */
+    public static class AiScenario {
+        public String id;                     // ordering_food
+        public String title;
+        public String level;                  // A1..C2
+        public List<String> goals;            // DAILY, TRAVEL, WORK, EXAM, FUN
+        public String setting;                // bối cảnh (tiếng Anh)
+        public String learnerGoal;
+        public String estimatedMinutes;       // "5-10"
+        public boolean countsForLevel;
+    }
+
+    public static class AiSession {
+        public String id;
+        public String scenarioId;
+        public String scenarioTitle;
+        public String scenarioLevel;
+        public boolean countsForLevel;
+        public String mode;
+        public String correctionMode;         // IMMEDIATE, END
+        public String status;                 // ACTIVE, ENDED, ABANDONED
+        public String startedAt;
+        public String endedAt;
+        public int speakingSeconds;
+        public int turnCount;
+        public String resumedFromId;
+    }
+
+    public static class StartAiSessionRequest {
+        public String scenario;
+        public String correctionMode;
+
+        public StartAiSessionRequest(String scenario, String correctionMode) {
+            this.scenario = scenario;
+            this.correctionMode = correctionMode;
+        }
+    }
+
+    public static class ResumeAiSessionRequest {
+        public String correctionMode;
+
+        public ResumeAiSessionRequest(String correctionMode) {
+            this.correctionMode = correctionMode;
+        }
+    }
+
+    /** Kết quả bắt đầu hoặc tiếp tục buổi: câu gia sư nói trước và số buổi còn lại hôm nay. */
+    public static class StartedAiSession {
+        public AiSession session;
+        public String openingLine;
+        public List<String> suggestedPhrases;
+        public int remainingToday;
+    }
+
+    public static class AiSessionPage {
+        public List<AiSession> items;
+        public boolean hasMore;
+    }
+
+    /** Nhận xét cuối buổi. status: PENDING (hỏi lại sau vài giây), OK, INSUFFICIENT (chưa đủ dữ liệu), FAILED. Điểm null khi status khác OK. */
+    public static class AiFeedback {
+        public String status;
+        public Integer scoreTotal;
+        public Integer scoreGrammar;
+        public Integer scoreVocab;
+        public Integer scoreFluency;
+        public Integer scorePronunciation;
+        public String label;
+        public Double wpm;
+        public Integer wordCount;
+        public Integer errorCount;
+        public List<AiFeedbackError> errors;
+        public String vocabCommentVi;
+        public List<AiNewWord> newWords;
+        public List<String> strengths;
+        public List<AiRecurringError> recurringErrors;
+        public String suggestion;
+        public Integer previousScore;
+        public Integer deltaVsPrevious;
+        public AiLevelUp levelUp;
+    }
+
+    public static class AiFeedbackError {
+        public String original;
+        public String corrected;
+        public String explanationVi;
+    }
+
+    public static class AiNewWord {
+        public String word;
+        public String meaningVi;
+        public String example;
+    }
+
+    public static class AiRecurringError {
+        public String type;
+        public String example;
+        public String tipVi;
+    }
+
+    public static class AiLevelUp {
+        public String fromLevel;
+        public String toLevel;
+    }
+
+    /** Bộ nhớ gia sư (GET /api/ai/memory): ghi chú của gia sư về người học. summary là TIẾNG ANH; null khi chưa có. */
+    public static class AiMemory {
+        public boolean enabled;
+        public String summary;
+        public List<String> frequentErrors;
+        public List<String> vocabToReview;
+        public List<String> interests;
+        public String updatedAt;
+    }
+
+    /** Nội dung gửi tới /app/ai/say. */
+    public static class AiSayRequest {
+        public String sessionId;
+        public String text;
+        public Double sttConfidence;          // 0..1, null nếu máy không cho
+        public Double speakingSeconds;
+        public String clientTurnId;
+
+        public AiSayRequest(String sessionId, String text, Double sttConfidence, Double speakingSeconds, String clientTurnId) {
+            this.sessionId = sessionId;
+            this.text = text;
+            this.sttConfidence = sttConfidence;
+            this.speakingSeconds = speakingSeconds;
+            this.clientTurnId = clientTurnId;
+        }
+    }
+
+    /** Nội dung gửi tới /app/ai/hint và /app/ai/interrupt. */
+    public static class AiSessionRef {
+        public String sessionId;
+
+        public AiSessionRef(String sessionId) {
+            this.sessionId = sessionId;
+        }
+    }
+
+    public static class AiHintSuggestion {
+        public String text;
+        public String noteVi;                 // có thể null (gợi ý lấy từ kịch bản)
+    }
+
+    /**
+     * Sự kiện ở /user/queue/ai: ACK, REPLY_SENTENCE, REPLY_END, CORRECTION, HINT, INTERRUPTED, LIMIT_REACHED, ERROR.
+     * Trường không dùng cho loại sự kiện đó là null (server bỏ khỏi JSON).
+     */
+    public static class AiEvent {
+        public String type;
+        public String sessionId;
+        public Integer turnIndex;
+        public String clientTurnId;
+        public Integer index;
+        public String text;
+        public Integer sentenceCount;
+        public String code;
+        public String message;
+        public String original;
+        public String corrected;
+        public String explanationVi;
+        public String errorType;
+        public List<String> phrases;
+        public String reason;
+        public Boolean cancelled;
+        public List<AiHintSuggestion> suggestions;
+        public String source;                 // AI hoặc SCENARIO (HINT)
     }
 }

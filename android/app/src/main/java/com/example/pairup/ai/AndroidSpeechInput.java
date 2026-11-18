@@ -8,6 +8,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 
@@ -27,7 +28,8 @@ public final class AndroidSpeechInput {
 
         void onPartial(@NonNull String text);
 
-        void onFinal(@NonNull String text);
+        /** {@code confidence} 0..1 theo bộ nhận dạng của máy; null nếu máy không cho biết. */
+        void onFinal(@NonNull String text, @Nullable Float confidence);
 
         void onError(int error);
     }
@@ -131,7 +133,9 @@ public final class AndroidSpeechInput {
                     ? null
                     : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
             String text = matches == null || matches.isEmpty() ? "" : matches.get(0);
-            callback.onFinal(text == null ? "" : text);
+            float[] scores = results == null ? null : results.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES);
+            Float confidence = scores != null && scores.length > 0 && scores[0] >= 0f && scores[0] <= 1f ? scores[0] : null;
+            callback.onFinal(text == null ? "" : text, confidence);
         }
 
         @Override
