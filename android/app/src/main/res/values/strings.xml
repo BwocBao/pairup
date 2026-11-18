@@ -230,6 +230,10 @@
     <string name="chat_appointment_cancelled">Đã hủy lịch</string>
     <string name="chat_appointment_cancel">Hủy</string>
     <string name="chat_appointment_change">Thay đổi</string>
+    <string name="chat_appointment_remind">Nhắc tôi</string>
+    <string name="chat_appointment_reminder_on">Đã bật nhắc</string>
+    <string name="chat_appointment_reminder_on_toast">Máy sẽ nhắc bạn trước giờ hẹn 10 phút</string>
+    <string name="chat_appointment_reminder_off_toast">Đã tắt nhắc</string>
     <string name="chat_appointment_cancelled_toast">Đã hủy lịch hẹn</string>
     <string name="chat_preview_appointment">Lịch hẹn luyện</string>
     <string name="chat_preview_appointment_cancelled">Đã hủy lịch hẹn</string>

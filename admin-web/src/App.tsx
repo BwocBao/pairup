@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 import { Loading } from "./components/ui";
+import AiPage from "./pages/AiPage";
 import DashboardPage from "./pages/DashboardPage";
 import FeedbackPage from "./pages/FeedbackPage";
 import LoginPage from "./pages/LoginPage";
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="feedback" element={<FeedbackPage />} />
         <Route path="topics" element={<TopicsPage />} />
         <Route path="scenarios" element={<ScenariosPage />} />
+        <Route path="ai" element={<AiPage />} />
         <Route path="system" element={<SystemPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

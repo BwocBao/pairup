@@ -90,7 +90,7 @@ export default function DashboardPage() {
           ) : (
             <Loading />
           )}
-          <p className="muted small">Số liệu AI sẽ có khi gia sư AI hoạt động.</p>
+          <p className="muted small">Số phút với AI tính từ các buổi luyện với gia sư AI đã kết thúc; độ trễ, lỗi và mô hình xem ở trang "Gia sư AI".</p>
         </section>
 
         <section className="card">

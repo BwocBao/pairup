@@ -165,6 +165,16 @@ public class ChatFragment extends Fragment {
                     public void onChangeAppointment(long atMillis) {
                         changeAppointment(atMillis);
                     }
+
+                    @Override
+                    public boolean isReminderSet(long atMillis) {
+                        return ReminderScheduler.hasAppointment(requireContext(), atMillis);
+                    }
+
+                    @Override
+                    public void onToggleReminder(long atMillis) {
+                        toggleReminder(atMillis);
+                    }
                 },
                 this::showMessageActions,
                 viewModel::onTranslate,
@@ -274,6 +284,7 @@ public class ChatFragment extends Fragment {
 
     /** Hiện các dòng mới: lần đầu và khi mình gửi thì cuộn xuống đáy; đang ở gần đáy thì bám đáy; vừa tải tin cũ thì giữ nguyên vị trí. */
     private void showRows(List<ChatMessage> rows) {
+        dropRemindersOfCancelledAppointments(rows);
         boolean nearBottom = adapter.getItemCount() == 0 || layoutManager.findLastVisibleItemPosition() >= adapter.getItemCount() - 2;
         ChatMessage last = rows.isEmpty() ? null : rows.get(rows.size() - 1);
         boolean mineJustSent = last != null && last.kind == ChatMessage.Kind.OUTGOING && last.status == ChatMessage.Status.SENDING;
@@ -660,6 +671,33 @@ public class ChatFragment extends Fragment {
         ReminderScheduler.cancelAppointment(requireContext(), atMillis);
         viewModel.sendAppointmentCancelled(atMillis);
         Toast.makeText(requireContext(), R.string.chat_appointment_cancelled_toast, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Bấm "Nhắc tôi" trên thẻ lịch hẹn của người kia: đặt nhắc trước 10 phút trên máy này, bấm lại thì gỡ. */
+    private void toggleReminder(long atMillis) {
+        if (ReminderScheduler.hasAppointment(requireContext(), atMillis)) {
+            ReminderScheduler.cancelAppointment(requireContext(), atMillis);
+            Toast.makeText(requireContext(), R.string.chat_appointment_reminder_off_toast, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!ReminderScheduler.addAppointment(requireContext(), atMillis, conversationName, true)) {
+            Toast.makeText(requireContext(), R.string.schedule_past, Toast.LENGTH_SHORT).show();
+        } else if (!ReminderScheduler.canNotify(requireContext())) {
+            Toast.makeText(requireContext(), R.string.reminder_need_permission, Toast.LENGTH_LONG).show();     // đã đặt nhưng máy đang chặn thông báo của app
+        } else {
+            Toast.makeText(requireContext(), R.string.chat_appointment_reminder_on_toast, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Người kia hủy lịch hẹn mà máy này đã đặt nhắc cho lịch đó thì gỡ nhắc (không thì tới giờ vẫn đổ chuông cho buổi đã hủy). */
+    private void dropRemindersOfCancelledAppointments(List<ChatMessage> rows) {
+        for (ChatMessage m : rows) {
+            if (m.appointmentAtMillis > 0
+                    && ChatAppointment.shouldDropReminder(m.mine, m.appointmentCancelled, m.appointmentAtMillis,
+                    ReminderScheduler.hasAppointment(requireContext(), m.appointmentAtMillis))) {
+                ReminderScheduler.cancelAppointment(requireContext(), m.appointmentAtMillis);
+            }
+        }
     }
 
     /** Mở lại màn Hẹn lịch với ngày/giờ của lịch đang có để người dùng chọn lại. */

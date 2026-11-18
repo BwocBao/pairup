@@ -46,6 +46,17 @@ export function formatDuration(seconds: number | null | undefined): string {
   return `${s} giây`;
 }
 
+/** 850 thành "850 ms"; 1450 thành "1,45 giây"; 12000 thành "12 giây"; null thành "-". */
+export function formatMillis(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined) {
+    return "-";
+  }
+  if (ms < 1000) {
+    return `${Math.round(ms)} ms`;
+  }
+  return `${(ms / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} giây`;
+}
+
 /** 0.625 thành "62,5%"; null thành "-". */
 export function formatPercent(rate: number | null | undefined): string {
   if (rate === null || rate === undefined) {

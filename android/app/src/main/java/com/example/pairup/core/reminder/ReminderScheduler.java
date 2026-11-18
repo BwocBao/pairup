@@ -133,6 +133,16 @@ public final class ReminderScheduler {
         return true;
     }
 
+    /** Máy này đã đặt nhắc cho lịch hẹn lúc {@code appointmentMillis} chưa (để thẻ lịch hẹn của người nhận hiện "Đã bật nhắc"). */
+    public static boolean hasAppointment(@NonNull Context context, long appointmentMillis) {
+        for (Appointment a : loadAppointments(context.getApplicationContext())) {
+            if (a.atMillis == appointmentMillis) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Hủy một lịch hẹn (nút "Hủy" trên thẻ lịch hẹn trong đoạn chat): bỏ báo thức đã đặt,
      * xóa khỏi danh sách đã lưu và gỡ thông báo nếu lịch đang đổ chuông.

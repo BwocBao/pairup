@@ -1,5 +1,6 @@
 import { api } from "./client";
 import type {
+  AiMetrics,
   DailyPoint,
   FeedbackPage,
   LogPage,
@@ -69,4 +70,5 @@ export const metricsApi = {
   matching: (days: number) => api.get<MatchingMetrics>("/api/admin/metrics/matching", { days }),
   safety: (days: number) => api.get<SafetyMetrics>("/api/admin/metrics/safety", { days }),
   system: () => api.get<SystemMetrics>("/api/admin/metrics/system"),
+  ai: (days: number) => api.get<AiMetrics>("/api/admin/metrics/ai", { days }),
 };

@@ -333,3 +333,50 @@ export interface SafetyMetrics {
   reportsByStatus: Record<ReportStatus, number>;
   bannedByDay: { date: string; count: number }[];
 }
+
+/** Thời gian (mili giây): trung bình, p50, p95; null khi chưa có mẫu. */
+export interface LatencyStats {
+  avg: number | null;
+  p50: number | null;
+  p95: number | null;
+}
+
+/** Số đo một việc gọi mô hình (gợi ý, bộ nhớ) từ nhật ký gọi mô hình; `limited` chỉ có ở gợi ý (xin gợi ý khi buổi đã hết lượt dùng AI). */
+export interface CallStats {
+  calls: number;
+  ok: number;
+  invalid: number;
+  error: number;
+  limited: number;
+  failRate: number | null;
+  latencyMs: LatencyStats;
+}
+
+/** Theo dõi gia sư AI (`GET /api/admin/metrics/ai`). Tỉ lệ từ 0 đến 1, null khi chưa có mẫu. */
+export interface AiMetrics {
+  days: number;
+  sessions: { total: number; active: number; ended: number; abandoned: number; resumed: number; learners: number; avgTurns: number | null };
+  replies: {
+    done: number;
+    failed: number;
+    cancelled: number;
+    errorRate: number | null;
+    latencyMs: LatencyStats;
+    ttftMs: LatencyStats;
+    tokensIn: number;
+    tokensOut: number;
+    avgTokensPerSecond: number | null;
+  };
+  corrections: { done: number; failed: number; pending: number; failRate: number | null };
+  feedbacks: { ok: number; insufficient: number; failed: number; failRate: number | null };
+  hints: CallStats;
+  memory: CallStats;
+  models: { provider: string; model: string; replies: number; avgLatencyMs: number | null; avgTtftMs: number | null }[];
+  promptVersions: { version: string; replies: number }[];
+  quota: {
+    sessionsToday: number;
+    perUserDailyLimit: number;
+    usersAtLimitToday: number;
+    llmCallsToday: { model: string; calls: number; dailyBudget: number }[];
+  };
+}

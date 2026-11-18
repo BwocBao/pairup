@@ -10,6 +10,7 @@ const NAV: [string, string][] = [
   ["/feedback", "Góp ý"],
   ["/topics", "Chủ đề"],
   ["/scenarios", "Kịch bản AI"],
+  ["/ai", "Gia sư AI"],
   ["/system", "Hệ thống"],
 ];
 

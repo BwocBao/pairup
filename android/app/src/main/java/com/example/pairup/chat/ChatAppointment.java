@@ -65,6 +65,21 @@ public final class ChatAppointment {
         }
     }
 
+    /**
+     * Thẻ lịch hẹn có hiện nút "Nhắc tôi" không: chỉ thẻ do NGƯỜI KIA gửi (thẻ của mình đã đặt nhắc lúc hẹn), chưa bị hủy, và giờ hẹn còn ở phía trước.
+     */
+    public static boolean canRemind(boolean mine, boolean cancelled, long atMillis, long nowMillis) {
+        return !mine && !cancelled && atMillis > nowMillis;
+    }
+
+    /**
+     * Người kia vừa hủy lịch hẹn lúc {@code atMillis} (tin hủy không phải của mình) mà máy này đã đặt nhắc cho lịch đó thì phải gỡ nhắc, không thì tới giờ
+     * máy vẫn đổ chuông cho một buổi đã hủy. Tin hủy do chính mình gửi đã được gỡ nhắc lúc bấm "Hủy" nên không tính ở đây.
+     */
+    public static boolean shouldDropReminder(boolean mine, boolean cancelled, long atMillis, boolean reminderSet) {
+        return !mine && cancelled && atMillis > 0 && reminderSet;
+    }
+
     /** Đoạn xem trước cho danh sách cuộc trò chuyện / thông báo đẩy. */
     @NonNull
     public static String preview(@NonNull Context context, @NonNull Appointment appointment) {

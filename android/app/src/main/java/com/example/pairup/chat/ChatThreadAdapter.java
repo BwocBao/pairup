@@ -56,11 +56,17 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         void onTranslate(@NonNull ChatMessage message);
     }
 
-    /** Hai hành động trên thẻ lịch hẹn của chính mình. */
+    /** Hành động trên thẻ lịch hẹn: hủy và đổi lịch của chính mình; bật hoặc tắt nhắc cho lịch của người kia. */
     public interface OnAppointmentActionListener {
         void onCancelAppointment(long atMillis);
 
         void onChangeAppointment(long atMillis);
+
+        /** Máy này đã đặt nhắc cho lịch hẹn lúc {@code atMillis} chưa. */
+        boolean isReminderSet(long atMillis);
+
+        /** Bấm "Nhắc tôi" trên thẻ của người kia: đặt nhắc nếu chưa có, gỡ nếu đã có. */
+        void onToggleReminder(long atMillis);
     }
 
     private static final DiffUtil.ItemCallback<ChatMessage> DIFF = new DiffUtil.ItemCallback<ChatMessage>() {
@@ -524,6 +530,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         private final TextView footer;
         private final View cancel;
         private final View change;
+        private final TextView remind;
         private final OnAppointmentActionListener listener;
 
         AppointmentViewHolder(@NonNull View itemView, @NonNull OnAppointmentActionListener listener) {
@@ -536,6 +543,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
             footer = itemView.findViewById(R.id.tv_appointment_booked);
             cancel = itemView.findViewById(R.id.tv_appointment_cancel);
             change = itemView.findViewById(R.id.tv_appointment_change);
+            remind = itemView.findViewById(R.id.tv_appointment_remind);
         }
 
         void bind(@NonNull ChatMessage message) {
@@ -566,6 +574,21 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                     listener.onChangeAppointment(atMillis);
                 }
             });
+
+            // Thẻ do người kia gửi: nút "Nhắc tôi" để máy này cũng đổ chuông trước giờ hẹn (thẻ của mình đã có chuông từ lúc đặt lịch).
+            boolean remindable = ChatAppointment.canRemind(message.mine, message.appointmentCancelled, atMillis, System.currentTimeMillis());
+            remind.setVisibility(remindable ? View.VISIBLE : View.GONE);
+            if (remindable) {
+                showReminderState(listener.isReminderSet(atMillis));
+                remind.setOnClickListener(v -> {
+                    listener.onToggleReminder(atMillis);
+                    showReminderState(listener.isReminderSet(atMillis));
+                });
+            }
+        }
+
+        private void showReminderState(boolean set) {
+            remind.setText(set ? R.string.chat_appointment_reminder_on : R.string.chat_appointment_remind);
         }
     }
 }

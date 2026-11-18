@@ -204,6 +204,10 @@ a:hover {
 .stat-bad .stat-value {
   color: var(--bad);
 }
+tr.row-warn td {
+  color: var(--warn);
+  font-weight: 600;
+}
 .kv {
   display: grid;
   grid-template-columns: minmax(120px, 45%) 1fr;

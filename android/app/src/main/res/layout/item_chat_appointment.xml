@@ -152,6 +152,19 @@
                 android:textSize="11sp" />
 
             <TextView
+                android:id="@+id/tv_appointment_remind"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/inter_regular"
+                android:padding="4dp"
+                android:text="@string/chat_appointment_remind"
+                android:textColor="@color/appointment_change"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tv_appointment_cancel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

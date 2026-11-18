@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_LABEL, formatDateTime, formatDuration, formatPercent, label, shortDate } from "./format";
+import { ACTION_LABEL, formatDateTime, formatDuration, formatMillis, formatPercent, label, shortDate } from "./format";
 
 describe("formatDuration", () => {
   it.each([
@@ -14,6 +14,21 @@ describe("formatDuration", () => {
     [-5, "0 giây"],
   ])("%s thành %s", (input, expected) => {
     expect(formatDuration(input as number | null | undefined)).toBe(expected);
+  });
+});
+
+describe("formatMillis", () => {
+  it.each([
+    [null, "-"],
+    [undefined, "-"],
+    [0, "0 ms"],
+    [850, "850 ms"],
+    [999.4, "999 ms"],
+    [1000, "1 giây"],
+    [1450, "1,45 giây"],
+    [12000, "12 giây"],
+  ])("%s thành %s", (input, expected) => {
+    expect(formatMillis(input as number | null | undefined)).toBe(expected);
   });
 });
 
