@@ -475,6 +475,128 @@ class AiConversationTest extends MessagingTestBase {
         assertThat(ws.awaitEvent("REPLY_END", WAIT)).isNotNull();
     }
 
+    // ------------------------------------------------------------------ truyền luồng
+
+    private String replyStatus(UUID session, int turn) {
+        return jdbc.queryForObject("select reply_status from ai_turn where session_id = ? and turn_index = ?", String.class, session, turn);
+    }
+
+    @Test
+    @DisplayName("Truyền luồng: câu đầu tới app NGAY khi xong (lúc mô hình còn đang viết, lượt còn PENDING), các câu sau theo thứ tự, REPLY_END sau khi đã ghi lời đáp đầy đủ")
+    void theFirstSentenceArrivesWhileTheModelIsStillWriting() throws Exception {
+        Account me = learner();
+        UUID session = startSession(me);
+        AiSocket ws = connect(me);
+        llm.streamChunks("Nice to meet you.", " Where are you from?", " I live in Hanoi!");
+        llm.streamChunkDelay(1200);
+
+        ws.say(session, "Hello, my name is Linh", 0.9, 4.5, "t-1");
+
+        assertThat(ws.awaitEvent("ACK", WAIT)).isNotNull();
+        String first = ws.awaitEvent("REPLY_SENTENCE", WAIT);
+        assertThat(first).isNotNull();
+        assertThat(str(first, "$.text")).isEqualTo("Nice to meet you.");
+        assertThat(num(first, "$.index")).isZero();
+        assertThat(replyStatus(session, 0)).as("mô hình chưa viết xong mà câu đầu đã tới app").isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("select ai_reply is null from ai_turn where session_id = ? and turn_index = 0", Boolean.class, session)).isTrue();
+
+        String second = ws.awaitEvent("REPLY_SENTENCE", WAIT);
+        String third = ws.awaitEvent("REPLY_SENTENCE", WAIT);
+        String end = ws.awaitEvent("REPLY_END", WAIT);
+        assertThat(str(second, "$.text")).isEqualTo("Where are you from?");
+        assertThat(str(third, "$.text")).isEqualTo("I live in Hanoi!");
+        assertThat(num(second, "$.index")).isEqualTo(1);
+        assertThat(num(third, "$.index")).isEqualTo(2);
+        assertThat(str(end, "$.text")).isEqualTo("Nice to meet you. Where are you from? I live in Hanoi!");
+        assertThat(num(end, "$.sentenceCount")).isEqualTo(3);
+        assertThat(replyStatus(session, 0)).isEqualTo("DONE");
+        assertThat(jdbc.queryForObject("select ai_reply from ai_turn where session_id = ? and turn_index = 0", String.class, session)).isEqualTo("Nice to meet you. Where are you from? I live in Hanoi!");
+        assertThat(llm.calls()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Chữ về cắt giữa câu và giữa dấu câu: các câu tới app vẫn đúng như khi tách cả lời đáp")
+    void chunksCutInsideSentencesStillGiveWholeSentences() throws Exception {
+        Account me = learner();
+        UUID session = startSession(me);
+        AiSocket ws = connect(me);
+        llm.streamChunks("Nice to me", "et you", ". Where ar", "e you from", "? I live", " in Hanoi!");
+
+        ws.say(session, "Hello");
+
+        List<String> sentences = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            sentences.add(str(ws.awaitEvent("REPLY_SENTENCE", WAIT), "$.text"));
+        }
+        assertThat(sentences).containsExactly("Nice to meet you.", "Where are you from?", "I live in Hanoi!");
+        assertThat(num(ws.awaitEvent("REPLY_END", WAIT), "$.sentenceCount")).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Ngắt giữa lúc gia sư đang nói: các câu sau không bao giờ tới app, không có REPLY_END, lượt CANCELLED và không lưu lời đáp; nói tiếp được")
+    void interruptingWhileTheTutorIsStreamingStopsTheRest() throws Exception {
+        Account me = learner();
+        UUID session = startSession(me);
+        AiSocket ws = connect(me);
+        llm.streamChunks("First sentence.", " Second sentence.", " Third sentence.", " Fourth sentence.", " Fifth sentence.");
+        llm.streamChunkDelay(700);
+
+        ws.say(session, "Tell me a long story");
+        assertThat(str(ws.awaitEvent("REPLY_SENTENCE", WAIT), "$.text")).isEqualTo("First sentence.");
+        ws.interrupt(session);
+
+        String interrupted = ws.awaitEvent("INTERRUPTED", WAIT);
+        assertThat(JsonPath.<Boolean>read(interrupted, "$.cancelled")).isTrue();
+        List<String> after = ws.drainEvents(Duration.ofMillis(3500)).stream().map(e -> str(e, "$.type")).toList();
+        assertThat(after).as("không còn câu nào, không REPLY_END").doesNotContain("REPLY_SENTENCE", "REPLY_END");
+        assertThat(replyStatus(session, 0)).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("select ai_reply is null from ai_turn where session_id = ? and turn_index = 0", Boolean.class, session)).isTrue();
+
+        llm.streamChunks();
+        ws.say(session, "Never mind");
+        assertThat(num(ws.awaitEvent("ACK", WAIT), "$.turnIndex")).isEqualTo(1);
+        assertThat(ws.awaitEvent("REPLY_END", WAIT)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Luồng đứt SAU khi đã phát câu: KHÔNG thử lại (sẽ phát trùng); giữ phần đã phát làm lời đáp, REPLY_END kèm đúng phần đó, lượt DONE, chỉ gọi mô hình một lần")
+    void aStreamThatBreaksAfterSomeSentencesKeepsWhatWasSent() throws Exception {
+        Account me = learner();
+        UUID session = startSession(me);
+        AiSocket ws = connect(me);
+        llm.streamChunks("Nice to meet you.", " Where are you", " from? I live in Hanoi.");
+        llm.failStreamAfter(2);
+
+        ws.say(session, "Hello");
+
+        assertThat(str(ws.awaitEvent("REPLY_SENTENCE", WAIT), "$.text")).isEqualTo("Nice to meet you.");
+        String end = ws.awaitEvent("REPLY_END", WAIT);
+        assertThat(end).isNotNull();
+        assertThat(str(end, "$.text")).isEqualTo("Nice to meet you.");
+        assertThat(num(end, "$.sentenceCount")).isEqualTo(1);
+        assertThat(replyStatus(session, 0)).isEqualTo("DONE");
+        assertThat(jdbc.queryForObject("select ai_reply from ai_turn where session_id = ? and turn_index = 0", String.class, session)).isEqualTo("Nice to meet you.");
+        assertThat(ws.drainEvents(Duration.ofMillis(800))).extracting(e -> str(e, "$.type")).as("không phát trùng, không báo lỗi").doesNotContain("REPLY_SENTENCE", "ERROR");
+        assertThat(llm.calls()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Luồng đứt TRƯỚC khi phát được câu nào: thử lại cả việc như cũ (phát nguyên vẹn lần sau)")
+    void aStreamThatBreaksBeforeAnySentenceIsRetried() throws Exception {
+        Account me = learner();
+        UUID session = startSession(me);
+        AiSocket ws = connect(me);
+        llm.streamChunks("Only one long sentence without an ending", " yet");
+        llm.failStreamAfter(1);
+
+        ws.say(session, "Hello");
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> llm.calls() >= 3);
+        assertThat(ws.awaitEvent("ERROR", WAIT)).as("hết lần thử mới báo lỗi, không có câu nào đã phát").isNotNull();
+        assertThat(replyStatus(session, 0)).isEqualTo("FAILED");
+        assertThat(ws.drainEvents(Duration.ofMillis(500))).extracting(e -> str(e, "$.type")).doesNotContain("REPLY_SENTENCE", "REPLY_END");
+    }
+
     // ------------------------------------------------------------------ ngắt lời
 
     @Test
@@ -552,37 +674,82 @@ class AiConversationTest extends MessagingTestBase {
 
     // ------------------------------------------------------------------ gợi ý
 
+    private List<String> scenarioPhrases(UUID session) {
+        return jdbc.queryForList("""
+                select e from ai_session s join scenario sc on sc.id = s.scenario_id,
+                     jsonb_array_elements_text(sc.suggested_phrases) with ordinality as t(e, n) where s.id = ? order by n""", String.class, session);
+    }
+
+    private static List<String> texts(String hint) {
+        return JsonPath.read(hint, "$.suggestions[*].text");
+    }
+
     @Test
-    @DisplayName("Gợi ý: tối đa 3 mẫu câu của chủ đề mà người học chưa dùng; câu đã nói thì không gợi lại")
-    void hintReturnsUnusedSuggestedPhrases() throws Exception {
+    @DisplayName("Gợi ý bằng AI: AI nhận trình độ, tên tình huống và CÂU GIA SƯ VỪA NÓI (câu mở đầu ở lượt đầu, rồi lời đáp gần nhất); app nhận text, noteVi và source = AI")
+    void hintAsksTheAiAboutTheTutorsLastLine() throws Exception {
         Account me = learner();
         UUID session = startSession(me);
         AiSocket ws = connect(me);
-        List<String> all = jdbc.queryForList("""
-                select e from ai_session s join scenario sc on sc.id = s.scenario_id,
-                     jsonb_array_elements_text(sc.suggested_phrases) with ordinality as t(e, n) where s.id = ? order by n""", String.class, session);
+        String opening = jdbc.queryForObject("select sc.opening_line from ai_session s join scenario sc on sc.id = s.scenario_id where s.id = ?", String.class, session);
+
+        ws.hint(session);
+        String first = ws.awaitEvent("HINT", WAIT);
+
+        assertThat(first).isNotNull();
+        assertThat(str(first, "$.source")).isEqualTo("AI");
+        assertThat(str(first, "$.sessionId")).isEqualTo(session.toString());
+        assertThat(texts(first)).containsExactly("I would like a table for two, please.", "What do you recommend?", "Could I see the menu?");
+        assertThat(JsonPath.<List<String>>read(first, "$.suggestions[*].noteVi")).containsExactly("Đặt bàn", "Hỏi món", "Xin thực đơn");
+        assertThat(JsonPath.<List<String>>read(first, "$.phrases")).as("phrases giữ cho app bản cũ").containsExactlyElementsOf(texts(first));
+        assertThat(llm.suggestRequests().get(0).level()).isEqualTo("B1");
+        assertThat(llm.suggestRequests().get(0).previousAiLine()).isEqualTo(opening);
+        assertThat(llm.suggestRequests().get(0).scenarioTitle()).isNotBlank();
+        assertThat(llm.suggestRequests().get(0).maxWords()).isEqualTo(15);
+
+        llm.replyText("What would you like to drink?");
+        ws.say(session, "A table for two please", null, null, "t1");
+        assertThat(ws.awaitEvent("REPLY_END", WAIT)).isNotNull();
+        ws.hint(session);
+        assertThat(ws.awaitEvent("HINT", WAIT)).isNotNull();
+        assertThat(llm.suggestRequests().get(1).previousAiLine()).isEqualTo("What would you like to drink?");
+
+        llm.replyText("And what about dessert?");
+        ws.say(session, "Just water please", null, null, "t2");
+        assertThat(ws.awaitEvent("REPLY_END", WAIT)).isNotNull();
+        ws.hint(session);
+        assertThat(ws.awaitEvent("HINT", WAIT)).isNotNull();
+        assertThat(llm.suggestRequests().get(2).previousAiLine()).as("lời đáp GẦN NHẤT, không phải lời đáp đầu tiên").isEqualTo("And what about dessert?");
+    }
+
+    @Test
+    @DisplayName("AI lỗi: gợi ý rơi về tối đa 3 mẫu câu của kịch bản mà người học chưa dùng (source = SCENARIO, không có noteVi); câu đã nói thì không gợi lại")
+    void hintFallsBackToUnusedScenarioPhrasesWhenTheAiFails() throws Exception {
+        Account me = learner();
+        UUID session = startSession(me);
+        AiSocket ws = connect(me);
+        llm.alwaysFailSuggest();
+        List<String> all = scenarioPhrases(session);
         assertThat(all.size()).isGreaterThanOrEqualTo(4);
 
         ws.hint(session);
         String first = ws.awaitEvent("HINT", WAIT);
-        assertThat(first).isNotNull();
-        assertThat(JsonPath.<List<String>>read(first, "$.phrases")).containsExactlyElementsOf(all.subList(0, 3));
-        assertThat(str(first, "$.sessionId")).isEqualTo(session.toString());
+        assertThat(str(first, "$.source")).isEqualTo("SCENARIO");
+        assertThat(texts(first)).containsExactlyElementsOf(all.subList(0, 3));
+        assertThat(JsonPath.<java.util.Map<String, Object>>read(first, "$.suggestions[0]")).doesNotContainKey("noteVi");
 
         ws.say(session, all.get(0).toUpperCase() + "!!");                   // nói đúng mẫu đầu (khác hoa thường và dấu câu)
         assertThat(ws.awaitEvent("REPLY_END", WAIT)).isNotNull();
         ws.hint(session);
         String second = ws.awaitEvent("HINT", WAIT);
-        assertThat(JsonPath.<List<String>>read(second, "$.phrases")).as("mẫu đã dùng không gợi lại").doesNotContain(all.get(0)).containsExactlyElementsOf(all.subList(1, 4));
+        assertThat(texts(second)).as("mẫu đã dùng không gợi lại").doesNotContain(all.get(0)).containsExactlyElementsOf(all.subList(1, 4));
     }
 
     @Test
-    void hintIsEmptyWhenEveryPhraseWasUsed() throws Exception {
+    void hintIsEmptyWhenTheAiFailsAndEveryPhraseWasUsed() throws Exception {
         Account me = learner();
         UUID session = startSession(me);
-        List<String> all = jdbc.queryForList("""
-                select e from ai_session s join scenario sc on sc.id = s.scenario_id,
-                     jsonb_array_elements_text(sc.suggested_phrases) with ordinality as t(e, n) where s.id = ? order by n""", String.class, session);
+        llm.alwaysFailSuggest();
+        List<String> all = scenarioPhrases(session);
         for (int i = 0; i < all.size(); i++) {
             jdbc.update("insert into ai_turn (session_id, turn_index, learner_text) values (?, ?, ?)", session, i, all.get(i));
         }
@@ -591,7 +758,92 @@ class AiConversationTest extends MessagingTestBase {
         ws.hint(session);
 
         String hint = ws.awaitEvent("HINT", WAIT);
-        assertThat(JsonPath.<List<String>>read(hint, "$.phrases")).isEmpty();
+        assertThat(texts(hint)).isEmpty();
+        assertThat(str(hint, "$.source")).isEqualTo("SCENARIO");
+    }
+
+    private List<String> hintLog() {
+        return jdbc.queryForList("select outcome from ai_call_log where kind = 'HINT' order by id", String.class);
+    }
+
+    @Test
+    @DisplayName("Nhật ký gọi mô hình của gợi ý: OK (kèm nhà cung cấp, mô hình, phiên bản lời dặn, độ trễ), INVALID, ERROR và LIMIT (không gọi mô hình); không ghi người dùng hay nội dung")
+    void everyHintCallIsLogged() throws Exception {
+        Account me = learner();
+        UUID session = startSession(me);
+        AiSocket ws = connect(me);
+
+        ws.hint(session);
+        assertThat(ws.awaitEvent("HINT", WAIT)).isNotNull();
+        assertThat(hintLog()).containsExactly("OK");
+        var row = jdbc.queryForMap("select provider, model_name, prompt_version, latency_ms from ai_call_log where kind = 'HINT'");
+        assertThat(row.get("provider")).isEqualTo("FAKE");
+        assertThat(row.get("model_name")).isEqualTo("test-model");
+        assertThat(row.get("prompt_version")).isEqualTo("test-1");
+        assertThat(((Number) row.get("latency_ms")).intValue()).isGreaterThanOrEqualTo(0);
+
+        llm.suggestReplies("not json", "{\"suggestions\":[{\"text\":\"Okay then.\"}]}");
+        ws.hint(session);
+        assertThat(ws.awaitEvent("HINT", WAIT)).isNotNull();
+        assertThat(hintLog()).as("sai định dạng một lần rồi đúng: hai lượt gọi").containsExactly("OK", "INVALID", "OK");
+
+        llm.alwaysFailSuggest();
+        ws.hint(session);
+        assertThat(ws.awaitEvent("HINT", WAIT)).isNotNull();
+        assertThat(hintLog()).endsWith("ERROR");
+        assertThat(jdbc.queryForMap("select provider, latency_ms is not null as timed from ai_call_log where outcome = 'ERROR'")).containsEntry("provider", null).containsEntry("timed", true);
+
+        for (int i = 0; i < 2; i++) {        // đã dùng 3 lượt AI của buổi (một hint gọi lại vì sai định dạng vẫn tính một); thêm 2 lần (AI vẫn lỗi) là hết 5
+            ws.hint(session);
+            assertThat(ws.awaitEvent("HINT", WAIT)).isNotNull();
+        }
+        ws.hint(session);
+        assertThat(ws.awaitEvent("HINT", WAIT)).isNotNull();
+        assertThat(hintLog()).endsWith("LIMIT");
+        assertThat(jdbc.queryForObject("select count(*) from ai_call_log where outcome = 'LIMIT' and latency_ms is null and model_name is null", Integer.class)).isPositive();
+        assertThat(jdbc.queryForObject("select count(*) from information_schema.columns where table_name = 'ai_call_log' and column_name in ('user_id', 'session_id', 'text', 'content')",
+                Integer.class)).as("nhật ký chỉ có số đo, không có người dùng hay nội dung").isZero();
+    }
+
+    @Test
+    @DisplayName("Mỗi buổi chỉ dùng AI gợi ý tối đa 5 lần (mỗi lần tốn một lượt gọi mô hình); từ lần thứ 6 chỉ còn mẫu câu của kịch bản, không gọi AI nữa, không báo lỗi")
+    void aiHintsAreLimitedPerSession() throws Exception {
+        Account me = learner();
+        UUID session = startSession(me);
+        AiSocket ws = connect(me);
+
+        for (int i = 0; i < 5; i++) {
+            ws.hint(session);
+            assertThat(str(ws.awaitEvent("HINT", WAIT), "$.source")).as("lần %d", i + 1).isEqualTo("AI");
+        }
+        ws.hint(session);
+        String sixth = ws.awaitEvent("HINT", WAIT);
+
+        assertThat(str(sixth, "$.source")).isEqualTo("SCENARIO");
+        assertThat(texts(sixth)).containsExactlyElementsOf(scenarioPhrases(session).subList(0, 3));
+        assertThat(llm.suggestCalls()).isEqualTo(5);
+        assertThat(jdbc.queryForObject("select hint_count from ai_session where id = ?", Integer.class, session)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("AI trả sai định dạng: thử lại một lần (lần hai đúng thì dùng); sai cả hai lần thì rơi về mẫu câu của kịch bản")
+    void aMalformedHintIsRetriedOnceThenFallsBack() throws Exception {
+        Account me = learner();
+        UUID session = startSession(me);
+        AiSocket ws = connect(me);
+
+        llm.suggestReplies("Sure! Here are some ideas", "{\"suggestions\":[{\"text\":\"Yes, that sounds good.\"}]}");
+        ws.hint(session);
+        String retried = ws.awaitEvent("HINT", WAIT);
+        assertThat(str(retried, "$.source")).isEqualTo("AI");
+        assertThat(texts(retried)).containsExactly("Yes, that sounds good.");
+        assertThat(llm.suggestCalls()).isEqualTo(2);
+
+        llm.suggestReplies("not json", "{\"suggestions\":[]}");
+        ws.hint(session);
+        String fallback = ws.awaitEvent("HINT", WAIT);
+        assertThat(str(fallback, "$.source")).isEqualTo("SCENARIO");
+        assertThat(llm.suggestCalls()).isEqualTo(4);
     }
 
     // ------------------------------------------------------------------ giới hạn buổi

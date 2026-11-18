@@ -29,8 +29,14 @@ final class FakeGeminiServer implements AutoCloseable {
         }
     }
 
-    /** Một câu trả lời đã đặt: mã HTTP, nội dung, độ trễ trước khi trả (mili giây). */
-    record Reply(int status, String body, long delayMs) {
+    /**
+     * Một câu trả lời đã đặt: mã HTTP, nội dung, độ trễ trước khi trả (mili giây). Nếu {@code sse} khác null thì trả LUỒNG sự kiện ({@code text/event-stream}): mỗi phần tử là JSON của một
+     * sự kiện, cách nhau {@code gapMs}; {@code hangAfter} thì sau sự kiện cuối cứ treo (không đóng) để thử quá hạn giữa chừng.
+     */
+    record Reply(int status, String body, long delayMs, List<String> sse, long gapMs, boolean hangAfter) {
+        Reply(int status, String body, long delayMs) {
+            this(status, body, delayMs, null, 0, false);
+        }
     }
 
     private final HttpServer server;
@@ -83,6 +89,10 @@ final class FakeGeminiServer implements AutoCloseable {
                 Thread.currentThread().interrupt();
             }
         }
+        if (reply.sse() != null) {
+            stream(ex, reply);
+            return;
+        }
         byte[] out = reply.body().getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
         try {
@@ -95,7 +105,64 @@ final class FakeGeminiServer implements AutoCloseable {
         }
     }
 
+    private void stream(HttpExchange ex, Reply reply) throws IOException {
+        ex.getResponseHeaders().add("Content-Type", "text/event-stream");
+        try {
+            ex.sendResponseHeaders(200, 0);                   // 0 = chunked: gửi dần
+            var out = ex.getResponseBody();
+            for (int i = 0; i < reply.sse().size(); i++) {
+                if (i > 0 && reply.gapMs() > 0) {
+                    Thread.sleep(reply.gapMs());
+                }
+                out.write(("data: " + reply.sse().get(i) + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+                out.flush();
+            }
+            if (reply.hangAfter()) {
+                Thread.sleep(4000);
+            }
+        } catch (IOException e) {
+            // máy khách đã bỏ (quá hạn hoặc tự ngắt): bỏ qua
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            ex.close();
+        }
+    }
+
     // ------------------------------------------------------------------ câu trả lời mẫu
+
+    /** Sự kiện luồng mang một đoạn chữ. */
+    static String chunk(String text) {
+        String quoted = JsonMapper.builder().build().writeValueAsString(text);
+        return "{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":" + quoted + "}]},\"index\":0}]}";
+    }
+
+    /** Sự kiện luồng cuối: có finishReason và usageMetadata (như Gemini thật). */
+    static String lastChunk(String text) {
+        String quoted = JsonMapper.builder().build().writeValueAsString(text);
+        return "{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":" + quoted + "}]},\"finishReason\":\"STOP\",\"index\":0}],"
+                + "\"usageMetadata\":{\"promptTokenCount\":28,\"candidatesTokenCount\":23,\"totalTokenCount\":51}}";
+    }
+
+    /** Luồng các đoạn chữ cách nhau {@code gapMs}; đoạn cuối mang usageMetadata. Không có chữ nào thì chỉ có sự kiện cuối rỗng. */
+    static Reply sse(long gapMs, String... texts) {
+        List<String> events = new ArrayList<>();
+        for (int i = 0; i < texts.length - 1; i++) {
+            events.add(chunk(texts[i]));
+        }
+        events.add(lastChunk(texts.length == 0 ? "" : texts[texts.length - 1]));
+        return new Reply(200, "", 0, events, gapMs, false);
+    }
+
+    /** Luồng gồm các sự kiện thô do test tự dựng. */
+    static Reply sseRaw(String... eventJson) {
+        return new Reply(200, "", 0, List.of(eventJson), 0, false);
+    }
+
+    /** Một đoạn chữ rồi treo (không bao giờ kết thúc luồng). */
+    static Reply sseThenHang(String text) {
+        return new Reply(200, "", 0, List.of(chunk(text)), 0, true);
+    }
 
     static Reply okReply(String text) {
         return new Reply(200, ok(text), 0);

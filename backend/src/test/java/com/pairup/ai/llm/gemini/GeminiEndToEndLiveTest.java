@@ -83,7 +83,7 @@ class GeminiEndToEndLiveTest {
         ws.hint(session);
         String hint = ws.awaitEvent("HINT", WAIT);
         assertThat(hint).isNotNull();
-        System.out.println("[E2E] gợi ý: " + JsonPath.read(hint, "$.phrases"));
+        System.out.println("[E2E] gợi ý (" + JsonPath.read(hint, "$.source") + "): " + JsonPath.read(hint, "$.suggestions"));
 
         long t0 = System.nanoTime();
         assertThat(api.post("/api/ai/sessions/" + session + "/end", null, token).status()).isEqualTo(200);
@@ -101,6 +101,35 @@ class GeminiEndToEndLiveTest {
 
         Api.Resp detail = api.get("/api/ai/sessions/" + session, token);
         System.out.println("[E2E] thẻ sửa lỗi đã lưu: " + detail.<List<Object>>at("$.turns[*].correction"));
+
+        // bộ nhớ gia sư (memory.v1) được cập nhật NỀN sau nhận xét có điểm; kỹ năng so với tuần trước đọc từ ai_feedback
+        String memory = null;
+        for (int i = 0; i < 60 && memory == null; i++) {
+            Api.Resp m = api.get("/api/ai/memory", token);
+            if (m.status() == 200 && m.at("$.summary") != null) {
+                memory = m.body();
+            } else {
+                Thread.sleep(1000);
+            }
+        }
+        System.out.println("[E2E] bộ nhớ gia sư: " + memory);
+        System.out.println("[E2E] kỹ năng so với tuần trước: " + api.get("/api/progress", token).<Object>at("$.skills"));
+
+        // tiếp tục buổi vừa rồi: gia sư phải nhớ ngữ cảnh (đoán từ lời đáp)
+        Api.Resp resumed = api.post("/api/ai/sessions/" + session + "/resume", null, token);
+        assertThat(resumed.status()).as(resumed.body()).isEqualTo(201);
+        UUID second = UUID.fromString(resumed.at("$.session.id"));
+        System.out.println("[E2E] tiếp tục buổi " + second + " | câu mở đầu: " + resumed.at("$.openingLine"));
+        long r0 = System.nanoTime();
+        ws.say(second, "Yes, please. Can we talk again about what I ordered last time and the bill?", 0.9, 8.0, "r0");
+        assertThat(ws.awaitEvent("ACK", WAIT)).isNotNull();
+        String firstResumed = ws.awaitEvent("REPLY_SENTENCE", WAIT);
+        long firstMs = since(r0);
+        String endResumed = ws.awaitEvent("REPLY_END", WAIT);
+        assertThat(endResumed).isNotNull();
+        System.out.println("[E2E] sau khi tiếp tục | câu đầu " + firstMs + " ms | hết lời đáp " + since(r0) + " ms | gia sư: " + JsonPath.read(endResumed, "$.text")
+                + " | (câu đầu: " + JsonPath.read(firstResumed, "$.text") + ")");
+        assertThat(api.post("/api/ai/sessions/" + second + "/end", null, token).status()).isEqualTo(200);
         raw.close();
     }
 }

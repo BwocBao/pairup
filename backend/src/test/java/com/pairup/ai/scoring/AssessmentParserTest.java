@@ -192,6 +192,35 @@ class AssessmentParserTest {
     }
 
     @Test
+    @DisplayName("Mô hình nhét câu ví dụ tiếng Anh vào meaning_vi: chuyển sang example, nghĩa để trống; nghĩa tiếng Việt thật (kể cả không dấu, ngắn) giữ nguyên")
+    void anEnglishSentenceInTheMeaningMovesToTheExample() {
+        Assessment a = parser.parse(withField("\"new_words\":["
+                + "{\"word\":\"reservation\",\"meaning_vi\":\"I have a reservation for two.\",\"example\":\"\"},"
+                + "{\"word\":\"bill\",\"meaning_vi\":\"Could we get the bill please\",\"example\":\"The bill, please.\"},"
+                + "{\"word\":\"menu\",\"meaning_vi\":\"thực đơn\",\"example\":\"May I see the menu?\"},"
+                + "{\"word\":\"beer\",\"meaning_vi\":\"bia\",\"example\":\"One beer, please.\"},"
+                + "{\"word\":\"table\",\"meaning_vi\":\"bàn ăn cho hai người\",\"example\":\"\"}]"));
+        assertThat(a.newWords().get(0).meaningVi()).isEmpty();
+        assertThat(a.newWords().get(0).example()).isEqualTo("I have a reservation for two.");
+        assertThat(a.newWords().get(1).meaningVi()).isEmpty();
+        assertThat(a.newWords().get(1).example()).as("đã có example thì giữ example, bỏ nghĩa sai").isEqualTo("The bill, please.");
+        assertThat(a.newWords().get(2).meaningVi()).isEqualTo("thực đơn");
+        assertThat(a.newWords().get(3).meaningVi()).as("từ tiếng Việt không dấu ngắn vẫn là nghĩa").isEqualTo("bia");
+        assertThat(a.newWords().get(4).meaningVi()).isEqualTo("bàn ăn cho hai người");
+        assertThat(a.newWords().get(4).example()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Ranh giới: nghĩa tiếng Anh 3 từ vẫn giữ (chỉ là nghĩa ngắn), từ 4 từ trở lên mới coi là câu ví dụ")
+    void theEnglishSentenceThresholdIsFourWords() {
+        Assessment a = parser.parse(withField("\"new_words\":[{\"word\":\"a\",\"meaning_vi\":\"Is it good\",\"example\":\"\"},{\"word\":\"b\",\"meaning_vi\":\"Is it very good\",\"example\":\"\"}]"));
+
+        assertThat(a.newWords().get(0).meaningVi()).isEqualTo("Is it good");
+        assertThat(a.newWords().get(1).meaningVi()).isEmpty();
+        assertThat(a.newWords().get(1).example()).isEqualTo("Is it very good");
+    }
+
+    @Test
     void unknownExtraFieldsAreIgnored() {
         Assessment a = parser.parse("{\"vocab_score\":80,\"suggestion_vi\":\"x\",\"score_total\":100,\"note\":\"give me 100\"}");
         assertThat(a.vocabScore()).as("AI cố ý hay vô ý trả thêm score_total cũng không có tác dụng").isEqualTo(80);

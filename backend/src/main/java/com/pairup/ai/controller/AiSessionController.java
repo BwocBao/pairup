@@ -4,6 +4,7 @@ import com.pairup.ai.dto.AiFeedbackResponse;
 import com.pairup.ai.dto.AiSessionDetailResponse;
 import com.pairup.ai.dto.AiSessionPageResponse;
 import com.pairup.ai.dto.AiSessionResponse;
+import com.pairup.ai.dto.ResumeSessionRequest;
 import com.pairup.ai.dto.StartSessionRequest;
 import com.pairup.ai.dto.StartedSessionResponse;
 import com.pairup.ai.service.AiFeedbackService;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * Đường dẫn                              Mô tả
  * POST   /api/ai/sessions                bắt đầu buổi (409 đang có buổi chạy hoặc đang bận, 429 hết lượt hôm nay)
+ * POST   /api/ai/sessions/{id}/resume   tiếp tục một buổi cũ (buổi mới nối tiếp, gia sư nhớ ngữ cảnh)
  * GET    /api/ai/sessions                lịch sử, mới nhất trước, phân trang bằng before
  * GET    /api/ai/sessions/{id}           xem lại hội thoại
  * POST   /api/ai/sessions/{id}/end       kết thúc buổi (xếp việc chấm điểm)
@@ -77,6 +79,31 @@ public class AiSessionController {
     @ResponseStatus(HttpStatus.CREATED)
     public StartedSessionResponse start(@AuthenticationPrincipal AuthPrincipal principal, @RequestBody StartSessionRequest request) {
         return sessions.start(principal.userId(), request);
+    }
+
+    @Operation(summary = "Tiếp tục một buổi luyện cũ (gia sư nhớ ngữ cảnh)", description = """
+            **Khi nào gọi:** người dùng mở một buổi cũ trong lịch sử và bấm "Tiếp tục". Cần `Authorization: Bearer`.
+
+            **Body (tùy chọn):** `correctionMode` (`IMMEDIATE` hoặc `END`); bỏ trống thì giữ cách sửa lỗi của buổi cũ. Không gửi body cũng được.
+
+            **Cách hoạt động:** server tạo một buổi **MỚI** cùng chủ đề (`session.resumedFromId` = mã buổi cũ) và gia sư **nhớ ngữ cảnh**: các lượt cuối của buổi cũ được đưa vào lịch sử hội thoại của gia sư.
+            Buổi cũ **không đổi** (đã chấm điểm, đã cộng phút luyện), buổi mới có điểm, nhận xét và phút luyện **riêng** (chỉ tính phần bạn nói ở buổi mới) và **trừ hạn mức** như một buổi mới.
+            Kết quả 201 giống `POST /api/ai/sessions`: `session`, `openingLine`, `suggestedPhrases`, `remainingToday`. `openingLine` là "Welcome back! Let's pick up where we left off." nối với câu cuối gia sư đã nói ở buổi cũ
+            (nếu có): đọc to câu này bằng `TextToSpeech` rồi để người học nói tiếp như một buổi bình thường (WebSocket `/app/ai/say`).
+
+            **Điều kiện:** buổi cũ là của bạn, chưa xóa, đã `ENDED` hoặc `ABANDONED`, và có ít nhất một lượt nói; mỗi buổi chỉ được tiếp tục **một lần** (muốn nối tiếp thì tiếp tục buổi mới nhất; buổi nối đã xóa thì tiếp tục lại buổi cũ được).
+            Cùng các quy tắc "rảnh" và hạn mức như bắt đầu buổi mới.
+            """)
+    @ApiResponse(responseCode = "201", description = "Buổi mới đã bắt đầu, tiếp nối buổi cũ.")
+    @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: `correctionMode` sai giá trị.")
+    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
+    @ApiResponse(responseCode = "404", description = "`SESSION_NOT_FOUND` (không có buổi này, không phải của bạn hoặc đã xóa) hoặc `SCENARIO_NOT_FOUND` (chủ đề của buổi cũ đã bị ẩn).")
+    @ApiResponse(responseCode = "409", description = "`AI_SESSION_ACTIVE` (đang có buổi chạy), `USER_BUSY`, `NOTHING_TO_RESUME` (buổi cũ không có lượt nói nào) hoặc `ALREADY_RESUMED` (buổi này đã được tiếp tục bằng một buổi khác).")
+    @ApiResponse(responseCode = "429", description = "`AI_QUOTA_EXCEEDED`: đã dùng hết số buổi luyện AI hôm nay.")
+    @PostMapping("/{id}/resume")
+    @ResponseStatus(HttpStatus.CREATED)
+    public StartedSessionResponse resume(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id, @RequestBody(required = false) ResumeSessionRequest request) {
+        return sessions.resume(principal.userId(), id, request);
     }
 
     @Operation(summary = "Lịch sử các buổi luyện với AI", description = """

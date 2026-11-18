@@ -4,6 +4,7 @@ import com.pairup.ai.scoring.Assessment.NewWord;
 import com.pairup.ai.scoring.Assessment.RecurringError;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -15,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <b>Bắt buộc:</b> {@code vocab_score} phải CÓ MẶT: số 0..100, hoặc {@code null} (AI cho rằng buổi quá ít nội dung, buổi không có điểm; vắng hẳn trường này là sai) và {@code suggestion_vi} (chuỗi không rỗng, tối đa 500 ký tự).
  * <b>Tùy chọn</b> (thiếu hoặc null thì coi như rỗng, nhưng nếu có thì phải đúng kiểu): {@code vocab_comment_vi} (chuỗi, tối đa 300), {@code new_words} (tối đa 5 đối tượng
- * {word, meaning_vi, example}), {@code strengths_vi} (tối đa 5 chuỗi), {@code recurring_errors} (tối đa 3 đối tượng {type, example, tip_vi}).
+ * {word, meaning_vi, example}; nếu mô hình nhét câu ví dụ tiếng Anh vào meaning_vi thì chuyển sang example), {@code strengths_vi} (tối đa 5 chuỗi), {@code recurring_errors} (tối đa 3 đối tượng {type, example, tip_vi}).
  */
 @Component
 public class AssessmentParser {
@@ -74,9 +75,28 @@ public class AssessmentParser {
     private static List<NewWord> newWords(JsonNode root) {
         List<NewWord> out = new ArrayList<>();
         for (JsonNode item : objects(root, "new_words", MAX_NEW_WORDS)) {
-            out.add(new NewWord(requiredText(item, "word", MAX_WORD), optionalText(item, "meaning_vi", MAX_MEANING), optionalText(item, "example", MAX_EXAMPLE)));
+            String word = requiredText(item, "word", MAX_WORD);
+            String meaning = optionalText(item, "meaning_vi", MAX_MEANING);
+            String example = optionalText(item, "example", MAX_EXAMPLE);
+            if (looksLikeAnEnglishSentence(meaning)) {
+                // Lỗi hay gặp của mô hình (thấy ở lần chạy thật): nhét CÂU VÍ DỤ tiếng Anh vào meaning_vi. Nghĩa tiếng Việt không bao giờ là một câu tiếng Anh,
+                // nên chuyển sang example (nếu example đang trống) và để trống nghĩa, thay vì hiện câu tiếng Anh ở chỗ nghĩa tiếng Việt.
+                if (example.isEmpty()) {
+                    example = meaning;
+                }
+                meaning = "";
+            }
+            out.add(new NewWord(word, meaning, example));
         }
         return out;
+    }
+
+    /** Có chữ cái riêng của tiếng Việt (dấu, đ) thì chắc chắn là tiếng Việt. */
+    private static final Pattern VIETNAMESE_LETTER = Pattern.compile("(?iu)[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]");
+
+    /** Từ 4 từ trở lên mà không có một chữ cái tiếng Việt nào: là câu tiếng Anh (nghĩa tiếng Việt ngắn gọn không có dấu và dài thế là gần như không có). */
+    static boolean looksLikeAnEnglishSentence(String text) {
+        return !text.isBlank() && text.trim().split("\\s+").length >= 4 && !VIETNAMESE_LETTER.matcher(text).find();
     }
 
     private static List<RecurringError> recurringErrors(JsonNode root) {

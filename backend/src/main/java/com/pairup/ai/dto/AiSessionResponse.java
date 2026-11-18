@@ -29,5 +29,7 @@ public record AiSessionResponse(
         @Schema(description = "Tổng số giây người học đã nói. Chỉ có giá trị thật sau khi buổi kết thúc (đang chạy thì là 0).", example = "184")
         int speakingSeconds,
         @Schema(description = "Số lượt nói. Chỉ có giá trị thật sau khi buổi kết thúc (đang chạy thì là 0).", example = "12")
-        int turnCount) {
+        int turnCount,
+        @Schema(description = "Mã buổi cũ mà buổi này TIẾP TỤC (`POST /api/ai/sessions/{id}/resume`); null với buổi bắt đầu mới.", nullable = true)
+        UUID resumedFromId) {
 }

@@ -1,5 +1,6 @@
 package com.pairup.admin.metrics;
 
+import com.pairup.admin.metrics.dto.AdminAiMetricsResponse;
 import com.pairup.admin.metrics.dto.AdminDailyMetricsResponse;
 import com.pairup.admin.metrics.dto.AdminMatchingMetricsResponse;
 import com.pairup.admin.metrics.dto.AdminOverviewResponse;
@@ -22,10 +23,12 @@ public class AdminMetricsController {
 
     private final AdminMetricsService service;
     private final AdminSystemService system;
+    private final AdminAiMetricsService ai;
 
-    public AdminMetricsController(AdminMetricsService service, AdminSystemService system) {
+    public AdminMetricsController(AdminMetricsService service, AdminSystemService system, AdminAiMetricsService ai) {
         this.service = service;
         this.system = system;
+        this.ai = ai;
     }
 
     @Operation(summary = "Sức khỏe máy chủ", description = """
@@ -61,7 +64,7 @@ public class AdminMetricsController {
             **Khi nào gọi:** biểu đồ theo ngày ở trang Tổng quan. Cần `Authorization: Bearer` của tài khoản ADMIN.
 
             **Kết quả:** mỗi ngày (giờ Việt Nam) một phần tử, **cũ đến mới**, đủ mọi ngày trong khoảng (ngày trống toàn 0, phần tử cuối là hôm nay): tài khoản mới, người hoạt động,
-            số buổi luyện với người và với AI, số phút nói với người và với AI. Số liệu AI hiện bằng 0 (chưa có gia sư AI). `days` từ 1 đến 90 (mặc định 7).
+            số buổi luyện với người và với AI, số phút nói với người và với AI. Số liệu AI lấy từ các buổi luyện với gia sư AI đã kết thúc (xem `/api/admin/metrics/ai` cho độ trễ, lỗi, mô hình). `days` từ 1 đến 90 (mặc định 7).
             """)
     @ApiResponse(responseCode = "200", description = "Số liệu từng ngày.")
     @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: `days` ngoài 1 đến 90.")
@@ -90,6 +93,28 @@ public class AdminMetricsController {
     @GetMapping("/matching")
     public AdminMatchingMetricsResponse matching(@Parameter(description = "Số ngày gần nhất (1 đến 90).", example = "7") @RequestParam(required = false) Integer days) {
         return service.matching(days);
+    }
+
+    @Operation(summary = "Theo dõi gia sư AI", description = """
+            **Khi nào gọi:** trang "Gia sư AI" của web admin. Cần `Authorization: Bearer` của tài khoản ADMIN. `days` từ 1 đến 90 (mặc định 7), tính cả hôm nay từ 00:00 giờ Việt Nam.
+
+            **Kết quả:**
+            - `sessions`: số buổi (đang chạy, đã kết thúc, tự đóng vì bỏ quên, là tiếp tục buổi cũ), số người học khác nhau, số lượt nói trung bình của buổi đã đóng.
+            - `replies`: lời đáp của gia sư: thành công, hỏng, bị ngắt; `errorRate`; độ trễ cả lời đáp và **TTFT** (thời gian tới đoạn chữ đầu) dạng trung bình, p50, p95 (mili giây); tổng token vào và ra; tốc độ sinh (token mỗi giây).
+            - `corrections` và `feedbacks`: việc kiểm lỗi từng câu và nhận xét cuối buổi (đều trả JSON): số thành công, hỏng và `failRate`. Hỏng là AI trả sai định dạng hai lần hoặc lỗi hệ thống hết lần thử, nên đây cũng là tỉ lệ JSON không hợp lệ.
+            - `hints` và `memory`: gợi ý "tôi nên nói gì" và bộ nhớ gia sư: số lượt gọi mô hình, đúng định dạng (`ok`), sai định dạng (`invalid`), lỗi (`error`), `failRate` và độ trễ; gợi ý có thêm `limited` (số lần xin gợi ý khi buổi đã hết lượt dùng AI). Lấy từ nhật ký gọi mô hình (chỉ có từ khi bảng `ai_call_log` tồn tại).
+            - `models`: lời đáp theo nhà cung cấp và mô hình (mô hình dự phòng xuất hiện khi mô hình chính hết hạn mức hoặc lỗi); `promptVersions`: theo phiên bản lời dặn.
+            - `quota`: số buổi AI hôm nay, hạn mức mỗi người, số người đã hết hạn mức, và số lượt gọi mô hình hôm nay theo mô hình so với ngân sách ngày (đếm bằng Redis, ngày Thái Bình Dương như Google).
+
+            **Giới hạn:** chưa có circuit breaker (đặc tả định có cùng lớp Ollama dự phòng); câu dưới 3 từ không gọi AI kiểm lỗi nhưng vẫn tính vào số thành công. Tỉ lệ là số từ 0 đến 1, `null` khi chưa có mẫu.
+            """)
+    @ApiResponse(responseCode = "200", description = "Số liệu gia sư AI.")
+    @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: `days` ngoài 1 đến 90.")
+    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
+    @ApiResponse(responseCode = "403", description = "Tài khoản không phải ADMIN.")
+    @GetMapping("/ai")
+    public AdminAiMetricsResponse ai(@Parameter(description = "Số ngày gần nhất tính cả hôm nay (1 đến 90).", example = "7") @RequestParam(required = false) Integer days) {
+        return ai.ai(days);
     }
 
     @Operation(summary = "An toàn cộng đồng", description = """

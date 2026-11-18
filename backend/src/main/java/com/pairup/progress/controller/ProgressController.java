@@ -38,8 +38,11 @@ public class ProgressController {
               mỗi ngày tính tối đa 60 phút), `streak` (chuỗi ngày đạt mục tiêu dài nhất, cần liên tiếp 7 ngày) và `score` (điểm AI trung bình; hiện `available = false` vì chưa có gia sư AI,
               app nên hiện "sắp có"). Chỉ tính kể từ lần đổi trình độ gần nhất. `percent` là trung bình ba điều kiện. Ở mức cao nhất (C2): `nextLevel = null`,
               `percent = 100`, ba điều kiện là `null`.
-
-            **Chưa có:** "thay đổi kỹ năng" (ngữ pháp, từ vựng, độ trôi chảy) vì đó là điểm do gia sư AI chấm; sẽ thêm cùng gia sư AI.
+            - `skills`: **kỹ năng so với tuần trước**, cho khối "KỸ NĂNG SO VỚI TUẦN TRƯỚC". Bốn kỹ năng `grammar` (ngữ pháp), `vocabulary` (từ vựng), `fluency` (lưu loát), `pronunciation` (phát âm, chỉ là ước lượng:
+              nhớ ghi "ước lượng"); mỗi kỹ năng có `thisWeek`, `lastWeek` (điểm trung bình 0 đến 100 của các buổi luyện với gia sư AI có điểm, làm tròn) và `change` = `thisWeek` trừ `lastWeek` (dương là tiến bộ).
+              Tuần tính từ thứ Hai giờ Việt Nam: tuần này là từ thứ Hai đến bây giờ, tuần trước là cả tuần liền trước. Kèm `sessionsThisWeek`, `sessionsLastWeek` (số buổi làm cơ sở, để hiện "dựa trên 3 buổi")
+              và `thisWeekStart`, `lastWeekStart`. **Tuần nào chưa có buổi AI có điểm thì số của tuần đó là `null`, và `change` là `null` khi thiếu một trong hai tuần: hãy ẩn phần so sánh, đừng hiện 0.**
+              Buổi tính theo lúc kết thúc; buổi đã xóa mềm vẫn tính (điểm được giữ lại).
 
             `days` là số cột của biểu đồ, từ 1 đến 90 (mặc định 7); ngoài khoảng đó trả `400 VALIDATION_ERROR`. Ngày tính theo giờ Việt Nam.
             """)

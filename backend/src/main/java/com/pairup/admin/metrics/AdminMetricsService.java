@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
  * GIỚI HẠN cần nói thẳng:
  *  - "Đang online" đếm từ sổ WebSocket trong RAM của máy chủ này (đúng khi chạy một máy chủ, như triển khai hiện tại).
  *  - Thời gian chờ ghép và tỉ lệ hủy tìm lấy từ nhật ký hàng đợi match_queue_log (V15), nên chỉ có từ khi bảng này tồn tại; người còn đang chờ chưa được tính.
- *  - Số liệu AI (buổi với AI, độ trễ, lỗi) chờ Module 8; các cột sessionsAi, minutesAi hiện luôn bằng 0.
+ *  - Số liệu theo ngày về AI (sessionsAi, minutesAi) tính từ daily_activity (ghi lúc kết thúc buổi); độ trễ, lỗi, mô hình ở {@link AdminAiMetricsService}.
  */
 @Service
 public class AdminMetricsService {

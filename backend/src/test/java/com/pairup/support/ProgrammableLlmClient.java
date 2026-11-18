@@ -7,6 +7,10 @@ import com.pairup.ai.llm.CorrectionReply;
 import com.pairup.ai.llm.CorrectionRequest;
 import com.pairup.ai.llm.LlmClient;
 import com.pairup.ai.llm.LlmReply;
+import com.pairup.ai.llm.MemoryReply;
+import com.pairup.ai.llm.MemoryRequest;
+import com.pairup.ai.llm.SuggestReply;
+import com.pairup.ai.llm.SuggestRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -43,7 +47,41 @@ public class ProgrammableLlmClient implements LlmClient {
     private final List<CorrectionRequest> correctRequests = new CopyOnWriteArrayList<>();
     private final List<ChatRequest> chatRequests = new CopyOnWriteArrayList<>();
 
+    /** Gợi ý (suggest): mặc định trả {@link #VALID_HINT}; đếm lần gọi, cho lỗi hệ thống, dựng sẵn các câu trả lời THÔ lần lượt. */
+    public static final String VALID_HINT = "{\"suggestions\":[{\"text\":\"I would like a table for two, please.\",\"note_vi\":\"Đặt bàn\"},{\"text\":\"What do you recommend?\",\"note_vi\":\"Hỏi món\"},{\"text\":\"Could I see the menu?\",\"note_vi\":\"Xin thực đơn\"}]}";
+    private final AtomicInteger suggestCalls = new AtomicInteger();
+    private volatile boolean suggestAlwaysFail;
+    private final List<String> suggestScript = new CopyOnWriteArrayList<>();
+    private final List<SuggestRequest> suggestRequests = new CopyOnWriteArrayList<>();
+
+    /** Bộ nhớ (memorize): mặc định trả {@link #VALID_MEMORY}; đếm lần gọi, cho lỗi hệ thống, dựng sẵn các câu trả lời THÔ lần lượt, làm chậm. */
+    public static final String VALID_MEMORY = "{\"summary\":\"The learner likes travel and often forgets articles.\",\"frequent_errors\":[\"missing articles\"],\"vocab_to_review\":[\"itinerary\"],\"interests\":[\"travel\"]}";
+    private final AtomicInteger memorizeCalls = new AtomicInteger();
+    private volatile int memorizeFailuresLeft;
+    private volatile boolean memorizeAlwaysFail;
+    private volatile long memorizeDelayMillis;
+    private final List<String> memorizeScript = new CopyOnWriteArrayList<>();
+    private final List<MemoryRequest> memorizeRequests = new CopyOnWriteArrayList<>();
+
+    /** Truyền luồng giả (replyStream): báo lần lượt các đoạn này (cách nhau {@code streamChunkDelay}); lỗi sau {@code failStreamAfter} đoạn nếu đặt. Không đặt thì như reply(): một đoạn. */
+    private final List<String> streamChunks = new CopyOnWriteArrayList<>();
+    private volatile int failStreamAfter = -1;
+    private volatile long streamChunkDelayMillis;
+
     public void reset() {
+        streamChunks.clear();
+        failStreamAfter = -1;
+        streamChunkDelayMillis = 0;
+        suggestCalls.set(0);
+        suggestAlwaysFail = false;
+        suggestScript.clear();
+        suggestRequests.clear();
+        memorizeCalls.set(0);
+        memorizeFailuresLeft = 0;
+        memorizeAlwaysFail = false;
+        memorizeDelayMillis = 0;
+        memorizeScript.clear();
+        memorizeRequests.clear();
         correctCalls.set(0);
         correctFailuresLeft = 0;
         correctAlwaysFail = false;
@@ -61,6 +99,115 @@ public class ProgrammableLlmClient implements LlmClient {
         failuresLeft = 0;
         alwaysFail = false;
         delayMillis = 0;
+    }
+
+    /** Lời đáp hội thoại sau đó về theo các đoạn này (để thử cắt câu, ngắt giữa chừng, luồng đứt). */
+    public void streamChunks(String... chunks) {
+        streamChunks.addAll(List.of(chunks));
+    }
+
+    /** Luồng đứt (ném lỗi) sau khi đã báo n đoạn. */
+    public void failStreamAfter(int n) {
+        failStreamAfter = n;
+    }
+
+    /** Nghỉ giữa hai đoạn (mili giây): để người học kịp ngắt giữa lúc gia sư đang nói. */
+    public void streamChunkDelay(long millis) {
+        streamChunkDelayMillis = millis;
+    }
+
+    @Override
+    public LlmReply replyStream(ChatRequest request, java.util.function.Consumer<String> onText) {
+        if (streamChunks.isEmpty()) {
+            return LlmClient.super.replyStream(request, onText);
+        }
+        calls.incrementAndGet();
+        chatRequests.add(request);
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; i < streamChunks.size(); i++) {
+            if (i == failStreamAfter) {
+                throw new IllegalStateException("LLM giả: luồng đứt sau " + i + " đoạn");
+            }
+            if (i > 0 && streamChunkDelayMillis > 0) {
+                try {
+                    Thread.sleep(streamChunkDelayMillis);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            onText.accept(streamChunks.get(i));
+            all.append(streamChunks.get(i));
+        }
+        return new LlmReply(all.toString().strip(), "FAKE", "test-model", 1, 5, 3, 4, "test-1");
+    }
+
+    public int suggestCalls() {
+        return suggestCalls.get();
+    }
+
+    public void alwaysFailSuggest() {
+        suggestAlwaysFail = true;
+    }
+
+    /** Các lần suggest kế tiếp trả lần lượt những chuỗi này (hết thì trả {@link #VALID_HINT}). */
+    public void suggestReplies(String... replies) {
+        suggestScript.addAll(List.of(replies));
+    }
+
+    public List<SuggestRequest> suggestRequests() {
+        return new ArrayList<>(suggestRequests);
+    }
+
+    @Override
+    public SuggestReply suggest(SuggestRequest request) {
+        suggestCalls.incrementAndGet();
+        suggestRequests.add(request);
+        if (suggestAlwaysFail) {
+            throw new IllegalStateException("LLM giả: lỗi gợi ý theo yêu cầu của test");
+        }
+        return new SuggestReply(suggestScript.isEmpty() ? VALID_HINT : suggestScript.remove(0), "FAKE", "test-model", "test-1");
+    }
+
+    public int memorizeCalls() {
+        return memorizeCalls.get();
+    }
+
+    public void failMemorizeNext(int n) {
+        memorizeFailuresLeft = n;
+    }
+
+    public void alwaysFailMemorize() {
+        memorizeAlwaysFail = true;
+    }
+
+    public void memorizeDelay(long millis) {
+        memorizeDelayMillis = millis;
+    }
+
+    /** Các lần memorize kế tiếp trả lần lượt những chuỗi này (hết thì trả {@link #VALID_MEMORY}). */
+    public void memorizeReplies(String... replies) {
+        memorizeScript.addAll(List.of(replies));
+    }
+
+    public List<MemoryRequest> memorizeRequests() {
+        return new ArrayList<>(memorizeRequests);
+    }
+
+    @Override
+    public MemoryReply memorize(MemoryRequest request) {
+        memorizeCalls.incrementAndGet();
+        memorizeRequests.add(request);
+        if (memorizeDelayMillis > 0) {
+            try {
+                Thread.sleep(memorizeDelayMillis);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        if (memorizeAlwaysFail || memorizeFailuresLeft-- > 0) {
+            throw new IllegalStateException("LLM giả: lỗi bộ nhớ theo yêu cầu của test");
+        }
+        return new MemoryReply(memorizeScript.isEmpty() ? VALID_MEMORY : memorizeScript.remove(0), "FAKE", "test-model", "test-1");
     }
 
     public int calls() {

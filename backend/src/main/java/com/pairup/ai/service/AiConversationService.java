@@ -66,17 +66,20 @@ public class AiConversationService {
     private final long pendingTimeoutSeconds;
     private final int maxTurns;
     private final long maxDurationSeconds;
+    private final int maxHints;
 
     public AiConversationService(NamedParameterJdbcTemplate jdbc, OutboxService outbox, AiEventPublisher events,
                                  @Value("${pairup.ai.turn-pending-timeout:PT2M}") Duration pendingTimeout,
                                  @Value("${pairup.ai.max-turns:60}") int maxTurns,
-                                 @Value("${pairup.ai.max-duration:PT45M}") Duration maxDuration) {
+                                 @Value("${pairup.ai.max-duration:PT45M}") Duration maxDuration,
+                                 @Value("${pairup.ai.max-hints-per-session:5}") int maxHints) {
         this.jdbc = jdbc;
         this.outbox = outbox;
         this.events = events;
         this.pendingTimeoutSeconds = pendingTimeout.toSeconds();
         this.maxTurns = Math.max(1, maxTurns);
         this.maxDurationSeconds = maxDuration.toSeconds();
+        this.maxHints = Math.max(0, maxHints);
     }
 
     /** Một dòng buổi đã khóa: trạng thái và đã quá thời lượng tối đa chưa. */
@@ -162,19 +165,25 @@ public class AiConversationService {
         return cancelled.stream().findFirst();
     }
 
+    /** Bối cảnh để gợi ý "tôi nên nói gì?": trình độ, tên tình huống, câu gia sư vừa nói, mẫu câu của kịch bản chưa dùng, và còn được dùng AI không. */
+    public record HintContext(String level, String scenarioTitle, String previousAiLine, List<String> unusedPhrases, boolean aiAllowed) {
+    }
+
     /**
-     * GỢI Ý "tôi nên nói gì?": tối đa {@value #MAX_HINT_PHRASES} mẫu câu của chủ đề mà người học CHƯA dùng trong buổi này (so không phân biệt hoa thường và dấu câu).
-     * Hiện lấy từ danh sách mẫu câu của kịch bản (không gọi AI, không tốn hạn mức); khi nối LLM thật có thể thay bằng gợi ý theo ngữ cảnh. Hết mẫu thì trả danh sách rỗng.
+     * GỢI Ý "tôi nên nói gì?": kiểm tra buổi (của mình, còn ACTIVE) rồi trả bối cảnh để {@code AiHintService} gọi AI. Mỗi buổi chỉ được dùng AI tối đa
+     * {@code pairup.ai.max-hints-per-session} lần (đếm nguyên tử bằng một câu UPDATE có điều kiện, hai lần bấm cùng lúc không vượt được); hết lần thì {@code aiAllowed = false}
+     * và chỉ còn mẫu câu của kịch bản: tối đa {@value #MAX_HINT_PHRASES} mẫu mà người học CHƯA dùng trong buổi này (so không phân biệt hoa thường và dấu câu); hết mẫu thì rỗng.
      * Lỗi: 404 SESSION_NOT_FOUND, 409 SESSION_NOT_ACTIVE.
      */
-    @Transactional(readOnly = true)
-    public List<String> hint(Long me, UUID sessionId) {
+    @Transactional
+    public HintContext hintContext(Long me, UUID sessionId) {
         if (sessionId == null) {
             throw badRequest("Thiếu mã buổi luyện (sessionId)");
         }
-        MapSqlParameterSource p = new MapSqlParameterSource("id", sessionId).addValue("me", me);
+        MapSqlParameterSource p = new MapSqlParameterSource("id", sessionId).addValue("me", me).addValue("maxHints", maxHints);
         List<String> status = jdbc.query("SELECT status FROM ai_session WHERE id = :id AND user_id = :me AND deleted_at IS NULL", p, (rs, i) -> rs.getString("status"));
         requireActive(status);
+        boolean aiAllowed = jdbc.update("UPDATE ai_session SET hint_count = hint_count + 1 WHERE id = :id AND hint_count < :maxHints", p) > 0;
         List<String> phrases = jdbc.query("""
                 SELECT e FROM ai_session s JOIN scenario sc ON sc.id = s.scenario_id,
                      jsonb_array_elements_text(sc.suggested_phrases) WITH ORDINALITY AS t(e, n)
@@ -191,7 +200,12 @@ public class AiConversationService {
                 break;
             }
         }
-        return unused;
+        return jdbc.query("""
+                SELECT s.user_level_at_start, sc.title,
+                       COALESCE((SELECT t.ai_reply FROM ai_turn t WHERE t.session_id = s.id AND t.ai_reply IS NOT NULL ORDER BY t.turn_index DESC LIMIT 1), COALESCE(s.opening_line, sc.opening_line)) AS line
+                  FROM ai_session s JOIN scenario sc ON sc.id = s.scenario_id WHERE s.id = :id""", p,
+                (rs, i) -> new HintContext(rs.getString("user_level_at_start"), rs.getString("title"), rs.getString("line"), unused, aiAllowed))
+                .stream().findFirst().orElseThrow();
     }
 
     /** Chữ thường, chỉ giữ chữ và số, các từ cách nhau một dấu cách (để so "I'd like a coffee." với "i d like a coffee"). */

@@ -29,7 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
  * MÀN TIẾN BỘ: chuỗi ngày, mục tiêu hôm nay, tổng thời gian nói theo tuần/tháng/tất cả, biểu đồ và tiến độ lên trình độ kế tiếp.
  * Mọi số liệu đọc từ bảng daily_activity (cộng dồn khi mỗi buổi luyện kết thúc, xem PracticeService) và từ hồ sơ; không tính lại từ từng buổi.
  *
- * "Thay đổi kỹ năng" (ngữ pháp, từ vựng, độ trôi chảy) CHƯA có ở màn này (điểm từng tiêu chí đã có trong bản nhận xét từng buổi).
+ * "Kỹ năng so với tuần trước" (ngữ pháp, từ vựng, lưu loát, phát âm): điểm thành phần trung bình của các buổi luyện với gia sư AI có điểm, tuần này so với tuần trước
+ * (xem {@link SkillProgressCalculator}); đọc từ ai_feedback, không phải từ daily_activity.
  */
 @Service
 public class ProgressService {
@@ -46,15 +47,17 @@ public class ProgressService {
     private final GoalCalendar calendar;
     private final LevelRules rules;
     private final LevelProgressCalculator levelCalculator;
+    private final SkillProgressCalculator skillCalculator;
 
     public ProgressService(UserRepository users, DailyActivityRepository days, GoalService goals, GoalCalendar calendar, LevelRules rules,
-                           LevelProgressCalculator levelCalculator) {
+                           LevelProgressCalculator levelCalculator, SkillProgressCalculator skillCalculator) {
         this.users = users;
         this.days = days;
         this.goals = goals;
         this.calendar = calendar;
         this.rules = rules;
         this.levelCalculator = levelCalculator;
+        this.skillCalculator = skillCalculator;
     }
 
     /**
@@ -63,6 +66,7 @@ public class ProgressService {
      * 2. Tổng thời gian: tuần này (từ thứ Hai), tháng này (từ mùng 1), tất cả, mỗi cái MỘT câu truy vấn cộng dồn trên daily_activity.
      * 3. Biểu đồ: {@code chartDays} ngày kết thúc ở hôm nay, ngày không luyện điền 0 để app vẽ đủ cột.
      * 4. Tiến độ lên trình độ: xem {@link #levelProgress}.
+     * 5. Kỹ năng so với tuần trước: xem {@link SkillProgressCalculator}.
      */
     @Transactional(readOnly = true)
     public ProgressResponse progress(Long userId, int chartDays) {
@@ -86,7 +90,7 @@ public class ProgressService {
         ProgressTotalsResponse totals = new ProgressTotalsResponse(week.getAi() + week.getHuman(), month.getAi() + month.getHuman(),
                 all.getAi() + all.getHuman(), all.getAi(), all.getHuman());
 
-        return new ProgressResponse(streak, todayDto, totals, chart(userId, today, chartDays), levelProgress(user));
+        return new ProgressResponse(streak, todayDto, totals, chart(userId, today, chartDays), levelProgress(user), skillCalculator.of(userId, today));
     }
 
     /** Biểu đồ {@code count} ngày kết thúc ở {@code today}, cũ nhất trước, mỗi ngày một cột (ngày không có dòng thì 0 giây). */

@@ -118,6 +118,7 @@ public abstract class IntegrationTest {
         awaitPushIdle();                                  // thông báo đẩy của test trước (nếu còn) cũng vậy
         awaitBackgroundWorkIdle();                        // worker AI của test trước (nếu còn) làm xong, kẻo giữ khóa bảng làm TRUNCATE bị deadlock
         jdbc.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE TABLE ai_call_log RESTART IDENTITY");          // không có khóa ngoại tới users nên CASCADE ở trên không dọn tới
         presencePublisher.reset();                        // lịch "báo offline" của test trước không được rơi vào test này (mã người dùng được dùng lại)
         flushRedis();
         mail.clear();

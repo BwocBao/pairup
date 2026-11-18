@@ -25,7 +25,7 @@ import org.springframework.transaction.IllegalTransactionStateException;
 
 /**
  * Hộp thư đi (outbox) và việc gửi sang RabbitMQ thật: gửi nhanh sau commit, giao dịch lùi thì không có việc, gửi bù, gửi lỗi thì lùi giờ thử lại,
- * nhiều bản gửi bù cùng lúc không gửi trùng, dọn dòng cũ. Dùng ai.memory làm hộp thư thử (chưa có worker).
+ * nhiều bản gửi bù cùng lúc không gửi trùng, dọn dòng cũ. Dùng report.triage làm hộp thư thử (chưa có worker).
  */
 class OutboxTest extends MessagingTestBase {
 

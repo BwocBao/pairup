@@ -10,6 +10,7 @@ import com.pairup.ai.scoring.AssessmentParser;
 import com.pairup.ai.scoring.AssessmentParser.InvalidAssessmentException;
 import com.pairup.ai.scoring.ScoreCalculator;
 import com.pairup.ai.scoring.ScoreRules;
+import com.pairup.ai.service.AiMemoryService;
 import com.pairup.messaging.Queues;
 import com.pairup.messaging.WorkRetry;
 import com.pairup.progress.service.LevelUpService;
@@ -43,7 +44,8 @@ import tools.jackson.databind.json.JsonMapper;
  * hết lần thì việc vào thư chết VÀ buổi được ghi FAILED, để app không chờ nhận xét mãi (người vận hành vẫn thấy việc trong thư chết).
  * Ghi lặp lại an toàn: khóa chính theo session_id và {@code ON CONFLICT DO NOTHING}.
  *
- * <b>Sau khi ghi nhận xét OK</b> gọi {@link LevelUpService#evaluate}: đủ điều kiện thì người dùng được tự nâng một trình độ (bước tự nâng, xem lớp đó).
+ * <b>Sau khi ghi nhận xét OK</b> gọi {@link LevelUpService#evaluate}: đủ điều kiện thì người dùng được tự nâng một trình độ (bước tự nâng, xem lớp đó); rồi xếp việc
+ * ai.memory ({@link AiMemoryService#schedule}) để cập nhật bộ nhớ gia sư.
  */
 @Component
 public class AiFeedbackWorker {
@@ -63,11 +65,12 @@ public class AiFeedbackWorker {
     private final WorkRetry retry;
     private final LevelUpService levelUp;
     private final PromptGuard guard;
+    private final AiMemoryService memory;
     private final long correctionWaitMillis;
     private final long pendingTimeoutSeconds;
 
     public AiFeedbackWorker(NamedParameterJdbcTemplate jdbc, LlmClient llm, AssessmentParser parser, ScoreCalculator calculator,
-                            ScoreRules rules, JsonMapper json, WorkRetry retry, LevelUpService levelUp, PromptGuard guard,
+                            ScoreRules rules, JsonMapper json, WorkRetry retry, LevelUpService levelUp, PromptGuard guard, AiMemoryService memory,
                             @org.springframework.beans.factory.annotation.Value("${pairup.ai.feedback-correction-wait:PT20S}") java.time.Duration correctionWait,
                             @org.springframework.beans.factory.annotation.Value("${pairup.ai.turn-pending-timeout:PT2M}") java.time.Duration pendingTimeout) {
         this.jdbc = jdbc;
@@ -79,6 +82,7 @@ public class AiFeedbackWorker {
         this.retry = retry;
         this.levelUp = levelUp;
         this.guard = guard;
+        this.memory = memory;
         this.correctionWaitMillis = correctionWait.toMillis();
         this.pendingTimeoutSeconds = pendingTimeout.toSeconds();
     }
@@ -116,6 +120,7 @@ public class AiFeedbackWorker {
             if ("OK".equals(existing)) {
                 // Lần trước có thể đã ghi nhận xét rồi mới lỗi ở bước đánh giá nâng trình độ; đánh giá lại là vô hại (không bao giờ nâng hai lần).
                 levelUp.evaluate(session.userId(), sessionId);
+                memory.schedule(sessionId);          // lần trước có thể lỗi trước khi xếp việc bộ nhớ; xếp lại là vô hại (worker bộ nhớ bỏ qua buổi đã gộp)
             }
             return;
         }
@@ -143,6 +148,8 @@ public class AiFeedbackWorker {
         insert(sessionId, "OK", result, assessed.assessment(), errorList(rows), stats.words(), assessed.promptVersion());
         // Buổi vừa có điểm: xem người dùng đã đủ điều kiện tự lên trình độ chưa. Lỗi ở đây được WorkRetry thử lại (nhận xét đã lưu, lần sau đi nhánh "đã có").
         levelUp.evaluate(session.userId(), sessionId);
+        // Xong cả nhận xét lẫn đánh giá nâng trình độ: xếp việc cập nhật bộ nhớ gia sư (memory.v1, chạy nền, bỏ qua nếu người dùng đã tắt bộ nhớ).
+        memory.schedule(sessionId);
     }
 
     /** Nhờ AI nhận xét; trả null nếu AI trả sai định dạng cả {@value #ASSESS_ATTEMPTS} lần. Lỗi hệ thống (AI sập, quá hạn) được ném ra để thử lại cả việc. */
@@ -266,7 +273,7 @@ public class AiFeedbackWorker {
 
     private SessionRow loadSession(UUID id) {
         return jdbc.query("""
-                SELECT s.id, s.user_id, s.status, s.deleted_at, s.user_level_at_start, sc.title, sc.opening_line
+                SELECT s.id, s.user_id, s.status, s.deleted_at, s.user_level_at_start, sc.title, COALESCE(s.opening_line, sc.opening_line) AS opening_line
                   FROM ai_session s JOIN scenario sc ON sc.id = s.scenario_id WHERE s.id = :id""",
                 new MapSqlParameterSource("id", id),
                 (rs, i) -> new SessionRow(rs.getObject("id", UUID.class), rs.getLong("user_id"), rs.getString("status"), rs.getTimestamp("deleted_at") != null,

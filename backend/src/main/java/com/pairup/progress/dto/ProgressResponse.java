@@ -14,5 +14,7 @@ public record ProgressResponse(
         @Schema(description = "Biểu đồ: mỗi ngày một cột, CŨ NHẤT Ở ĐẦU, đủ `days` ngày kết thúc ở hôm nay (ngày không luyện có 0 giây).")
         List<ProgressDayResponse> chart,
         @Schema(description = "Tiến độ lên trình độ kế tiếp, kèm từng điều kiện.")
-        LevelProgressResponse level) {
+        LevelProgressResponse level,
+        @Schema(description = "Kỹ năng so với tuần trước: điểm trung bình ngữ pháp, từ vựng, lưu loát, phát âm của các buổi luyện với gia sư AI có điểm, tuần này so với tuần trước. Chưa có buổi AI nào thì các số là null.")
+        ProgressSkillsResponse skills) {
 }

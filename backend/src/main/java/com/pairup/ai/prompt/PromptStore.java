@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /**
  * KHO LỜI DẶN CÓ PHIÊN BẢN (đặc tả Module 4 và 8). Nội dung các lời dặn lấy NGUYÊN VĂN từ {@code PairUp-v2-Prompts.md} và nằm ở
- * {@code src/main/resources/ai/prompts/<mã>.txt}: {@code tutor.v1} (gia sư hội thoại), {@code correction.v1} (thẻ sửa lỗi), {@code feedback.v1} (nhận xét cuối buổi và điểm từ vựng),
+ * {@code src/main/resources/ai/prompts/<mã>.txt}: {@code tutor.v1} (gia sư hội thoại), {@code correction.v1} (thẻ sửa lỗi), {@code feedback.v1} (nhận xét cuối buổi và điểm từ vựng), {@code hint.v1} (gợi ý "tôi nên nói gì"), {@code memory.v1} (bộ nhớ gia sư),
  * cùng hai đoạn thay vào biến {@code {{recast_rule}}} của gia sư ({@code recast.immediate}, {@code recast.end}).
  *
  * <b>Sửa nội dung một lời dặn thì tăng phiên bản</b> (đặt file mới {@code tutor.v2.txt}, đổi mã ở {@code PromptCodes}) vì mã được ghi vào
@@ -23,6 +23,8 @@ public class PromptStore {
     public static final String TUTOR = "tutor.v1";
     public static final String CORRECTION = "correction.v1";
     public static final String FEEDBACK = "feedback.v1";
+    public static final String HINT = "hint.v1";
+    public static final String MEMORY = "memory.v1";
     public static final String RECAST_IMMEDIATE = "recast.immediate";
     public static final String RECAST_END = "recast.end";
 
@@ -31,7 +33,7 @@ public class PromptStore {
     private final Map<String, String> prompts = new LinkedHashMap<>();
 
     public PromptStore() {
-        for (String code : new String[] {TUTOR, CORRECTION, FEEDBACK, RECAST_IMMEDIATE, RECAST_END}) {
+        for (String code : new String[] {TUTOR, CORRECTION, FEEDBACK, HINT, MEMORY, RECAST_IMMEDIATE, RECAST_END}) {
             prompts.put(code, read(code));
         }
     }

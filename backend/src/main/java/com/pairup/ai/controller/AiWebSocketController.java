@@ -3,6 +3,7 @@ package com.pairup.ai.controller;
 import com.pairup.ai.dto.HintRequest;
 import com.pairup.ai.dto.InterruptRequest;
 import com.pairup.ai.dto.SayRequest;
+import com.pairup.ai.hint.AiHintService;
 import com.pairup.ai.realtime.AiEventPublisher;
 import com.pairup.ai.service.AiConversationService;
 import com.pairup.ai.service.AiConversationService.AiLimitReachedException;
@@ -31,11 +32,13 @@ public class AiWebSocketController {
     private final AiConversationService conversation;
     private final SimpMessagingTemplate messaging;
     private final AiEventPublisher events;
+    private final AiHintService hints;
 
-    public AiWebSocketController(AiConversationService conversation, SimpMessagingTemplate messaging, AiEventPublisher events) {
+    public AiWebSocketController(AiConversationService conversation, SimpMessagingTemplate messaging, AiEventPublisher events, AiHintService hints) {
         this.conversation = conversation;
         this.messaging = messaging;
         this.events = events;
+        this.hints = hints;
     }
 
     /** Người học nói một lượt: {@code /app/ai/say {"sessionId":"...","text":"...","sttConfidence":0.9,"speakingSeconds":4.2,"clientTurnId":"t-1"}}. */
@@ -64,15 +67,19 @@ public class AiWebSocketController {
         }
     }
 
-    /** Người học bấm "Tôi nên nói gì?": {@code /app/ai/hint {"sessionId":"..."}}. Trả sự kiện HINT kèm tối đa 3 mẫu câu chưa dùng. */
+    /**
+     * Người học bấm "Tôi nên nói gì?": {@code /app/ai/hint {"sessionId":"..."}}. Trả sự kiện HINT kèm tối đa 3 gợi ý (AI nghĩ theo câu gia sư vừa nói, hoặc mẫu câu của kịch bản
+     * khi AI không dùng được). Chạy nền vì gọi AI có thể mất vài giây: sự kiện HINT đến sau, lỗi nghiệp vụ báo ở kênh lỗi như các việc khác.
+     */
     @MessageMapping("/ai/hint")
     public void hint(Principal principal, @Payload HintRequest request) {
         StompPrincipal user = (StompPrincipal) principal;
-        try {
-            events.hint(user.userId(), request.sessionId(), conversation.hint(user.userId(), request == null ? null : request.sessionId()));
-        } catch (ApiException e) {
-            sendError(user, e, request == null ? null : request.sessionId(), null);
+        java.util.UUID sessionId = request == null ? null : request.sessionId();
+        if (sessionId == null) {
+            sendError(user, new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Thiếu mã buổi luyện (sessionId)"), null, null);
+            return;
         }
+        hints.hintAsync(user.userId(), sessionId, hint -> events.hint(user.userId(), sessionId, hint.source(), hint.suggestions()), e -> sendError(user, e, sessionId, null));
     }
 
     private void sendError(StompPrincipal user, ApiException e, java.util.UUID sessionId, String clientTurnId) {

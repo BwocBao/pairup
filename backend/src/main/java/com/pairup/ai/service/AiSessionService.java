@@ -5,6 +5,7 @@ import com.pairup.ai.dto.AiSessionDetailResponse;
 import com.pairup.ai.dto.AiSessionPageResponse;
 import com.pairup.ai.dto.AiSessionResponse;
 import com.pairup.ai.dto.AiTurnResponse;
+import com.pairup.ai.dto.ResumeSessionRequest;
 import com.pairup.ai.dto.StartSessionRequest;
 import com.pairup.ai.dto.StartedSessionResponse;
 import com.pairup.common.error.ApiException;
@@ -67,13 +68,14 @@ public class AiSessionService {
 
     private static final String SELECT_SESSION = """
             SELECT s.id, s.scenario_id, sc.title, s.scenario_level, s.counts_for_level, s.mode, s.correction_mode, s.status,
-                   s.started_at, s.ended_at, s.speaking_seconds, s.turn_count
+                   s.started_at, s.ended_at, s.speaking_seconds, s.turn_count, s.resumed_from_id
               FROM ai_session s JOIN scenario sc ON sc.id = s.scenario_id""";
 
     private static final RowMapper<AiSessionResponse> SESSION_MAPPER = (rs, i) -> new AiSessionResponse(
             rs.getObject("id", UUID.class), rs.getString("scenario_id"), rs.getString("title"), rs.getString("scenario_level"),
             rs.getBoolean("counts_for_level"), rs.getString("mode"), rs.getString("correction_mode"), rs.getString("status"),
-            rs.getTimestamp("started_at").toInstant(), instant(rs, "ended_at"), rs.getInt("speaking_seconds"), rs.getInt("turn_count"));
+            rs.getTimestamp("started_at").toInstant(), instant(rs, "ended_at"), rs.getInt("speaking_seconds"), rs.getInt("turn_count"),
+            rs.getObject("resumed_from_id", UUID.class));
 
     private final NamedParameterJdbcTemplate jdbc;
     private final UserActivity activity;
@@ -123,6 +125,12 @@ public class AiSessionService {
         }
 
         activity.lock(me);
+        requireFree(me);
+        return create(me, scenarioId, correctionMode, mode, null, null);
+    }
+
+    /** Đang có buổi AI chạy (409 AI_SESSION_ACTIVE) hoặc đang bận ghép cặp, nói với người lạ, gọi bạn (409 USER_BUSY). Gọi SAU khi đã giữ khóa người dùng. */
+    private void requireFree(Long me) {
         if (activity.isInAiSession(me)) {
             throw new ApiException(HttpStatus.CONFLICT, "AI_SESSION_ACTIVE",
                     "Bạn đang có một buổi luyện với gia sư AI chưa kết thúc; kết thúc buổi đó trước khi bắt đầu buổi mới");
@@ -132,7 +140,14 @@ public class AiSessionService {
             throw new ApiException(HttpStatus.CONFLICT, "USER_BUSY",
                     "Bạn đang bận (đang tìm bạn luyện, đang nói với người khác hoặc đang trong một cuộc gọi); kết thúc việc đó trước khi luyện với AI");
         }
+    }
 
+    /**
+     * Phần chung của bắt đầu mới và tiếp tục: chủ đề tồn tại và đang hiện (404), còn hạn mức (429, trừ hạn mức SAU các kiểm tra khác và tự trả lại nếu bước ghi hỏng), rồi ghi buổi.
+     * {@code resumedFrom} và {@code openingLine} chỉ có khi tiếp tục buổi cũ (câu mở đầu riêng được ghi vào {@code ai_session.opening_line}).
+     */
+    private StartedSessionResponse create(Long me, String scenarioId, String correctionMode, String mode, UUID resumedFrom, String openingLine) {
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         ScenarioRow scenario = jdbc.query("""
                 SELECT id, title, level, opening_line,
                        ARRAY(SELECT e FROM jsonb_array_elements_text(suggested_phrases) WITH ORDINALITY AS t(e, n) ORDER BY n) AS phrases
@@ -149,17 +164,67 @@ public class AiSessionService {
         UUID id = UUID.randomUUID();
         try {
             jdbc.update("""
-                    INSERT INTO ai_session (id, user_id, scenario_id, scenario_level, user_level_at_start, counts_for_level, mode, correction_mode, started_at)
-                    VALUES (:id, :me, :scenario, :scenarioLevel, :userLevel, :counts, :mode, :correctionMode, :now)""",
+                    INSERT INTO ai_session (id, user_id, scenario_id, scenario_level, user_level_at_start, counts_for_level, mode, correction_mode, started_at, resumed_from_id, opening_line)
+                    VALUES (:id, :me, :scenario, :scenarioLevel, :userLevel, :counts, :mode, :correctionMode, :now, :resumedFrom, :openingLine)""",
                     new MapSqlParameterSource().addValue("id", id).addValue("me", me).addValue("scenario", scenario.id())
                             .addValue("scenarioLevel", scenario.level()).addValue("userLevel", userLevel)
                             .addValue("counts", scenario.level().compareTo(userLevel) >= 0).addValue("mode", mode)
-                            .addValue("correctionMode", correctionMode).addValue("now", Timestamp.from(now)));
+                            .addValue("correctionMode", correctionMode).addValue("now", Timestamp.from(now))
+                            .addValue("resumedFrom", resumedFrom).addValue("openingLine", openingLine));
         } catch (DuplicateKeyException e) {
             // lưới an toàn: chỉ mục duy nhất ux_ai_session_active bắt được trường hợp kiểm tra ở trên bị lọt (không nên xảy ra khi đã giữ khóa)
             throw new ApiException(HttpStatus.CONFLICT, "AI_SESSION_ACTIVE", "Bạn đang có một buổi luyện với gia sư AI chưa kết thúc");
         }
-        return new StartedSessionResponse(load(id, me).orElseThrow(), scenario.openingLine(), scenario.phrases(), quota.remaining(me));
+        return new StartedSessionResponse(load(id, me).orElseThrow(), openingLine != null ? openingLine : scenario.openingLine(), scenario.phrases(), quota.remaining(me));
+    }
+
+    /** Lời chào mở đầu buổi tiếp tục (tiếng Anh, vì gia sư và người học nói tiếng Anh). */
+    static final String WELCOME_BACK = "Welcome back! Let's pick up where we left off.";
+
+    /**
+     * TIẾP TỤC BUỔI CŨ ({@code POST /api/ai/sessions/{id}/resume}): tạo một buổi MỚI cùng chủ đề, ghi {@code resumed_from_id}, và gia sư nhớ ngữ cảnh: các lượt cuối của buổi cũ được
+     * đưa vào lịch sử hội thoại gửi mô hình ({@code AiChatWorker}). Buổi cũ giữ nguyên (đã chấm điểm, đã cộng phút, đã xét nâng trình độ), nên KHÔNG mở lại buổi cũ để không tính hai lần;
+     * buổi mới là một buổi riêng: có điểm, nhận xét và phút luyện riêng (chỉ tính các lượt NÓI MỚI), và TRỪ HẠN MỨC như một buổi mới.
+     *
+     * Điều kiện (mỗi lỗi một mã riêng): dữ liệu hợp lệ ({@code correctionMode} nếu có phải là IMMEDIATE hoặc END; bỏ trống = giữ của buổi cũ); rảnh (409 AI_SESSION_ACTIVE, 409 USER_BUSY, như bắt đầu mới);
+     * buổi cũ là của mình, chưa xóa (404 SESSION_NOT_FOUND); có ít nhất một lượt nói còn nội dung (409 NOTHING_TO_RESUME); chưa được tiếp tục bởi một buổi chưa xóa khác (409 ALREADY_RESUMED:
+     * hãy tiếp tục buổi mới nhất, mỗi buổi chỉ nối thành một chuỗi, không rẽ nhánh); chủ đề còn hiện (404 SCENARIO_NOT_FOUND); còn hạn mức (429 AI_QUOTA_EXCEEDED).
+     * Buổi cũ ENDED hoặc ABANDONED đều tiếp tục được (ACTIVE thì đã bị 409 AI_SESSION_ACTIVE vì đang là buổi chạy của mình).
+     *
+     * Câu mở đầu trả về là "Welcome back! Let's pick up where we left off." nối với câu cuối gia sư đã nói ở buổi cũ (nếu lượt cuối có lời đáp), để người học trả lời tiếp đúng chỗ.
+     */
+    @Transactional
+    public StartedSessionResponse resume(Long me, UUID previousId, ResumeSessionRequest request) {
+        String correctionMode = null;
+        if (request != null && request.correctionMode() != null && !request.correctionMode().isBlank()) {
+            correctionMode = request.correctionMode().trim().toUpperCase(Locale.ROOT);
+            if (!CORRECTION_MODES.contains(correctionMode)) {
+                throw badRequest("VALIDATION_ERROR", "correctionMode chỉ nhận IMMEDIATE hoặc END");
+            }
+        }
+        activity.lock(me);
+        requireFree(me);
+        Resumable old = jdbc.query("""
+                SELECT s.scenario_id, s.correction_mode,
+                       (SELECT count(*) FROM ai_turn t WHERE t.session_id = s.id AND t.learner_text IS NOT NULL) AS turns,
+                       (SELECT t.ai_reply FROM ai_turn t WHERE t.session_id = s.id ORDER BY t.turn_index DESC LIMIT 1) AS last_reply,
+                       EXISTS (SELECT 1 FROM ai_session r WHERE r.resumed_from_id = s.id AND r.deleted_at IS NULL) AS resumed
+                  FROM ai_session s WHERE s.id = :id AND s.user_id = :me AND s.deleted_at IS NULL""",
+                new MapSqlParameterSource("id", previousId).addValue("me", me),
+                (rs, i) -> new Resumable(rs.getString("scenario_id"), rs.getString("correction_mode"), rs.getInt("turns"), rs.getString("last_reply"), rs.getBoolean("resumed")))
+                .stream().findFirst().orElseThrow(AiSessionService::notFound);
+        if (old.turns() == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "NOTHING_TO_RESUME", "Buổi này chưa có lượt nói nào để tiếp tục; hãy bắt đầu một buổi mới");
+        }
+        if (old.resumed()) {
+            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_RESUMED", "Buổi này đã được tiếp tục bằng một buổi khác; hãy tiếp tục buổi mới nhất");
+        }
+        String lastReply = old.lastReply() == null ? "" : old.lastReply().replaceAll("\\s+", " ").strip();
+        String opening = lastReply.isEmpty() ? WELCOME_BACK : WELCOME_BACK + " " + lastReply;
+        return create(me, old.scenarioId(), correctionMode != null ? correctionMode : old.correctionMode(), "TURN", previousId, opening);
+    }
+
+    private record Resumable(String scenarioId, String correctionMode, int turns, String lastReply, boolean resumed) {
     }
 
     /**

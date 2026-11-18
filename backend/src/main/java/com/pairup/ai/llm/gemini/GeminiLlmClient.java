@@ -8,10 +8,17 @@ import com.pairup.ai.llm.CorrectionReply;
 import com.pairup.ai.llm.CorrectionRequest;
 import com.pairup.ai.llm.LlmClient;
 import com.pairup.ai.llm.LlmReply;
+import com.pairup.ai.llm.MemoryReply;
+import com.pairup.ai.llm.MemoryRequest;
+import com.pairup.ai.llm.SuggestReply;
+import com.pairup.ai.llm.SuggestRequest;
 import com.pairup.ai.prompt.PromptStore;
 import com.pairup.ai.llm.gemini.GeminiException.Kind;
 import com.pairup.ai.llm.gemini.GeminiRateLimiter.Priority;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -24,6 +31,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
@@ -47,6 +58,9 @@ public class GeminiLlmClient implements LlmClient {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiLlmClient.class);
     private static final String PROVIDER = "FREE_API";
+    private static final double HINT_TEMPERATURE = 0.5;
+    private static final int HINT_MAX_TOKENS = 300;
+    private static final Duration HINT_MAX_TIMEOUT = Duration.ofSeconds(15);
 
     private final GeminiSettings settings;
     private final JsonMapper json;
@@ -87,6 +101,39 @@ public class GeminiLlmClient implements LlmClient {
         return new LlmReply(text, PROVIDER, r.model(), latency, latency, r.tokensIn(), r.tokensOut(), PromptStore.TUTOR);
     }
 
+    /**
+     * Gia sư đáp lời bằng TRUYỀN LUỒNG ({@code :streamGenerateContent?alt=sse}): Gemini gửi chữ về từng đoạn, mỗi đoạn được báo ngay qua {@code onText}. Cùng yêu cầu, cùng bộ giới hạn
+     * tốc độ và cùng cách chọn mô hình dự phòng như {@link #reply}, với MỘT khác biệt: đã báo chữ rồi thì KHÔNG đổi sang mô hình dự phòng (lời đáp thứ hai sẽ nối vào lời đáp dở dang).
+     * Hạn {@code chatTimeout} tính cho CẢ lượt (từ lúc gửi đến khi hết luồng), không chỉ cho phần đầu trả lời.
+     */
+    @Override
+    public LlmReply replyStream(ChatRequest request, Consumer<String> onText) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("systemInstruction", textContent(null, prompts.tutorSystem(request.context(), request.suspicious())));
+        body.put("contents", chatContents(request));
+        body.put("generationConfig", generationConfig(settings.chatTemperature(), settings.chatMaxTokens(), false));
+        String payload = json.writeValueAsString(body);
+        List<String> models = models(settings.chatModel());
+        GeminiException last = null;
+        for (String model : models) {
+            boolean[] delivered = {false};
+            try {
+                limiter.acquire(model, Priority.HIGH, settings.chatMaxWait());
+                return stream(model, payload, settings.chatTimeout(), text -> {
+                    delivered[0] = true;
+                    onText.accept(text);
+                });
+            } catch (GeminiException e) {
+                last = e;
+                if (delivered[0] || !e.fallbackHelps()) {
+                    throw e;
+                }
+                log.info("Gemini {} (truyền luồng) lỗi ({}), {}", model, e.kind(), models.indexOf(model) < models.size() - 1 ? "thử mô hình dự phòng" : "hết mô hình để thử");
+            }
+        }
+        throw last;
+    }
+
     @Override
     public CorrectionReply correct(CorrectionRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();
@@ -105,6 +152,29 @@ public class GeminiLlmClient implements LlmClient {
         body.put("generationConfig", generationConfig(0, settings.assessMaxTokens(), true, GeminiPrompts.feedbackSchema()));
         Result r = call(models(settings.assessModel()), body, Priority.HIGH, settings.assessTimeout(), settings.lowMaxWait());
         return new AssessReply(r.text(), PROVIDER, r.model(), PromptStore.FEEDBACK);
+    }
+
+    /** Gợi ý "tôi nên nói gì" (hint.v1): người học đang chờ nên ưu tiên cao và quá hạn sớm hơn đáp lời; nhiệt độ 0,5 theo tài liệu thiết kế. */
+    @Override
+    public SuggestReply suggest(SuggestRequest request) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("systemInstruction", textContent(null, prompts.hintSystem(request.level(), request.scenarioTitle(), request.maxWords())));
+        body.put("contents", List.of(textContent("user", GeminiPrompts.hintUser(request.previousAiLine()))));
+        body.put("generationConfig", generationConfig(HINT_TEMPERATURE, HINT_MAX_TOKENS, true, GeminiPrompts.hintSchema()));
+        Duration timeout = settings.chatTimeout().compareTo(HINT_MAX_TIMEOUT) > 0 ? HINT_MAX_TIMEOUT : settings.chatTimeout();
+        Result r = call(models(settings.chatModel()), body, Priority.HIGH, timeout, settings.chatMaxWait());
+        return new SuggestReply(r.text(), PROVIDER, r.model(), PromptStore.HINT);
+    }
+
+    /** Gộp bộ nhớ gia sư (memory.v1): việc nền, ưu tiên thấp, nhiệt độ 0. */
+    @Override
+    public MemoryReply memorize(MemoryRequest request) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("systemInstruction", textContent(null, prompts.memorySystem()));
+        body.put("contents", List.of(textContent("user", GeminiPrompts.memoryUser(request.previousMemoryJson(), request.feedbackJson(), request.correctionsJson()))));
+        body.put("generationConfig", generationConfig(0, settings.assessMaxTokens(), true, GeminiPrompts.memorySchema()));
+        Result r = call(models(settings.assessModel()), body, Priority.LOW, settings.assessTimeout(), settings.lowMaxWait());
+        return new MemoryReply(r.text(), PROVIDER, r.model(), PromptStore.MEMORY);
     }
 
     // ------------------------------------------------------------------ dựng yêu cầu
@@ -232,6 +302,137 @@ public class GeminiLlmClient implements LlmClient {
             return parse(model, response.body(), latencyMs);
         }
         throw failure(model, status, response.body());
+    }
+
+    /** Một dòng đọc từ luồng, hoặc dấu hết luồng, hoặc lỗi đọc (chuyển từ luồng đọc sang luồng xử lý). */
+    private record End(Throwable error) {
+    }
+
+    private static final End END = new End(null);
+
+    /**
+     * Gọi {@code :streamGenerateContent?alt=sse} và đọc luồng sự kiện {@code data: {...}} (mỗi sự kiện cùng dạng một phản hồi generateContent, mang một đoạn chữ).
+     * Luồng đọc chạy ở một luồng nền riêng đẩy từng dòng vào hàng đợi; luồng gọi lấy dòng có hạn chót (nên một luồng treo giữa chừng vẫn quá hạn đúng giờ) và gọi {@code onText}.
+     * Quá hạn, {@code onText} ném lỗi hay lỗi mạng thì đóng kết nối (luồng đọc bị gỡ ra khỏi chỗ chờ) rồi ném lỗi.
+     */
+    private LlmReply stream(String model, String payload, Duration timeout, Consumer<String> onText) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(settings.baseUrl() + "/models/" + model + ":streamGenerateContent?alt=sse"))
+                .timeout(timeout)
+                .header("x-goog-api-key", settings.apiKey())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
+                .build();
+        long start = System.nanoTime();
+        long deadline = start + timeout.toNanos();
+        HttpResponse<InputStream> response;
+        try {
+            response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        } catch (HttpTimeoutException e) {
+            throw new GeminiException(Kind.TIMEOUT, 0, "Gemini " + model + " không trả lời trong " + timeout.toSeconds() + " giây", e);
+        } catch (IOException e) {
+            throw new GeminiException(Kind.NETWORK, 0, "Không nối được Gemini " + model + ": " + clean(e.toString()), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new GeminiException(Kind.NETWORK, 0, "Bị ngắt khi gọi Gemini " + model, e);
+        }
+        InputStream in = response.body();
+        BlockingQueue<Object> lines = new LinkedBlockingQueue<>();
+        Thread reader = new Thread(() -> {
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    lines.add(line);
+                }
+                lines.add(END);
+            } catch (IOException | RuntimeException e) {
+                lines.add(new End(e));
+            }
+        }, "gemini-stream");
+        reader.setDaemon(true);
+        reader.start();
+        try {
+            return readStream(model, response.statusCode(), lines, deadline, start, timeout, onText);
+        } finally {
+            try {
+                in.close();                    // gỡ luồng đọc khỏi chỗ chờ (nếu còn) và đóng kết nối
+            } catch (IOException ignored) {
+                // đã đóng
+            }
+        }
+    }
+
+    private LlmReply readStream(String model, int status, BlockingQueue<Object> lines, long deadline, long start, Duration timeout, Consumer<String> onText) {
+        StringBuilder text = new StringBuilder();
+        StringBuilder rawBody = new StringBuilder();
+        long firstTextNanos = -1;
+        int tokensIn = 0;
+        int tokensOut = 0;
+        while (true) {
+            Object item;
+            try {
+                item = lines.poll(Math.max(1, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new GeminiException(Kind.NETWORK, 0, "Bị ngắt khi đọc luồng Gemini " + model, e);
+            }
+            if (item == null) {
+                throw new GeminiException(Kind.TIMEOUT, 0, "Gemini " + model + " không gửi hết lời đáp trong " + timeout.toSeconds() + " giây");
+            }
+            if (item instanceof End end) {
+                if (end.error() != null) {
+                    throw new GeminiException(Kind.NETWORK, 0, "Luồng Gemini " + model + " bị đứt: " + clean(end.error().toString()), end.error());
+                }
+                break;
+            }
+            String line = (String) item;
+            if (status != 200) {
+                rawBody.append(line).append('\n');
+                continue;
+            }
+            if (!line.startsWith("data:")) {
+                continue;                     // dòng trống phân cách sự kiện, hoặc chú thích
+            }
+            JsonNode chunk;
+            try {
+                chunk = json.readTree(line.substring(5).strip());
+            } catch (RuntimeException e) {
+                throw new GeminiException(Kind.BAD_RESPONSE, 200, "Gemini " + model + " gửi một sự kiện không đọc được", e);
+            }
+            if (chunk.has("error")) {
+                throw failure(model, chunk.path("error").path("code").asInt(500), chunk.toString());
+            }
+            StringBuilder piece = new StringBuilder();
+            for (JsonNode part : chunk.path("candidates").path(0).path("content").path("parts")) {
+                if (part.path("text").isString() && !part.path("thought").asBoolean(false)) {
+                    piece.append(part.path("text").asString());
+                }
+            }
+            JsonNode usage = chunk.path("usageMetadata");
+            if (usage.has("promptTokenCount")) {
+                tokensIn = usage.path("promptTokenCount").asInt(0);
+                tokensOut = usage.path("candidatesTokenCount").asInt(0);
+            }
+            if (!piece.isEmpty()) {
+                if (firstTextNanos < 0) {
+                    firstTextNanos = System.nanoTime();
+                }
+                text.append(piece);
+                onText.accept(piece.toString());
+            }
+        }
+        if (status != 200) {
+            throw failure(model, status, rawBody.toString());
+        }
+        long latencyMs = (System.nanoTime() - start) / 1_000_000;
+        int ttftMs = firstTextNanos < 0 ? (int) latencyMs : (int) Math.min(Integer.MAX_VALUE, (firstTextNanos - start) / 1_000_000);
+        String reply = text.toString().strip();
+        if (reply.isEmpty()) {
+            log.warn("Gemini không trả chữ nào (truyền luồng), dùng câu xin nói lại");
+            reply = GeminiPrompts.CHAT_FALLBACK_REPLY;
+            onText.accept(reply);
+        }
+        log.debug("Gemini {} (truyền luồng): đoạn đầu sau {} ms, xong sau {} ms, vào {} ra {} token", model, ttftMs, latencyMs, tokensIn, tokensOut);
+        return new LlmReply(reply, PROVIDER, model, ttftMs, (int) Math.min(Integer.MAX_VALUE, latencyMs), tokensIn, tokensOut, PromptStore.TUTOR);
     }
 
     private Result parse(String model, String body, long latencyMs) {

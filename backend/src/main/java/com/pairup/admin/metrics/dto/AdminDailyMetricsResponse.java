@@ -19,7 +19,7 @@ public record AdminDailyMetricsResponse(
             long activeUsers,
             @Schema(description = "Số buổi luyện với người (ghép cặp hoặc gọi bạn) của mọi người cộng lại. Một buổi tính cho từng người tham gia.", example = "40")
             long sessionsHuman,
-            @Schema(description = "Số buổi luyện với gia sư AI của mọi người cộng lại. Hiện là 0 (chưa có gia sư AI).", example = "0")
+            @Schema(description = "Số buổi luyện với gia sư AI của mọi người cộng lại (buổi đã kết thúc trong ngày).", example = "0")
             long sessionsAi,
             @Schema(description = "Tổng số phút nói với người của mọi người cộng lại (làm tròn một chữ số thập phân).", example = "412.5")
             double minutesHuman,

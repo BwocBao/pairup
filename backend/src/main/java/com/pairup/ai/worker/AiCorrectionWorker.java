@@ -141,7 +141,7 @@ public class AiCorrectionWorker {
     private String previousLine(Job job) {
         return jdbc.query("""
                 SELECT COALESCE((SELECT p.ai_reply FROM ai_turn p WHERE p.session_id = s.id AND p.turn_index < :turn AND p.ai_reply IS NOT NULL
-                                  ORDER BY p.turn_index DESC LIMIT 1), sc.opening_line) AS line
+                                  ORDER BY p.turn_index DESC LIMIT 1), COALESCE(s.opening_line, sc.opening_line)) AS line
                   FROM ai_session s JOIN scenario sc ON sc.id = s.scenario_id WHERE s.id = :id""",
                 new MapSqlParameterSource("id", job.sessionId()).addValue("turn", job.turnIndex()), (rs, i) -> rs.getString("line"))
                 .stream().findFirst().orElse("");

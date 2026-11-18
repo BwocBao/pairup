@@ -26,6 +26,21 @@ public class FakeLlmClient implements LlmClient {
         return new AssessReply(json, "FAKE", "fake-assess", "fake-1");
     }
 
+    /** Gợi ý giả cố định. Chỉ để hạ tầng chạy được khi chưa có AI thật. */
+    @Override
+    public SuggestReply suggest(SuggestRequest request) {
+        String json = "{\"suggestions\":[{\"text\":\"Yes, please.\",\"note_vi\":\"Đồng ý\"},{\"text\":\"Could you tell me more?\",\"note_vi\":\"Hỏi thêm\"},"
+                + "{\"text\":\"Sorry, could you say that again?\",\"note_vi\":\"Nhờ nói lại\"}]}";
+        return new SuggestReply(json, "FAKE", "fake-suggest", "fake-1");
+    }
+
+    /** Bộ nhớ giả: ghi nhận đã gặp buổi này, không có gì khác. Chỉ để hạ tầng chạy được khi chưa có AI thật. */
+    @Override
+    public MemoryReply memorize(MemoryRequest request) {
+        String json = "{\"summary\":\"(Bản thử, chưa có AI thật) The learner is practising.\",\"frequent_errors\":[],\"vocab_to_review\":[],\"interests\":[]}";
+        return new MemoryReply(json, "FAKE", "fake-memory", "fake-1");
+    }
+
     /** Thẻ sửa lỗi giả: luôn "không có lỗi". Chỉ để hạ tầng chạy được khi chưa có AI thật. */
     @Override
     public CorrectionReply correct(CorrectionRequest request) {

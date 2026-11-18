@@ -1,6 +1,7 @@
 package com.pairup.ai.realtime;
 
 import com.pairup.ai.dto.AiEvent;
+import com.pairup.ai.dto.HintSuggestion;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -31,6 +32,16 @@ public class AiEventPublisher {
         push(userId, AiEvent.ack(sessionId, turnIndex, clientTurnId));
     }
 
+    /** Một câu của lời đáp đang được sinh (truyền luồng): phát ngay khi câu đó xong, không chờ cả lời đáp. */
+    public void sentence(Long userId, UUID sessionId, int turnIndex, int index, String text) {
+        push(userId, AiEvent.sentence(sessionId, turnIndex, index, text));
+    }
+
+    /** Hết lời đáp đang truyền luồng: {@code fullText} là toàn văn, {@code sentenceCount} là tổng số câu đã phát. */
+    public void replyEnd(Long userId, UUID sessionId, int turnIndex, String fullText, int sentenceCount) {
+        push(userId, AiEvent.end(sessionId, turnIndex, fullText, sentenceCount));
+    }
+
     /** Lời đáp đầy đủ của một lượt: lần lượt từng câu (REPLY_SENTENCE) rồi REPLY_END kèm toàn văn. */
     public void reply(Long userId, UUID sessionId, int turnIndex, String fullText) {
         List<String> sentences = SentenceSplitter.split(fullText);
@@ -44,8 +55,8 @@ public class AiEventPublisher {
         push(userId, AiEvent.correction(sessionId, turnIndex, original, corrected, explanationVi, errorType));
     }
 
-    public void hint(Long userId, UUID sessionId, List<String> phrases) {
-        push(userId, AiEvent.hint(sessionId, phrases));
+    public void hint(Long userId, UUID sessionId, String source, List<HintSuggestion> suggestions) {
+        push(userId, AiEvent.hint(sessionId, source, suggestions));
     }
 
     public void interrupted(Long userId, UUID sessionId, Integer turnIndex, boolean cancelled) {
