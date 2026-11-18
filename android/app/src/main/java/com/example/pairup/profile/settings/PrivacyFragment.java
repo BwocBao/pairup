@@ -59,6 +59,8 @@ public class PrivacyFragment extends Fragment {
                 prefs.getBoolean(SettingsPrefs.KEY_PRIVACY_ONLINE, true), sync, (r, v) -> r.showOnline = v);
         SyncedSwitch.bind(view.findViewById(R.id.switch_invite),
                 prefs.getBoolean(SettingsPrefs.KEY_PRIVACY_INVITE, true), sync, (r, v) -> r.allowInvites = v);
+        view.findViewById(R.id.row_ai_memory).setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(R.id.action_privacy_to_ai_memory));
         SyncedSwitch.bind(view.findViewById(R.id.switch_memory),
                 prefs.getBoolean(SettingsPrefs.KEY_PRIVACY_MEMORY, true), sync, (r, v) -> r.aiMemoryEnabled = v);
 

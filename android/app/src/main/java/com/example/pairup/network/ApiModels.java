@@ -558,6 +558,16 @@ public final class ApiModels {
         public List<ProgressDay> chart;       // cũ nhất ở đầu, đủ N ngày kết thúc ở hôm nay
         public LevelProgress level;
         public ProgressSkills skills;         // kỹ năng so với tuần trước (có thể null với server cũ)
+        public AverageSkills averageSkills;   // kỹ năng trung bình các buổi AI gần đây, cho màn Hồ sơ (null với server cũ)
+    }
+
+    /** "Kỹ năng trung bình" (Hồ sơ): điểm 0..100 trung bình các buổi AI có điểm gần nhất (mặc định 10). Kỹ năng không có mẫu là null. */
+    public static class AverageSkills {
+        public Integer grammar;
+        public Integer vocabulary;
+        public Integer fluency;
+        public Integer pronunciation;
+        public int sessions;
     }
 
     /** "Kỹ năng so với tuần trước": điểm trung bình các buổi AI có điểm. Tuần thiếu dữ liệu thì số tuần đó là null, change null khi thiếu một trong hai tuần. */
@@ -706,6 +716,24 @@ public final class ApiModels {
         public String openingLine;
         public List<String> suggestedPhrases;
         public int remainingToday;
+    }
+
+    /** Chi tiết một buổi để xem lại hội thoại (GET /api/ai/sessions/{id}). */
+    public static class AiSessionDetail {
+        public AiSession session;
+        public List<AiTurn> turns;            // từ đầu đến cuối
+    }
+
+    /** Một lượt: câu người học, lời đáp của gia sư, thẻ sửa lỗi. Chữ là null nếu nội dung đã bị xóa. */
+    public static class AiTurn {
+        public int turnIndex;
+        public String learnerText;
+        public String aiReply;
+        /**
+         * {has_error, error_count, error_type, corrected, explanation_vi, confidence}; null hoặc JsonNull nếu chưa có. Kiểu JsonElement (không phải JsonObject)
+         * vì Gson ném lỗi khi gặp {@code "correction": null} ở trường JsonObject, làm hỏng cả danh sách lượt.
+         */
+        public com.google.gson.JsonElement correction;
     }
 
     public static class AiSessionPage {

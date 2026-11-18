@@ -4,6 +4,7 @@ import com.example.pairup.network.ApiModels.AiFeedback;
 import com.example.pairup.network.ApiModels.AiMemory;
 import com.example.pairup.network.ApiModels.AiScenario;
 import com.example.pairup.network.ApiModels.AiSession;
+import com.example.pairup.network.ApiModels.AiSessionDetail;
 import com.example.pairup.network.ApiModels.AiSessionPage;
 import com.example.pairup.network.ApiModels.AuthResponse;
 import com.example.pairup.network.ApiModels.ChangePasswordRequest;
@@ -337,6 +338,14 @@ public interface PairUpApi {
     /** Lịch sử các buổi với gia sư AI, mới nhất trước. */
     @GET("api/ai/sessions")
     Call<AiSessionPage> aiSessions(@Query("before") String before, @Query("limit") int limit);
+
+    /** Chi tiết một buổi (các lượt hội thoại và thẻ sửa lỗi). */
+    @GET("api/ai/sessions/{id}")
+    Call<AiSessionDetail> aiSessionDetail(@Path("id") String id);
+
+    /** Xóa một buổi (204). 409 SESSION_ACTIVE nếu buổi đang chạy. */
+    @DELETE("api/ai/sessions/{id}")
+    Call<Void> aiDeleteSession(@Path("id") String id);
 
     /** Bộ nhớ gia sư về mình. */
     @GET("api/ai/memory")

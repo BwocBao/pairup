@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Một lượt ở màn xem lại buổi AI: câu mình nói, thẻ sửa lỗi (nếu có), lời gia sư -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="14dp"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/ll_turn_user"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_practice_answer_box"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter_regular"
+            android:text="@string/ai_detail_you"
+            android:textColor="@color/practice_muted"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tv_turn_user"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/inter_regular"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            tools:text="I want a chicken salad and a orange juice." />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/ll_turn_correction"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_practice_correction"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter_bold"
+            android:text="@string/practice_correction_title"
+            android:textColor="@color/practice_correction_stroke"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tv_turn_corrected"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/inter_regular"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            tools:text="Nên nói: I want a chicken salad and an orange juice." />
+
+        <TextView
+            android:id="@+id/tv_turn_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:fontFamily="@font/inter_regular"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/practice_muted"
+            android:textSize="11sp"
+            tools:text="Dùng an trước nguyên âm" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_turn_ai"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="start"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_practice_ai_bubble"
+        android:fontFamily="@font/inter_regular"
+        android:lineSpacingExtra="2dp"
+        android:maxWidth="300dp"
+        android:paddingHorizontal="13dp"
+        android:paddingVertical="10dp"
+        android:textColor="@color/practice_ai_text"
+        android:textSize="14sp"
+        tools:text="Great choice! Would you like something to drink?" />
+</LinearLayout>

@@ -170,7 +170,54 @@
         android:id="@+id/historyFragment"
         android:name="com.example.pairup.history.HistoryFragment"
         android:label="@string/history_title"
-        tools:layout="@layout/fragment_history" />
+        tools:layout="@layout/fragment_history">
+
+        <!-- Chạm một buổi ở tab "Với AI": xem lại hội thoại -->
+        <action
+            android:id="@+id/action_history_to_ai_detail"
+            app:destination="@id/aiSessionDetailFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
+
+    <!-- Xem lại một buổi với gia sư AI: các lượt, thẻ sửa lỗi; Xem nhận xét, Tiếp tục buổi này, Xóa buổi -->
+    <fragment
+        android:id="@+id/aiSessionDetailFragment"
+        android:name="com.example.pairup.ai.AiSessionDetailFragment"
+        android:label="@string/history_title"
+        tools:layout="@layout/fragment_ai_session_detail">
+
+        <action
+            android:id="@+id/action_aiDetail_to_result"
+            app:destination="@id/practiceResultFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <action
+            android:id="@+id/action_aiDetail_to_practice"
+            app:destination="@id/practiceFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+
+        <argument
+            android:name="sessionId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
+
+    <!-- "AI nhớ gì về bạn", mở từ Quyền riêng tư -->
+    <fragment
+        android:id="@+id/aiMemoryFragment"
+        android:name="com.example.pairup.ai.AiMemoryFragment"
+        android:label="@string/ai_memory_title"
+        tools:layout="@layout/fragment_ai_memory" />
 
     <!-- Màn Tìm chat, mở từ ô tìm kiếm ở tab Tin nhắn (Figma 365:1937) -->
     <fragment
@@ -410,7 +457,16 @@
         android:id="@+id/privacyFragment"
         android:name="com.example.pairup.profile.settings.PrivacyFragment"
         android:label="@string/privacy_title"
-        tools:layout="@layout/fragment_privacy" />
+        tools:layout="@layout/fragment_privacy">
+
+        <action
+            android:id="@+id/action_privacy_to_ai_memory"
+            app:destination="@id/aiMemoryFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
 
     <!-- Luyện với người: mở từ nút "+" ở thanh điều hướng dưới -->
     <fragment

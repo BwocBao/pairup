@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Một kỹ năng ở "Kỹ năng so với tuần trước": tên, điểm tuần này, thay đổi so với tuần trước -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_profile_skill"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="19dp"
+    android:paddingVertical="14dp">
+
+    <TextView
+        android:id="@+id/tv_skill_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFamily="@font/inter_bold"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        tools:text="Ngữ pháp" />
+
+    <TextView
+        android:id="@+id/tv_skill_change"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="14dp"
+        android:fontFamily="@font/inter_medium"
+        android:textSize="14sp"
+        tools:text="▲ +4" />
+
+    <TextView
+        android:id="@+id/tv_skill_score"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter_bold"
+        android:textColor="@color/white"
+        android:textSize="20sp"
+        tools:text="74" />
+</LinearLayout>

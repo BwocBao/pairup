@@ -29,10 +29,10 @@ Tài liệu bao **toàn bộ đồ án**, không chỉ phần backend đã làm 
 | 5b | Kết bạn trong màn chat (gửi lời mời, chấp nhận, từ chối, hủy bạn) | ✅ | Toàn bộ, xem mục 6.7. Không có tìm kiếm người dùng |
 | 2 | Ghép cặp luyện nói với người lạ (tìm, bộ lọc, Next, kết thúc), phòng nói chuyện, mic/camera của đối phương, đánh giá 👍/👎, báo cáo | ✅ | Toàn bộ, xem mục 6.10 |
 | 3 | Dịch tin nhắn (chat trong phòng chính là tin nhắn riêng, mục 6.10) | — | ✅ Dịch trên máy (ML Kit), không cần backend (mục 7.3) |
-| 4 | Gia sư AI (nói với AI, sửa lỗi, gợi ý, tiếp tục buổi cũ, nhận xét) | ✅ (còn: màn lịch sử buổi AI, "AI nhớ gì về bạn", khối kỹ năng ở màn Tiến bộ) | Đã nối 18/11/2026, thử trên máy ảo với Gemini thật (mục 7.4) |
+| 4 | Gia sư AI (nói với AI, sửa lỗi, gợi ý, tiếp tục buổi cũ, nhận xét, lịch sử, "AI nhớ gì về bạn") | ✅ | Đã nối 18/11/2026, thử trên máy ảo với Gemini thật (mục 7.4). Còn "Kỹ năng trung bình" ở màn Hồ sơ (chưa có API) |
 | 5c | Gọi video cho bạn bè từ khung chat, cuộc gọi đến (FCM), cuộc gọi lỡ | ✅ | Toàn bộ, xem mục 6.8 (cần App ID Agora từ bạn backend) |
 | 6a | Màn Thông báo (danh sách, chưa đọc, đánh dấu đọc, cuộc gọi lỡ, lời mời kết bạn) | ✅ | Toàn bộ, xem mục 6.9 |
-| 6 | Tiến bộ, lịch sử luyện tập, hành trình trình độ, góp ý, báo cáo, nhắc luyện tập | ✅ (backend đủ, kể cả "kỹ năng so với tuần trước"; app chưa hiện phần kỹ năng, xem mục 7.4) | Toàn bộ, xem mục 6.11; nhắc luyện tập làm trên máy (mục 10.3) |
+| 6 | Tiến bộ, lịch sử luyện tập, hành trình trình độ, góp ý, báo cáo, nhắc luyện tập | ✅ (đã hiện "kỹ năng so với tuần trước" từ `skills`, mục 6.11) | Toàn bộ, xem mục 6.11; nhắc luyện tập làm trên máy (mục 10.3) |
 | 7 | Web admin (React) | ⚪ | Không thuộc app Android |
 
 ### 1.1 App Android đã nối đến đâu (09/11/2026)
@@ -45,7 +45,7 @@ Bảng trên nói về **backend**. Bảng này nói về **app** trong `android
 | **Đã nối (11/11/2026), chưa thử trên điện thoại** | Gửi ảnh, sửa, thu hồi tin nhắn (mục 6.4b). Đã biên dịch và có test cho quy tắc nút Sửa/Thu hồi; chưa chạy trên máy thật |
 | **Đã nối (15/11/2026), đã thử trên máy ảo với người kia là script** | Ghép cặp ngẫu nhiên từ nút "+": tìm, phòng nói chuyện, Next, kết thúc, màn kết thúc (đánh giá, lưu bạn, nhắn tin, báo cáo, chặn), Lịch sử luyện tập có dữ liệu thật (mục 6.10). Chưa thử hai máy thật (hình và tiếng giữa hai người) |
 | **Đã nối (15/11/2026), đã thử trên máy thật** | Dịch tin nhắn (mục 7.3): hàng "Dịch" dưới tin chữ không phải tiếng Việt, chạm để dịch sang tiếng Việt rồi mở/ẩn bản dịch; chạy trên máy bằng ML Kit, bộ dịch tải một lần |
-| **Đã nối (18/11/2026), đã thử trên máy ảo với Gemini thật** | Gia sư AI (mục 7.4): chủ đề từ server, bắt đầu và tiếp tục buổi, nói từng lượt (lời đáp từng câu, sửa lỗi, gợi ý, ngắt), nhận xét cuối buổi. Chưa thử: nói bằng micro thật (máy ảo dùng lối tắt giữ micro), đọc TTS trên điện thoại thật |
+| **Đã nối (18/11/2026), đã thử trên máy ảo với Gemini thật** | Gia sư AI (mục 7.4): chủ đề từ server, bắt đầu và tiếp tục buổi, nói từng lượt (lời đáp từng câu, sửa lỗi, gợi ý, ngắt), nhận xét cuối buổi, lịch sử và xem lại buổi, "AI nhớ gì về bạn", khối kỹ năng ở màn Tiến bộ. Chưa thử: nói bằng micro thật (máy ảo dùng lối tắt giữ micro), đọc TTS trên điện thoại thật |
 | **Chưa thử thật** | Thông báo đẩy trên điện thoại thật (máy ảo không có tài khoản Google nên Firebase báo mã hết hiệu lực); gọi video giữa hai điện thoại thật |
 
 ---
@@ -791,6 +791,7 @@ Cần App ID Agora trên server (như mục 6.8) và **đã nối WebSocket** (m
 - Các con số này do **cùng một đoạn mã** với cơ chế tự nâng tính, nên app thấy 100% thì hệ thống nâng ở buổi AI có điểm kế tiếp.
 - Đã ở C2: `level.nextLevel`, `minutes`, `streak`, `score`, `scoreSessions`, `nextEligibleAt` là `null` và `percent = 100`.
 - **`skills` ("KỸ NĂNG SO VỚI TUẦN TRƯỚC")**: bốn kỹ năng `grammar`, `vocabulary`, `fluency`, `pronunciation` (phát âm chỉ là ước lượng), mỗi kỹ năng có `thisWeek`, `lastWeek` (điểm trung bình 0 đến 100 của các buổi luyện với gia sư AI có điểm, làm tròn) và `change` = `thisWeek` trừ `lastWeek` (dương là tiến bộ, hiện "+4" hoặc "-2"). Tuần tính từ thứ Hai giờ Việt Nam: tuần này là từ thứ Hai đến bây giờ, tuần trước là cả tuần liền trước. Kèm `sessionsThisWeek`, `sessionsLastWeek` ("dựa trên 3 buổi") và `thisWeekStart`, `lastWeekStart`. **Tuần nào chưa có buổi AI có điểm thì số của tuần đó là `null`, và `change` là `null` khi thiếu một trong hai tuần: hãy ẩn phần so sánh hoặc hiện "sắp có", đừng hiện 0.** Buổi tính theo lúc kết thúc; buổi đã xóa mềm vẫn tính (điểm được giữ lại). Chưa có buổi AI nào thì cả khối là `null` (app hiện "Sẽ có khi bạn luyện với gia sư AI").
+- **`averageSkills` ("KỸ NĂNG TRUNG BÌNH" ở màn Hồ sơ)**: `grammar`, `vocabulary`, `fluency`, `pronunciation` (số nguyên 0 đến 100, hoặc `null` nếu kỹ năng đó chưa có mẫu nào) và `sessions` (số buổi được dùng, 0 khi chưa có buổi AI nào có điểm). Là trung bình trên **10 buổi AI có điểm kết thúc gần nhất** (cấu hình `pairup.progress.average-skill-sessions`), không phụ thuộc tuần. Buổi đã xóa mềm vẫn tính. App (`profile/ProfileSkills`, thuần có test) hiện bốn dòng theo thứ tự phát âm, ngữ pháp, từ vựng, lưu loát; kỹ năng `null` hiện "-" và thanh rỗng; chưa có điểm nào thì hiện "Chưa có buổi luyện với gia sư AI nào có điểm", không bịa số. Server cũ chưa có trường này (`null`) cũng xử lý như chưa có.
 
 **`GET /api/users/me/level-history`:** `currentLevel`, `changedAt` và `entries` **cũ nhất ở đầu** (luôn có ít nhất một bước: trình độ chọn lúc đăng ký, `reason = INITIAL`). Các bước `AUTO` xuất hiện khi hệ thống tự nâng trình độ (xem "Tự nâng trình độ" bên dưới). Người dùng **không tự đổi trình độ được**.
 
@@ -855,6 +856,9 @@ Bộ dịch nằm trong `no_backup/com.google.mlkit.translate.models/` của app
 > - `AndroidTtsPlayer`: câu đầu của lượt thay hàng đợi, các câu sau nối thêm (`enqueue`); vòng sóng chỉ tắt khi câu cuối đọc xong (`UtteranceTracker`).
 > - Màn nhận xét (`PracticeResultFragment`) tự hỏi lại `feedback` mỗi 1,5 giây khi `PENDING` (tối đa khoảng 1 phút); `INSUFFICIENT` (nói quá ít) và `FAILED` hiện một dòng giải thích; `levelUp` hiện hộp chúc mừng.
 > - "Tiếp tục buổi trước" ở Trang chủ: buổi mới nhất có lượt nói (`ResumeCandidate`), ẩn thẻ nếu không có hoặc đã được tiếp tục.
+> - Lịch sử (Hồ sơ → Lịch sử luyện tập → tab "Với AI"): `AiHistoryViewModel` + `AiHistoryRows` (nhóm theo ngày, thống kê buổi/phút/lượt), chạm một buổi mở `AiSessionDetailFragment`: từng lượt (câu mình nói, thẻ sửa lỗi, lời gia sư), nút Xem nhận xét, Tiếp tục buổi này, Xóa buổi (hỏi lại; buổi đang chạy không xóa được). Trường `correction` của lượt khai báo `JsonElement` vì server có thể gửi `"correction": null` (Gson ném lỗi nếu là `JsonObject`).
+> - "AI nhớ gì về bạn" (Cài đặt → Quyền riêng tư): `AiMemoryFragment`, xem ghi chú (tiếng Anh), lỗi hay mắc, từ cần ôn, sở thích; nút Xóa bộ nhớ (hỏi lại). Đang tắt "Cho AI nhớ buổi trước" thì có dòng nhắc nhưng vẫn xóa được.
+> - Khối "Kỹ năng so với tuần trước" (màn Tiến bộ): `SkillRows` từ `skills`: điểm tuần này và ▲/▼ thay đổi; thiếu một trong hai tuần thì ẩn phần thay đổi (không hiện 0).
 > - Đã bỏ: bài kiểm tra trình độ ("Xếp trình độ"), AI giả (`FakeTutorEngine`), `PracticeStore`/`PracticeDraft*`, `HomeSampleData`.
 > - Bản debug: giữ micro để mô phỏng một câu đã nhận dạng (không cần nói thật khi chạy máy ảo).
 
@@ -870,8 +874,8 @@ Màn hình: Luyện nói theo chủ đề, Chi tiết buổi luyện AI, Bài h�
 | Kết thúc | **Đã nối:** `POST /api/ai/sessions/{id}/end` → buổi `ENDED` (kèm `turnCount`, `speakingSeconds`); cộng thời gian nói vào mục tiêu hôm nay; gọi lặp lại an toàn (không cộng hai lần). Sau đó hỏi `GET /api/ai/sessions/{id}/feedback` |
 | Tiếp tục buổi cũ | **Đã nối:** `POST /api/ai/sessions/{id}/resume` (nút "Tiếp tục" ở màn xem lại một buổi; body tùy chọn `{correctionMode}`) → 201 giống bắt đầu buổi (`session`, `openingLine`, `suggestedPhrases`, `remainingToday`), `session.resumedFromId` = mã buổi cũ. Xem "Tiếp tục buổi cũ" bên dưới |
 | Bản nhận xét | **Đã nối:** `GET /api/ai/sessions/{id}/feedback`. Xem "Bản nhận xét cuối buổi" bên dưới |
-| Bộ nhớ gia sư | **Backend đã có, app chưa nối (màn "AI nhớ gì về bạn"):** `GET /api/ai/memory` → `{enabled, summary, frequentErrors, vocabToReview, interests, updatedAt}` (màn "AI nhớ gì về bạn" trong Quyền riêng tư; `summary` là ghi chú **tiếng Anh** của gia sư; chưa có thì `summary` và `updatedAt` là `null`, danh sách rỗng; `enabled` là cài đặt `aiMemoryEnabled`). `DELETE /api/ai/memory` → 204 (nút "Xóa bộ nhớ", gọi lặp lại an toàn). Bộ nhớ cập nhật SAU mỗi buổi có điểm vài giây đến vài chục giây (việc nền). Tắt `aiMemoryEnabled` thì gia sư không dùng và không cập nhật bộ nhớ (dữ liệu cũ vẫn còn tới khi xóa) |
-| Lịch sử, xem lại, xóa | **Backend đã có, app chưa nối (màn lịch sử buổi AI):** `GET /api/ai/sessions?limit=&before=` (mới nhất trước), `GET /api/ai/sessions/{id}` (kèm các lượt hội thoại), `DELETE /api/ai/sessions/{id}` (204). Nối lại buổi: chưa có |
+| Bộ nhớ gia sư | **Đã nối:** `GET /api/ai/memory` → `{enabled, summary, frequentErrors, vocabToReview, interests, updatedAt}` (màn "AI nhớ gì về bạn" trong Quyền riêng tư; `summary` là ghi chú **tiếng Anh** của gia sư; chưa có thì `summary` và `updatedAt` là `null`, danh sách rỗng; `enabled` là cài đặt `aiMemoryEnabled`). `DELETE /api/ai/memory` → 204 (nút "Xóa bộ nhớ", gọi lặp lại an toàn). Bộ nhớ cập nhật SAU mỗi buổi có điểm vài giây đến vài chục giây (việc nền). Tắt `aiMemoryEnabled` thì gia sư không dùng và không cập nhật bộ nhớ (dữ liệu cũ vẫn còn tới khi xóa) |
+| Lịch sử, xem lại, xóa | **Đã nối:** `GET /api/ai/sessions?limit=&before=` (mới nhất trước), `GET /api/ai/sessions/{id}` (kèm các lượt hội thoại), `DELETE /api/ai/sessions/{id}` (204). Nối lại buổi: chưa có |
 
 **Vòng đời buổi luyện** (backend, bước 3; chưa có hội thoại thời gian thực nên chưa thử được cả buổi trên app):
 
@@ -1047,14 +1051,14 @@ Gói `core/reminder/`: `ReminderPlan` tính giờ báo kế tiếp (thuần, có
 2. ~~Firebase~~ **Đã chốt:** dự án `pairup-d46bb`. Khóa của server và `google-services.json` do bạn backend giữ, đưa riêng, không commit.
 3. **Tên miền + HTTPS** cho bản chạy thật (Android chặn HTTP thường và `ws://` ngoài bản debug): **chưa có**, làm cùng lúc triển khai VPS.
 4. ~~`minSdk`~~ **Đã chốt:** 26 (dùng được `java.time`, không cần desugaring).
-5. **Còn mở:** Module 8 (công cụ đánh giá), màn lịch sử buổi AI, "AI nhớ gì về bạn", khối kỹ năng ở màn Tiến bộ. Gia sư AI đã nối ngày 18/11/2026. Dịch ML Kit (Module 3) đã làm ngày 15/11/2026. Gửi ảnh, sửa, thu hồi tin đã nối ngày 11/11/2026.
+5. **Còn mở:** Module 8 (công cụ đánh giá), "Kỹ năng trung bình" ở màn Hồ sơ (chưa có API). Gia sư AI đã nối ngày 18/11/2026. Dịch ML Kit (Module 3) đã làm ngày 15/11/2026. Gửi ảnh, sửa, thu hồi tin đã nối ngày 11/11/2026.
 
 ---
 
 ## 12. Thứ tự làm đề xuất cho app
 
 1. **Đã xong:** dựng dự án, Module 1, tin nhắn, kết bạn, gọi video, thông báo và FCM, Tiến bộ, lịch sử, góp ý, nhắc luyện tập.
-2. ~~Gia sư AI~~ **Đã nối** ngày 18/11/2026 (mục 7.4). Tiếp theo: màn lịch sử buổi AI, "AI nhớ gì về bạn", khối kỹ năng ở màn Tiến bộ.
+2. ~~Gia sư AI~~ **Đã nối** ngày 18/11/2026 (mục 7.4). Lịch sử buổi AI, "AI nhớ gì về bạn", khối kỹ năng ở màn Tiến bộ đã nối cùng ngày.
 3. ~~Nối ghép cặp từ nút "+"~~ **Đã nối** ngày 15/11/2026 (mục 6.10); còn thử hai điện thoại thật.
 4. ~~Dịch tin nhắn bằng ML Kit~~ **Đã làm** ngày 15/11/2026 (mục 7.3).
 5. Trước khi phát hành: thử thông báo đẩy và gọi video trên hai điện thoại thật; đổi địa chỉ server sang HTTPS.

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Một dòng trong danh sách "AI nhớ gì về bạn" -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:background="@drawable/bg_profile_skill"
+    android:fontFamily="@font/inter_regular"
+    android:lineSpacingExtra="2dp"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="10dp"
+    android:textColor="@color/white"
+    android:textSize="14sp" />

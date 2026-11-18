@@ -511,8 +511,9 @@
                 android:textColor="@color/register_subtitle"
                 android:textSize="17sp" />
 
-            <!-- Kỹ năng do gia sư AI chấm nên CHƯA có số thật: hiện dòng giải thích, thẻ bên dưới ẩn (giữ lại để dùng khi có gia sư AI) -->
+            <!-- Chưa có buổi AI nào có điểm thì hiện dòng này, thẻ bên dưới ẩn -->
             <TextView
+                android:id="@+id/tv_skills_empty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="30dp"
@@ -522,138 +523,18 @@
                 android:textColor="@color/register_subtitle"
                 android:textSize="14sp" />
 
-            <!-- Thẻ kỹ năng - Figma 495:2400 -->
+            <!-- Thẻ kỹ năng - Figma 495:2400: các dòng được dựng bằng code từ averageSkills (ProfileSkills) -->
             <LinearLayout
                 android:id="@+id/card_skills"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="17dp"
                 android:layout_marginTop="15dp"
-                android:visibility="gone"
                 android:background="@drawable/bg_profile_skill"
                 android:orientation="vertical"
                 android:paddingHorizontal="19dp"
-                android:paddingVertical="14dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/inter_bold"
-                        android:text="@string/profile_skill_pronunciation"
-                        android:textColor="@color/white"
-                        android:textSize="17sp" />
-
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/inter_regular"
-                        android:text="@string/profile_skill_pronunciation_score"
-                        android:textColor="@color/register_subtitle"
-                        android:textSize="17sp" />
-                </LinearLayout>
-
-                <ProgressBar
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="13dp"
-                    android:layout_marginTop="9dp"
-                    android:indeterminate="false"
-                    android:max="100"
-                    android:maxHeight="13dp"
-                    android:minHeight="13dp"
-                    android:progress="78"
-                    android:progressDrawable="@drawable/bg_profile_progress" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="28dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/inter_bold"
-                        android:text="@string/profile_skill_grammar"
-                        android:textColor="@color/white"
-                        android:textSize="17sp" />
-
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/inter_regular"
-                        android:text="@string/profile_skill_grammar_score"
-                        android:textColor="@color/register_subtitle"
-                        android:textSize="17sp" />
-                </LinearLayout>
-
-                <ProgressBar
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="13dp"
-                    android:layout_marginTop="9dp"
-                    android:indeterminate="false"
-                    android:max="100"
-                    android:maxHeight="13dp"
-                    android:minHeight="13dp"
-                    android:progress="62"
-                    android:progressDrawable="@drawable/bg_profile_progress" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="28dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/inter_bold"
-                        android:text="@string/profile_skill_vocabulary"
-                        android:textColor="@color/white"
-                        android:textSize="17sp" />
-
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/inter_regular"
-                        android:text="@string/profile_skill_vocabulary_score"
-                        android:textColor="@color/register_subtitle"
-                        android:textSize="17sp" />
-                </LinearLayout>
-
-                <ProgressBar
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="13dp"
-                    android:layout_marginTop="9dp"
-                    android:indeterminate="false"
-                    android:max="100"
-                    android:maxHeight="13dp"
-                    android:minHeight="13dp"
-                    android:progress="70"
-                    android:progressDrawable="@drawable/bg_profile_progress" />
-            </LinearLayout>
+                android:paddingVertical="14dp"
+                android:visibility="gone" />
 
             <!-- Hàng "Lịch sử luyện tập" - Figma 495:2422 -->
             <LinearLayout

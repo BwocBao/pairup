@@ -1,9 +1,12 @@
 package com.example.pairup.profile;
 
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -15,11 +18,15 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import com.example.pairup.R;
 import com.example.pairup.core.ui.AvatarImages;
+import com.example.pairup.network.ApiModels.AverageSkills;
 import com.example.pairup.network.ApiModels.ProgressResponse;
 import com.example.pairup.network.ApiModels.User;
 import com.example.pairup.progress.ProgressStats;
 import com.example.pairup.progress.ProgressViewModel;
+import com.example.pairup.progress.SkillRows;
 import com.google.android.material.imageview.ShapeableImageView;
+
+import java.util.List;
 
 /**
  * Tab Hồ sơ - Figma 236:870.
@@ -27,7 +34,8 @@ import com.google.android.material.imageview.ShapeableImageView;
  * "Xem tiến bộ" -> Tiến bộ; hàng "Lịch sử luyện tập" -> Lịch sử; thẻ chuỗi ngày -> Chuỗi ngày luyện.
  *
  * <p>Mọi số đều là dữ liệu thật từ server: tên, email, trình độ, ảnh đại diện, chuỗi ngày ({@link ProfileViewModel}) và khối "TUẦN NÀY" cùng hàng icon 7 ngày
- * ({@link ProgressViewModel}). Kỹ năng trung bình do gia sư AI chấm nên CHƯA có: màn chỉ ghi "sẽ có khi bạn luyện với gia sư AI".</p>
+ * ({@link ProgressViewModel}). "Kỹ năng trung bình" lấy từ {@code averageSkills} (trung bình các buổi AI có điểm gần đây, xem {@link ProfileSkills}); chưa có buổi nào có điểm
+ * thì chỉ ghi "chưa có", không bịa số.</p>
  */
 public class ProfileFragment extends Fragment {
 
@@ -96,7 +104,10 @@ public class ProfileFragment extends Fragment {
             }
         });
 
-        progressViewModel.getProgress().observe(getViewLifecycleOwner(), data -> renderWeek(view, data));
+        progressViewModel.getProgress().observe(getViewLifecycleOwner(), data -> {
+            renderWeek(view, data);
+            renderSkills(view, data == null ? null : data.averageSkills);
+        });
 
         viewModel.refresh();
     }
@@ -105,6 +116,42 @@ public class ProfileFragment extends Fragment {
     public void onResume() {
         super.onResume();
         progressViewModel.refresh();        // số tuần này đổi sau mỗi buổi luyện
+    }
+
+    /** "KỸ NĂNG TRUNG BÌNH": thẻ có các dòng (điểm và thanh), hoặc dòng "chưa có" khi chưa có buổi AI nào có điểm. */
+    private void renderSkills(View root, @Nullable AverageSkills skills) {
+        LinearLayout card = root.findViewById(R.id.card_skills);
+        TextView empty = root.findViewById(R.id.tv_skills_empty);
+        card.removeAllViews();
+        List<ProfileSkills.Row> rows = ProfileSkills.build(skills);
+        card.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+        empty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = 0; i < rows.size(); i++) {
+            ProfileSkills.Row row = rows.get(i);
+            View item = inflater.inflate(R.layout.item_profile_skill, card, false);
+            ((TextView) item.findViewById(R.id.tv_profile_skill_name)).setText(skillName(row.kind));
+            ((TextView) item.findViewById(R.id.tv_profile_skill_score)).setText(
+                    row.score == null ? getString(R.string.progress_empty_value) : getString(R.string.profile_skill_percent, row.score));
+            ((ProgressBar) item.findViewById(R.id.pb_profile_skill)).setProgress(row.progress());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = i == 0 ? 0 : Math.round(28 * getResources().getDisplayMetrics().density);
+            card.addView(item, lp);
+        }
+    }
+
+    private int skillName(SkillRows.Kind kind) {
+        switch (kind) {
+            case GRAMMAR:
+                return R.string.profile_skill_grammar;
+            case VOCABULARY:
+                return R.string.profile_skill_vocabulary;
+            case FLUENCY:
+                return R.string.progress_skill_fluency;
+            case PRONUNCIATION:
+            default:
+                return R.string.profile_skill_pronunciation;
+        }
     }
 
     /**

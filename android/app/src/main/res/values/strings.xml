@@ -170,9 +170,6 @@
     <string name="profile_skill_pronunciation">Phát âm</string>
     <string name="profile_skill_grammar">Ngữ pháp</string>
     <string name="profile_skill_vocabulary">Từ vựng</string>
-    <string name="profile_skill_pronunciation_score">78%</string>
-    <string name="profile_skill_grammar_score">62%</string>
-    <string name="profile_skill_vocabulary_score">70%</string>
     <string name="profile_history">Lịch sử luyện tập</string>
     <string name="profile_day_mon">Mon</string>
     <string name="profile_day_tue">Tue</string>
@@ -401,6 +398,7 @@
     <string name="privacy_online_desc">Bạn bè thấy khi bạn online</string>
     <string name="privacy_invite_title">Cho phép nhận lời mời luyện</string>
     <string name="privacy_invite_desc">Từ bạn bè đã lưu</string>
+    <string name="privacy_ai_memory_open">AI nhớ gì về bạn</string>
     <string name="privacy_memory_title">Cho AI nhớ buổi trước</string>
     <string name="privacy_memory_desc">Nhắc lại lỗi hay mắc và từ vựng</string>
     <string name="privacy_unblock">Bỏ chặn</string>
@@ -727,13 +725,16 @@
     <string name="progress_journey_start">Bắt đầu ở %1$s%2$s</string>
     <string name="progress_journey_step">%1$s → %2$s%3$s</string>
     <string name="progress_skills_title">KỸ NĂNG SO VỚI TUẦN TRƯỚC</string>
-    <string name="progress_skills_soon">Sẽ có khi bạn luyện với gia sư AI (điểm phát âm, ngữ pháp, lưu loát do gia sư chấm).</string>
+    <string name="progress_skills_empty">Chưa có buổi luyện với gia sư AI nào có điểm trong hai tuần gần đây.</string>
+    <string name="progress_skills_note">Điểm trung bình các buổi với gia sư AI: %1$d buổi tuần này, %2$d buổi tuần trước.</string>
+    <string name="progress_skill_fluency">Lưu loát</string>
 
     <!-- Màn Hồ sơ: ô "TUẦN NÀY" lấy số thật -->
     <string name="profile_stat_reached_label">Ngày đạt mục tiêu</string>
     <string name="profile_stat_reached_format">%1$d/%2$d</string>
     <string name="profile_stat_streak_label">Chuỗi ngày</string>
-    <string name="profile_skills_soon">Sẽ có khi bạn luyện với gia sư AI.</string>
+    <string name="profile_skills_soon">Chưa có buổi luyện với gia sư AI nào có điểm.</string>
+    <string name="profile_skill_percent">%1$d%%</string>
 
     <!-- Màn Lịch sử luyện tập (Figma 309:1842, 304:1235) -->
     <string name="history_title">Lịch sử luyện tập</string>
@@ -745,7 +746,10 @@
     <string name="history_more_suffix">%1$s+</string>
     <string name="history_today">HÔM NAY</string>
     <string name="history_yesterday">HÔM QUA</string>
-    <string name="history_ai_empty">Lịch sử luyện với gia sư AI sẽ có khi gia sư AI ra mắt.</string>
+    <string name="history_ai_empty">Bạn chưa có buổi luyện nào với gia sư AI.</string>
+    <string name="history_stat_turns">Lượt nói</string>
+    <string name="history_ai_row_format">%1$d lượt · %2$d phút · %3$s</string>
+    <string name="history_ai_active">Đang chạy</string>
     <string name="history_people_empty">Bạn chưa có buổi luyện nào với người.</string>
     <string name="history_row_format">%1$d phút · %2$s%3$s</string>
     <string name="history_row_no_call">Chưa vào phòng · %1$s%2$s</string>
@@ -846,6 +850,30 @@
     <string name="practice_stt_denied">Cần quyền micro để luyện nói.</string>
     <string name="practice_stt_error">Không nghe rõ. Bạn thử nói lại nhé.</string>
     <string name="practice_stt_empty">Chưa nghe được câu nào. Bạn thử nói lại nhé.</string>
+    <string name="ai_memory_title">AI nhớ gì về bạn</string>
+    <string name="ai_memory_summary">GHI CHÚ CỦA GIA SƯ (TIẾNG ANH)</string>
+    <string name="ai_memory_errors">LỖI HAY MẮC</string>
+    <string name="ai_memory_vocab">TỪ VỰNG CẦN ÔN</string>
+    <string name="ai_memory_interests">SỞ THÍCH</string>
+    <string name="ai_memory_empty">Gia sư chưa nhớ gì về bạn. Sau vài buổi luyện có điểm, gia sư sẽ ghi lại lỗi hay mắc, từ cần ôn và sở thích của bạn.</string>
+    <string name="ai_memory_off">Bạn đang tắt "Cho AI nhớ buổi trước": gia sư không dùng và không cập nhật những gì dưới đây. Bạn vẫn xóa được.</string>
+    <string name="ai_memory_delete">Xóa bộ nhớ</string>
+    <string name="ai_memory_delete_title">Xóa bộ nhớ của gia sư?</string>
+    <string name="ai_memory_delete_message">Gia sư sẽ quên lỗi hay mắc, từ vựng và sở thích đã ghi. Các buổi luyện và nhận xét cũ vẫn còn.</string>
+    <string name="ai_memory_delete_confirm">Xóa</string>
+    <string name="ai_memory_delete_cancel">Hủy</string>
+    <string name="ai_memory_deleted">Đã xóa bộ nhớ của gia sư.</string>
+    <string name="ai_detail_you">Bạn</string>
+    <string name="ai_detail_info">%1$d lượt · %2$d phút</string>
+    <string name="ai_detail_info_active">%1$d lượt · đang chạy</string>
+    <string name="ai_detail_empty">Buổi này không còn nội dung hội thoại.</string>
+    <string name="ai_detail_feedback">Xem nhận xét</string>
+    <string name="ai_detail_resume">Tiếp tục buổi này</string>
+    <string name="ai_detail_delete">Xóa buổi này</string>
+    <string name="ai_detail_delete_title">Xóa buổi luyện này?</string>
+    <string name="ai_detail_delete_message">Hội thoại và nhận xét của buổi này sẽ bị xóa và không khôi phục được.</string>
+    <string name="ai_detail_delete_confirm">Xóa</string>
+    <string name="ai_detail_deleted">Đã xóa buổi luyện.</string>
     <string name="practice_default_title">Luyện nói</string>
     <string name="practice_starting">Đang chuẩn bị buổi luyện...</string>
     <string name="practice_ending">Đang kết thúc buổi luyện...</string>

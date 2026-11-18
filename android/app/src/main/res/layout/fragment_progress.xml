@@ -2,7 +2,7 @@
 <!--
     Màn Tiến bộ - Figma 287:1110 (Tuần), 287:1363 (Tháng), 299:1486 (Tất cả).
     Số liệu THẬT từ GET /api/progress. Khác thiết kế ở ba ô thống kê: Figma có "Buổi luyện / Từ mới / Điểm TB", nhưng từ mới và điểm cần gia sư AI chấm,
-    nên ba ô này dùng số có thật: ngày đạt mục tiêu, chuỗi hiện tại, chuỗi dài nhất. "Kỹ năng so với tuần trước" cũng chờ gia sư AI nên hiện dòng "sắp có".
+    nên ba ô này dùng số có thật: ngày đạt mục tiêu, chuỗi hiện tại, chuỗi dài nhất. "Kỹ năng so với tuần trước" lấy từ skills (điểm các buổi với gia sư AI).
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -332,7 +332,7 @@
             android:textSize="15sp"
             android:visibility="gone" />
 
-        <!-- Kỹ năng so với tuần trước: do gia sư AI chấm nên chưa có -->
+        <!-- Kỹ năng so với tuần trước: điểm trung bình các buổi với gia sư AI, tuần này so với tuần trước -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -343,14 +343,24 @@
             android:textColor="@color/register_subtitle"
             android:textSize="17sp" />
 
+        <LinearLayout
+            android:id="@+id/ll_skills"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="21dp"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical" />
+
         <TextView
+            android:id="@+id/tv_skills_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="30dp"
             android:layout_marginTop="8dp"
+            android:layout_marginBottom="24dp"
             android:fontFamily="@font/inter_regular"
-            android:text="@string/progress_skills_soon"
+            android:lineSpacingExtra="2dp"
             android:textColor="@color/register_subtitle"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
     </LinearLayout>
 </ScrollView>

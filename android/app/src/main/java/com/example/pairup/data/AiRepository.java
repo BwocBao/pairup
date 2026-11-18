@@ -7,6 +7,7 @@ import com.example.pairup.network.ApiModels.AiFeedback;
 import com.example.pairup.network.ApiModels.AiMemory;
 import com.example.pairup.network.ApiModels.AiScenario;
 import com.example.pairup.network.ApiModels.AiSession;
+import com.example.pairup.network.ApiModels.AiSessionDetail;
 import com.example.pairup.network.ApiModels.AiSessionPage;
 import com.example.pairup.network.ApiModels.ResumeAiSessionRequest;
 import com.example.pairup.network.ApiModels.StartAiSessionRequest;
@@ -58,6 +59,14 @@ public final class AiRepository {
     /** Một trang lịch sử, mới nhất trước. */
     public void sessions(@Nullable String before, int limit, AuthRepository.Callback<AiSessionPage> callback) {
         api.aiSessions(before, limit).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    public void sessionDetail(String sessionId, AuthRepository.Callback<AiSessionDetail> callback) {
+        api.aiSessionDetail(sessionId).enqueue(new ResultCallback<>(callback, false));
+    }
+
+    public void deleteSession(String sessionId, AuthRepository.Callback<Void> callback) {
+        api.aiDeleteSession(sessionId).enqueue(new ResultCallback<>(callback, true));
     }
 
     public void memory(AuthRepository.Callback<AiMemory> callback) {

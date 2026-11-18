@@ -2,7 +2,7 @@
 <!--
     Màn Lịch sử luyện tập - Figma 309:1842 (Với người) và 304:1235 (Với AI).
     Tab "Với người" lấy GET /api/history/matches (buổi ghép ngẫu nhiên đã kết thúc, mới nhất trước, tải thêm khi cuộn tới cuối).
-    Tab "Với AI" chưa có dữ liệu cho tới khi có gia sư AI nên chỉ hiện dòng giải thích.
+    Tab "Với AI" lấy GET /api/ai/sessions (các buổi với gia sư AI), chạm một buổi để xem lại.
     Ba ô thống kê tính trên các buổi đã tải (thêm dấu + khi còn buổi cũ hơn chưa tải).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -148,6 +148,7 @@
                 android:textSize="26sp" />
 
             <TextView
+                android:id="@+id/tv_stat_third_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/inter_regular"

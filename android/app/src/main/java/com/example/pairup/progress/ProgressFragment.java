@@ -2,7 +2,10 @@ package com.example.pairup.progress;
 
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -20,6 +23,7 @@ import com.example.pairup.network.ApiModels.LevelHistory;
 import com.example.pairup.network.ApiModels.LevelHistoryEntry;
 import com.example.pairup.network.ApiModels.LevelProgress;
 import com.example.pairup.network.ApiModels.ProgressResponse;
+import com.example.pairup.network.ApiModels.ProgressSkills;
 import com.example.pairup.progress.ProgressStats.Bar;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -59,6 +63,8 @@ public class ProgressFragment extends Fragment {
     private TextView tvLevelScore;
     private View tvJourneyTitle;
     private TextView tvJourney;
+    private LinearLayout llSkills;
+    private TextView tvSkillsNote;
 
     public ProgressFragment() {
         super(R.layout.fragment_progress);
@@ -87,6 +93,8 @@ public class ProgressFragment extends Fragment {
         tvLevelScore = view.findViewById(R.id.tv_level_score);
         tvJourneyTitle = view.findViewById(R.id.tv_journey_title);
         tvJourney = view.findViewById(R.id.tv_journey);
+        llSkills = view.findViewById(R.id.ll_skills);
+        tvSkillsNote = view.findViewById(R.id.tv_skills_note);
 
         view.findViewById(R.id.btn_back).setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
         tabWeek.setOnClickListener(v -> select(Tab.WEEK));
@@ -125,6 +133,7 @@ public class ProgressFragment extends Fragment {
         renderJourney();
 
         ProgressResponse p = viewModel.getProgress().getValue();
+        renderSkills(p == null ? null : p.skills);
         if (p == null || p.chart == null) {
             tvTotal.setText(R.string.progress_empty_value);
             tvChange.setVisibility(View.GONE);
@@ -174,6 +183,49 @@ public class ProgressFragment extends Fragment {
         tvTile3Value.setText(String.valueOf(p.streak == null ? 0 : p.streak.best));
 
         renderLevel(p.level);
+    }
+
+    /**
+     * "Kỹ năng so với tuần trước": bốn dòng (ngữ pháp, từ vựng, lưu loát, phát âm) với điểm tuần này và thay đổi; thiếu dữ liệu thì chỉ có dòng giải thích.
+     * Không so được (thiếu một trong hai tuần) thì ẩn phần thay đổi, không hiện 0.
+     */
+    private void renderSkills(@Nullable ProgressSkills skills) {
+        llSkills.removeAllViews();
+        List<SkillRows.Row> rows = SkillRows.build(skills);
+        if (rows.isEmpty()) {
+            tvSkillsNote.setText(R.string.progress_skills_empty);
+            return;
+        }
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = 0; i < rows.size(); i++) {
+            SkillRows.Row row = rows.get(i);
+            View item = inflater.inflate(R.layout.item_skill_row, llSkills, false);
+            ((TextView) item.findViewById(R.id.tv_skill_name)).setText(skillName(row.kind));
+            ((TextView) item.findViewById(R.id.tv_skill_score)).setText(row.score == null ? getString(R.string.progress_empty_value) : String.valueOf(row.score));
+            TextView change = item.findViewById(R.id.tv_skill_change);
+            change.setText(row.changeLabel());
+            change.setVisibility(row.direction() == SkillRows.Direction.NONE ? View.GONE : View.VISIBLE);
+            change.setTextColor(row.direction() == SkillRows.Direction.UP ? 0xFF1FB86A
+                    : row.direction() == SkillRows.Direction.DOWN ? 0xFFE5484D : 0xFFB8B8D0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = i == 0 ? 0 : Math.round(8 * getResources().getDisplayMetrics().density);
+            llSkills.addView(item, lp);
+        }
+        tvSkillsNote.setText(getString(R.string.progress_skills_note, skills.sessionsThisWeek, skills.sessionsLastWeek));
+    }
+
+    private int skillName(@NonNull SkillRows.Kind kind) {
+        switch (kind) {
+            case GRAMMAR:
+                return R.string.profile_skill_grammar;
+            case VOCABULARY:
+                return R.string.profile_skill_vocabulary;
+            case FLUENCY:
+                return R.string.progress_skill_fluency;
+            case PRONUNCIATION:
+            default:
+                return R.string.profile_skill_pronunciation;
+        }
     }
 
     /** Nhãn "% so với tuần trước": xanh khi tăng hoặc bằng, đỏ khi giảm; ẩn khi không so được (chưa đủ 14 ngày, hoặc tuần trước không nói phút nào). */

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Một kỹ năng trong "KỸ NĂNG TRUNG BÌNH" ở Hồ sơ (Figma 495:2400): tên, điểm, thanh tiến độ -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_profile_skill_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/inter_bold"
+            android:textColor="@color/white"
+            android:textSize="17sp"
+            tools:text="Phát âm" />
+
+        <TextView
+            android:id="@+id/tv_profile_skill_score"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter_regular"
+            android:textColor="@color/register_subtitle"
+            android:textSize="17sp"
+            tools:text="78%" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/pb_profile_skill"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="13dp"
+        android:layout_marginTop="9dp"
+        android:indeterminate="false"
+        android:max="100"
+        android:maxHeight="13dp"
+        android:minHeight="13dp"
+        android:progressDrawable="@drawable/bg_profile_progress" />
+</LinearLayout>
