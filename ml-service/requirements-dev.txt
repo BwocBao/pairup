@@ -1,0 +1,4 @@
+# Thêm khi phát triển và chạy test (pytest). Không cài trong ảnh Docker.
+-r requirements.txt
+pytest==9.2.0
+httpx==0.28.1

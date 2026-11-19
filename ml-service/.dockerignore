@@ -1,0 +1,11 @@
+# Không đưa vào ảnh Docker: môi trường ảo, dữ liệu huấn luyện, mô hình (gắn riêng bằng volume), notebook, test.
+.venv/
+data/
+models/
+tests/
+__pycache__/
+**/__pycache__/
+*.pkl
+*.ipynb
+.ipynb_checkpoints/
+.pytest_cache/
