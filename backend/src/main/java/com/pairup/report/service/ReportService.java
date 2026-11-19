@@ -8,11 +8,15 @@ import com.pairup.common.error.ApiException;
 import com.pairup.common.ratelimit.RateLimiter;
 import com.pairup.match.entity.MatchSession;
 import com.pairup.match.repository.MatchSessionRepository;
+import com.pairup.messaging.OutboxService;
+import com.pairup.messaging.Queues;
 import com.pairup.report.dto.ReportRequest;
 import com.pairup.report.dto.ReportResponse;
 import com.pairup.report.repository.ReportRepository;
+import com.pairup.report.triage.MlSettings;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -40,16 +44,20 @@ public class ReportService {
     private final CallSessionRepository callSessions;
     private final ConversationService conversationService;
     private final RateLimiter rateLimiter;
+    private final OutboxService outbox;
+    private final MlSettings ml;
 
     @Value("${pairup.rate-limit.report-per-hour:10}") private int perHour;
 
     public ReportService(ReportRepository reports, MatchSessionRepository matches, CallSessionRepository callSessions,
-                         ConversationService conversationService, RateLimiter rateLimiter) {
+                         ConversationService conversationService, RateLimiter rateLimiter, OutboxService outbox, MlSettings ml) {
         this.reports = reports;
         this.matches = matches;
         this.callSessions = callSessions;
         this.conversationService = conversationService;
         this.rateLimiter = rateLimiter;
+        this.outbox = outbox;
+        this.ml = ml;
     }
 
     /**
@@ -90,6 +98,12 @@ public class ReportService {
         } else {
             Conversation c = conversationService.requireMember(me, req.conversationId());
             created = reports.insertForConversation(me, c.peerOf(me), c.getId(), req.reason(), description);
+            // Chấm điểm độc hại bằng ml-service (việc nền, báo cáo vẫn vào hàng chờ dù chấm lỗi). Chỉ báo cáo theo cuộc trò chuyện có tin chữ để chấm;
+            // báo cáo theo buổi ghép cặp (gọi tiếng) thì ai_status giữ NONE. Việc nằm trong cùng giao dịch với báo cáo (hộp thư đi), nên không mất và không có việc ma.
+            if (!created.isEmpty() && ml.enabled()) {
+                reports.markTriagePending(created.get(0));
+                outbox.enqueue(Queues.REPORT_TRIAGE, Map.of("reportId", created.get(0)));
+            }
         }
         if (created.isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_REPORTED", "Bạn đã báo cáo rồi");

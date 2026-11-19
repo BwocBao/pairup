@@ -140,6 +140,13 @@ pairup:
   # Màn Hồ sơ: "Kỹ năng trung bình" (xem SkillProgressCalculator)
   progress:
     average-skill-sessions: 10        # trung bình điểm từng kỹ năng trên bấy nhiêu buổi AI có điểm gần nhất
+  # Chấm điểm độc hại cho báo cáo bằng ml-service (xem ReportTriageWorker, docs/ml-service.md)
+  ml:
+    mode: ${ML_MODE:off}              # off = không chấm (ai_status giữ NONE); http = gọi ml-service. Đặt http cùng ML_BASE_URL khi ml-service đang chạy
+    base-url: ${ML_BASE_URL:http://localhost:8000}   # trong Docker Compose: http://ml-service:8000
+    connect-timeout: PT2S             # chờ nối quá lâu là lỗi tạm thời, việc nền thử lại
+    read-timeout: PT10S               # chờ ml-service trả lời (một lô 200 tin xử lý trong khoảng 15 ms, nên 10 giây là rất rộng)
+    max-messages: 200                 # chấm tối đa bấy nhiêu tin gần nhất của cuộc trò chuyện (khớp đoạn chat admin đọc)
   # Cuộc gọi video cho bạn bè (xem CallService)
   call:
     ring-seconds: 60              # đổ chuông tối đa bấy nhiêu giây, quá hạn thì hết hạn và người nhận có mục "cuộc gọi lỡ"

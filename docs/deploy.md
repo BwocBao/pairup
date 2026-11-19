@@ -23,6 +23,7 @@ Khác biệt chính của bản thật so với bản thử nghiệm:
 - Tên dự án khác (`pairup-prod`) nên dữ liệu ở volume riêng, không lẫn với dữ liệu demo.
 - Redis ghi đĩa (`appendonly`) để khởi động lại không mất danh sách token đã thu hồi.
 - RabbitMQ (hàng đợi việc nền của gia sư AI và báo cáo) có volume riêng, giới hạn 512 MB (ước lượng, chưa đo). Cách hoạt động, xem hàng đợi và xử lý việc nằm ở hàng thư chết: [messaging.md](messaging.md).
+- `ml-service` (bộ phân loại tin độc hại, FastAPI) chạy cùng, không mở cổng, giới hạn 384 MB (đo thật khoảng 195 MiB). Ảnh chỉ chứa mã; **file mô hình `.pkl` (14 MB) không nằm trong Git**, phải chép thư mục `ml-service/models` lên máy chủ (hoặc đặt `ML_MODELS_DIR` trong `prod.env`). Thiếu thì container không healthy và báo cáo vẫn vào hàng chờ, chỉ thiếu điểm AI (`ai_status = FAILED`); đặt `ML_MODE=off` để tắt hẳn. Chi tiết, kết quả đo và giới hạn: [ml-service.md](ml-service.md).
 - Log của mọi container bị giới hạn 3 file x 10 MB; backend ghi mã yêu cầu, nhật ký truy cập và sự kiện nghiệp vụ (đăng nhập, kết bạn, cuộc gọi), nginx ghi `rid=` cùng mã. Chi tiết: [logging.md](logging.md).
 
 ## 2. Thử cấu hình thật trên máy của bạn (Bước 3)
@@ -71,7 +72,7 @@ Mục đích: bắt lỗi cấu hình trước khi lên máy chủ. Không tốn
 - HTTP chuyển sang HTTPS. Ảnh 1,5 MB lên được tới backend; 6 MB bị nginx chặn 413.
 - WebSocket: `wss://.../ws` bắt tay 101, STOMP `CONNECT` có token nhận `CONNECTED`, ping nhận pong, kết nối giữ được hơn 75 giây khi có nhịp tim, `CONNECT` không token bị `ERROR`.
 - Tắt rồi bật lại toàn bộ: dữ liệu (người dùng, migration) còn nguyên, backend phục vụ lại sau khoảng 15 giây; Redis có tệp ghi đĩa (AOF).
-- Bộ nhớ lúc rảnh: nginx 13 MiB, admin-web 11 MiB, **backend 477 MiB** (giới hạn 1,25 GiB), PostgreSQL 78 MiB, Redis 7 MiB, tổng khoảng 585 MiB. **Chưa đo dưới tải** và chưa đo `ml-service`, `evidence-service`.
+- Bộ nhớ lúc rảnh: nginx 13 MiB, admin-web 11 MiB, **backend 477 MiB** (giới hạn 1,25 GiB), PostgreSQL 78 MiB, Redis 7 MiB, tổng khoảng 585 MiB. **Chưa đo dưới tải** và chưa đo `evidence-service`. `ml-service` đã đo riêng (xem [ml-service.md](ml-service.md)): khoảng 195 MiB, chưa đo cùng lúc với các container còn lại.
 
 Lưu ý phát hiện khi thử:
 

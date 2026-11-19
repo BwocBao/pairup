@@ -120,11 +120,25 @@ services:
       # Gọi video (Agora). Không có thì bấm gọi trả 503 CALL_NOT_CONFIGURED; các chức năng khác vẫn chạy
       AGORA_APP_ID: ${AGORA_APP_ID:-}
       AGORA_APP_CERTIFICATE: ${AGORA_APP_CERTIFICATE:-}
+      # Chấm điểm độc hại cho báo cáo (ml-service). Mặc định TẮT vì file mô hình không nằm trong Git: báo cáo vẫn tạo được, chỉ không có điểm AI.
+      # Muốn bật: có ml-service/models (chép từ máy huấn luyện), đặt ML_MODE=http trong deploy/.env rồi chạy thêm: --profile ml up -d --build (xem docs/ml-service.md)
+      ML_MODE: ${ML_MODE:-off}
+      ML_BASE_URL: http://ml-service:8000
       # Web admin: tài khoản admin được tạo lúc khởi động (xem AdminAccountInitializer). Mặc định bên dưới chỉ để thử trên máy bạn.
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@pairup.test}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin1234}
       ADMIN_ALLOWED_ORIGINS: ${ADMIN_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081}
       ADMIN_COOKIE_SECURE: ${ADMIN_COOKIE_SECURE:-false}
+    restart: unless-stopped
+
+  # Bộ phân loại tin độc hại (ml-service), CHỈ chạy khi bật profile ml:  docker compose -f deploy/docker-compose.yml --profile ml up -d --build
+  # Cần thư mục ml-service/models với các file .pkl (không nằm trong Git). Thiếu thì container không healthy; backend vẫn chạy bình thường.
+  ml-service:
+    profiles: ["ml"]
+    build:
+      context: ../ml-service
+    volumes:
+      - ${ML_MODELS_DIR:-../ml-service/models}:/models:ro
     restart: unless-stopped
 
   admin-web:

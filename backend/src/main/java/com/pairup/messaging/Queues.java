@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * Tên các hàng đợi RabbitMQ của hệ thống (theo đặc tả, mục RabbitMQ). Mọi tin đi qua MỘT exchange loại direct ({@link #WORK_EXCHANGE}) với
  * routing key = tên hàng đợi; việc lỗi quá số lần thử bị chuyển sang exchange thư chết ({@link #DEAD_EXCHANGE}) và nằm ở "{tên}.dlq".
- * Hàng đợi của việc chưa làm (ai.correction, ai.feedback, ai.memory, report.triage) vẫn được khai báo sẵn để hạ tầng thống nhất;
- * chỉ khi worker tương ứng ra đời mới có người lấy tin.
+ * Mọi hàng đợi đều khai báo sẵn ở đây để hạ tầng thống nhất; report.triage chỉ có người nhận khi bật ml-service (pairup.ml.mode=http).
+ * Test dùng report.triage làm hộp thư thử khi nó chưa có người nhận (xem MessagingTestBase).
  */
 public final class Queues {
 

@@ -120,6 +120,10 @@ services:
       # Gia sư AI: gemini = Google AI Studio (cần GEMINI_API_KEY, thiếu thì backend KHÔNG khởi động và báo rõ). fake = LLM giả chỉ trả câu cố định: KHÔNG dùng khi chạy thật với người dùng.
       AI_LLM_MODE: ${AI_LLM_MODE:-gemini}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Chấm điểm độc hại cho báo cáo bằng ml-service (xem docs/ml-service.md). http = bật (cần file mô hình trong ML_MODELS_DIR); off = không chấm,
+      # báo cáo vẫn vào hàng chờ của admin, chỉ không có điểm AI. ml-service lỗi thì báo cáo cũng vẫn vào hàng chờ (ai_status = FAILED).
+      ML_MODE: ${ML_MODE:-http}
+      ML_BASE_URL: http://ml-service:8000
       # Web admin: bắt buộc tự đặt tài khoản (mật khẩu 8-72 ký tự, có chữ hoa, chữ thường, chữ số).
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Chưa đặt ADMIN_EMAIL trong deploy/prod.env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Chưa đặt ADMIN_PASSWORD trong deploy/prod.env}
@@ -134,6 +138,19 @@ services:
     # Giới hạn bộ nhớ để một mình backend không làm cạn máy chủ 4 GB. JVM tự co theo giới hạn này (MaxRAMPercentage=75 trong Dockerfile).
     # Con số này là ước lượng, cần đo bằng `docker stats` khi chạy thử (xem docs/deploy.md).
     mem_limit: 1280m
+
+  # Bộ phân loại tin độc hại tự huấn luyện (FastAPI), chỉ backend gọi tới. Ảnh chỉ chứa mã; file mô hình (~14 MB, KHÔNG nằm trong Git) gắn vào /models
+  # từ thư mục ML_MODELS_DIR (mặc định ../ml-service/models, tức ml-service/models trên máy chủ: chép từ máy đã huấn luyện, xem docs/ml-service.md).
+  # KHÔNG có mục ports. Thiếu file mô hình thì container vẫn chạy nhưng không healthy và /classify trả 503; backend không phụ thuộc vào nó để khởi động.
+  ml-service:
+    build:
+      context: ../ml-service
+    volumes:
+      - ${ML_MODELS_DIR:-../ml-service/models}:/models:ro
+    restart: unless-stopped
+    logging: *default-logging
+    # Đo thật: ~195 MiB sau khi nạp mô hình và sau 300 yêu cầu (docs/ml-service.md); 384 MB là mức an toàn.
+    mem_limit: 384m
 
   admin-web:
     build:

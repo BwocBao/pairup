@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * Một báo cáo người dùng (bảng report, V12). Chỉ ĐỌC từ Java: tạo bằng SQL "thêm nếu chưa có" trong ReportRepository.
- * Các cột ai_* chờ Module 8 (chấm điểm độc hại bằng ml-service) và handled_* chờ Module 7 (quản trị viên xử lý).
+ * Các cột ai_* do ReportTriageWorker điền (chấm điểm độc hại bằng ml-service, khi pairup.ml.mode=http) và handled_* do quản trị viên xử lý (Module 7).
  */
 @Entity
 @Table(name = "report")

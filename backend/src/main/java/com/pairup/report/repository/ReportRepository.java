@@ -22,6 +22,11 @@ public interface ReportRepository extends JpaRepository<com.pairup.report.entity
     List<Long> insertForSession(@Param("reporter") Long reporter, @Param("reported") Long reported, @Param("callSessionId") UUID callSessionId,
                                 @Param("reason") String reason, @Param("description") String description);
 
+    /** Đánh dấu báo cáo đang chờ chấm điểm AI (ai_status NONE -> PENDING), gọi cùng giao dịch với việc xếp report.triage. */
+    @Query(value = "UPDATE report SET ai_status = 'PENDING' WHERE id = :id AND ai_status = 'NONE' RETURNING id", nativeQuery = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    List<Long> markTriagePending(@Param("id") Long id);
+
     /** Báo cáo một cuộc trò chuyện. Trả mã báo cáo vừa tạo, hoặc danh sách rỗng nếu người này đã báo cáo cuộc trò chuyện này rồi. */
     @Query(value = "INSERT INTO report (reporter_id, reported_id, conversation_id, reason, description) "
             + "VALUES (:reporter, :reported, :conversationId, :reason, CAST(:description AS varchar)) "

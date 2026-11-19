@@ -12,7 +12,7 @@ Việc **chậm hoặc có thể hỏng** (gọi LLM, chấm điểm, gọi `ml-
 | `ai.correction` | cùng lúc với `ai.chat` (`/app/ai/say`) → worker sửa lỗi | **Có worker** (`AiCorrectionWorker`, dùng LLM giả), xem mục 9 |
 | `ai.feedback` | `POST /api/ai/sessions/{id}/end` → worker chấm điểm | **Có worker** (`AiFeedbackWorker`, xem mục 7) |
 | `ai.memory` | sau `ai.feedback` (nhận xét OK) → worker bộ nhớ gia sư (`memory.v1`) | `AiMemoryWorker` (mục 11) |
-| `report.triage` | `POST /api/reports` → gọi `ml-service` | Chỉ khai báo hàng đợi |
+| `report.triage` | `POST /api/reports` (theo cuộc trò chuyện) → worker chấm điểm độc hại bằng `ml-service` | **Có worker** (`ReportTriageWorker`), chỉ chạy khi `pairup.ml.mode=http`; xem mục 12 và `docs/ml-service.md` |
 | `*.dlq` | hàng **thư chết** của từng hàng đợi trên | Có |
 
 Chưa chuyển sang đây: `push.send` (thông báo đẩy FCM, vẫn chạy bằng bể luồng `pushExecutor`) và email (cố ý giữ nguyên, xem `AsyncConfig.mailExecutor`).
@@ -179,3 +179,13 @@ Mã: `ai/hint/` (`AiHintService`, `HintParser`), `ai/memory/MemoryParser`, `ai/w
 - Tốn thêm 1 lượt gọi mô hình mỗi buổi có điểm (ưu tiên THẤP, như kiểm lỗi).
 
 **Nhật ký gọi mô hình của gợi ý và bộ nhớ** (`ai/service/AiCallLog`, bảng `ai_call_log`, V27): gợi ý và bộ nhớ không có chỗ ghi số đo như lời đáp (`ai_turn`) hay nhận xét (`ai_feedback`), nên mỗi LƯỢT GỌI mô hình ghi một dòng `{kind HINT|MEMORY, outcome OK|INVALID|ERROR|LIMIT, provider, model_name, prompt_version, latency_ms}`: `INVALID` là AI trả sai định dạng, `ERROR` là mô hình lỗi, hết hạn mức hoặc quá hạn (mỗi lần `WorkRetry` thử lại một dòng), `LIMIT` (chỉ gợi ý) là xin gợi ý khi buổi đã hết lượt dùng AI nên không gọi mô hình. **Không ghi người dùng, buổi hay nội dung.** Ghi lỗi chỉ ghi log, không làm hỏng việc chính. Dòng quá `pairup.ai.call-log-retention` (90 ngày) bị xóa mỗi 6 giờ. Trang "Gia sư AI" của admin đọc bảng này (`hints`, `memory` của `GET /api/admin/metrics/ai`).
+
+## 12. Worker chấm điểm báo cáo (`report.triage`)
+
+Mã: `report/triage/` (`ReportTriageWorker`, `HttpMlClient`, `TriageVerdict`, `MlSettings`). Mô hình, API và số liệu: `docs/ml-service.md`.
+
+- **Xếp việc:** `ReportService.create`, khi báo cáo theo CUỘC TRÒ CHUYỆN được tạo mới và `pairup.ml.mode=http`: đặt `ai_status = PENDING` và `outbox.enqueue(report.triage, {"reportId": id})` trong cùng giao dịch. Báo cáo theo buổi ghép cặp (không có chat chữ) và `mode=off` không xếp việc (`ai_status` giữ `NONE`). Báo cáo lặp lại (409) không xếp thêm.
+- **Worker** (`pairup.ml.listener-enabled`, mặc định bật khi `mode=http`): lấy tối đa `pairup.ml.max-messages` (200) tin gần nhất của cuộc trò chuyện đến lúc báo cáo, chỉ tin CHỮ của NGƯỜI BỊ BÁO CÁO (tin đã sửa thì gồm cả bản gốc), gọi `POST {pairup.ml.base-url}/classify`, gộp thành `ai_label`, `ai_score` (điểm cao nhất), `ai_reason` và ghi `ai_status = DONE`. Không có tin chữ để chấm: `NONE` kèm lý do, không gọi ml-service.
+- **Lỗi không chặn báo cáo:** báo cáo vẫn `PENDING` trong hàng chờ của admin. ml-service lỗi, quá hạn hay trả sai: `WorkRetry` thử 3 lần, hết lần thì việc vào `report.triage.dlq` và `ai_status = FAILED`. Báo cáo không tồn tại hoặc việc sai nội dung vào thư chết ngay. Tin trùng an toàn: báo cáo đã `DONE` thì bỏ qua, và câu `UPDATE` chỉ chạy khi chưa `DONE`.
+- **Chấm lại báo cáo FAILED:** chuyển tin từ `report.triage.dlq` về `report.triage` khi ml-service đã sống lại (cách làm như mục 5). Chưa có nút trên web admin.
+- Nội dung tin chat chỉ đi tới `ml-service` trong mạng Docker nội bộ, không ra Internet (khác Gemini).

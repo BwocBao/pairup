@@ -85,6 +85,13 @@ public abstract class IntegrationTest {
             return new ProgrammableLlmClient();
         }
 
+        /** ml-service giả điều khiển được (@Primary: thắng bộ gọi HTTP thật), để test chấm điểm báo cáo mà không cần chạy ml-service. */
+        @Bean
+        @org.springframework.context.annotation.Primary
+        ProgrammableMlClient programmableMlClient() {
+            return new ProgrammableMlClient();
+        }
+
         /** Bộ gửi thông báo đẩy giả thay cho Firebase (pairup.push.mode=test tắt hai bộ gửi thật). */
         @Bean
         CapturingPushSender capturingPushSender() {

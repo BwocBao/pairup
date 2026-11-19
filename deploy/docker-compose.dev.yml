@@ -39,6 +39,17 @@ services:
       timeout: 5s
       retries: 20
 
+  # Bộ phân loại tin độc hại (ml-service), CHỈ chạy khi bật profile ml:  docker compose -f deploy/docker-compose.dev.yml --profile ml up -d --build ml-service
+  # Cần ml-service/models (file .pkl, không nằm trong Git). Backend chạy bằng IDE thì đặt ML_MODE=http (ML_BASE_URL mặc định http://localhost:8000 đã đúng cổng dưới đây).
+  ml-service:
+    profiles: ["ml"]
+    build:
+      context: ../ml-service
+    volumes:
+      - ../ml-service/models:/models:ro
+    ports:
+      - "127.0.0.1:8000:8000"    # chỉ mở cho máy bạn, không mở ra mạng Wi-Fi
+
 volumes:
   pgdata:
   rabbitmqdata:
