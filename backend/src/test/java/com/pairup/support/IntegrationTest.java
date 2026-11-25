@@ -54,7 +54,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
                 "pairup.outbox.cleanup-initial-delay=PT24H",         // như trên: OutboxTest gọi tay purge()
                 "pairup.ai.daily-session-limit=3",                   // hạn mức nhỏ để test chạm trần nhanh (mặc định thật là 20)
                 "pairup.ai.sweep-initial-delay=PT24H",               // bộ quét buổi AI bỏ quên không tự chạy giữa test; AiSessionTest gọi tay abandonIdle()
-                "pairup.messaging.retry.initial-backoff=PT0.05S",    // thử lại nhanh để test lỗi tạm thời không chờ hàng giây
+                "pairup.messaging.retry.delays=PT0.05S,PT0.1S",      // thử lại nhanh để test lỗi tạm thời không chờ hàng giây (3 lần)
+                "pairup.messaging.retry.interactive-delays=PT0.05S,PT0.1S",
                 "pairup.notification.cleanup-initial-delay=PT24H",    // như trên: NotificationPushTest gọi tay purge()
                 "pairup.match.queue-log-cleanup-initial-delay=PT24H"  // như trên: MatchQueueLogCleanupTest gọi tay purge()
         })

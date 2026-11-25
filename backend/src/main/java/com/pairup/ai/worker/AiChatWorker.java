@@ -39,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
  * và ghi bằng câu UPDATE có điều kiện {@code reply_status = 'PENDING'}: hai bản worker cùng xử lý một việc thì chỉ một bên ghi được và chỉ bên đó đẩy sự kiện.
  *
  * Lỗi: việc hỏng vĩnh viễn (JSON sai, lượt không tồn tại) chuyển thẳng sang ai.chat.dlq, không thử lại vô ích. Buổi đã bị xóa (không còn lời người học) thì bỏ qua im lặng.
- * Lỗi tạm thời (LLM lỗi, CSDL chập chờn) được {@link WorkRetry} thử lại (mặc định 3 lần, nghỉ lùi dần). Hết lần: việc vào thư chết, lượt được đánh dấu FAILED
+ * Lỗi tạm thời (LLM lỗi, CSDL chập chờn) được {@link WorkRetry} thử lại (lịch ngắn vì người học đang chờ: mặc định 3 lần, nghỉ 1 và 2 giây). Hết lần: việc vào thư chết, lượt được đánh dấu FAILED
  * (để người học nói tiếp được) và app nhận sự kiện ERROR (AI_UNAVAILABLE).
  * Ack: bộ nhận tin chỉ xác nhận SAU KHI hàm này chạy xong không lỗi; server sập giữa chừng thì RabbitMQ giao lại việc.
  */
@@ -79,7 +79,7 @@ public class AiChatWorker {
     public void onMessage(Message message) {
         Job job = parse(message);
         try {
-            retry.run("ai.chat " + job.sessionId() + "#" + job.turnIndex(), () -> process(job));
+            retry.runInteractive("ai.chat " + job.sessionId() + "#" + job.turnIndex(), () -> process(job));
         } catch (AmqpRejectAndDontRequeueException e) {
             markFailed(job);
             throw e;

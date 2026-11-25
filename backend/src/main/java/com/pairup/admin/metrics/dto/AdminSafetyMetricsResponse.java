@@ -39,7 +39,7 @@ public record AdminSafetyMetricsResponse(
             long done,
             @Schema(description = "Số báo cáo đang chờ chấm.", example = "1")
             long pending,
-            @Schema(description = "Số báo cáo chấm LỖI (ml-service không trả lời sau 3 lần thử). Admin chấm lại được ở chi tiết báo cáo hoặc trang Báo cáo.", example = "2")
+            @Schema(description = "Số báo cáo chấm LỖI (ml-service không trả lời sau 4 lần thử). Admin chấm lại được ở chi tiết báo cáo hoặc trang Báo cáo.", example = "2")
             long failed,
             @Schema(description = "Số báo cáo chưa chấm vì không có tin chữ để chấm, hoặc được gửi khi chưa bật ml-service.", example = "5")
             long none,

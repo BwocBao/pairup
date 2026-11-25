@@ -194,8 +194,8 @@ pairup:
   # Thử lại việc nền khi lỗi tạm thời (xem WorkRetry): hết lần thì việc sang hàng thư chết *.dlq
   messaging:
     retry:
-      max-attempts: 3
-      initial-backoff: PT1S       # lần nghỉ đầu; mỗi lần sau gấp đôi (1 giây, 2 giây)
+      delays: PT3S,PT10S,PT20S          # việc nền: nghỉ giữa các lần thử; số lần thử = số khoảng nghỉ + 1 (4 lần)
+      interactive-delays: PT1S,PT2S     # lời đáp hội thoại (người học đang chờ, app chỉ đợi 45 giây): 3 lần
   # Gia sư AI
   ai:
     # Số BUỔI luyện với gia sư AI tối đa mỗi người mỗi ngày (giờ Việt Nam), đếm bằng Redis (xem AiQuota). Đã chốt 20 (16/11/2026); có thể đổi theo chi phí LLM thật.
