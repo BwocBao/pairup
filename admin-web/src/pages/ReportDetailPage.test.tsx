@@ -9,8 +9,14 @@ import ReportDetailPage from "./ReportDetailPage";
 const detail = vi.fn();
 const resolve = vi.fn();
 const ignore = vi.fn();
+const retriage = vi.fn();
 vi.mock("../api/endpoints", () => ({
-  reportsApi: { detail: (id: number) => detail(id), resolve: (...a: unknown[]) => resolve(...a), ignore: (...a: unknown[]) => ignore(...a) },
+  reportsApi: {
+    detail: (id: number) => detail(id),
+    resolve: (...a: unknown[]) => resolve(...a),
+    ignore: (...a: unknown[]) => ignore(...a),
+    retriage: (id: number) => retriage(id),
+  },
 }));
 
 /** Một tin chữ bình thường (chưa sửa, chưa thu hồi); truyền {@code over} để đổi từng trường. */
@@ -75,6 +81,7 @@ describe("ReportDetailPage", () => {
     detail.mockReset();
     resolve.mockReset();
     ignore.mockReset();
+    retriage.mockReset();
   });
 
   it("hiện thông tin, đoạn chat có vai trò người gửi, và hai nút xử lý khi còn chờ", async () => {
@@ -184,6 +191,69 @@ describe("ReportDetailPage", () => {
     await userEvent.click(within_dialog("Bỏ qua"));
 
     await waitFor(() => expect(ignore).toHaveBeenCalledWith(12, "Không đủ căn cứ"));
+  });
+
+  it("AI chấm lỗi: hiện lý do và nút Chấm lại; bấm thì gọi retriage rồi tải lại báo cáo", async () => {
+    detail
+      .mockResolvedValueOnce(report({ aiStatus: "FAILED", aiReason: "Chưa chấm được tự động (bộ phân loại không trả lời)." }))
+      .mockResolvedValueOnce(report({ aiStatus: "PENDING" }));
+    retriage.mockResolvedValue({});
+    renderPage();
+
+    expect(await screen.findByText(/Chưa chấm được tự động/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Chấm lại" }));
+
+    await waitFor(() => expect(retriage).toHaveBeenCalledWith(12));
+    await waitFor(() => expect(detail).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/Đang chấm điểm/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Chấm lại" })).not.toBeInTheDocument();
+  });
+
+  it("chấm lại bị từ chối (ví dụ ml-service đang tắt): hiện lỗi của backend ngay dưới nút, nút vẫn bấm lại được", async () => {
+    detail.mockResolvedValue(report({ aiStatus: "FAILED", aiReason: "Chưa chấm được tự động." }));
+    retriage.mockRejectedValue(new ApiError(409, "ML_DISABLED", "Bộ chấm điểm độc hại (ml-service) đang tắt"));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Chấm lại" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("ml-service");
+    expect(screen.getByRole("button", { name: "Chấm lại" })).toBeEnabled();
+    expect(detail).toHaveBeenCalledTimes(1);
+  });
+
+  it("chưa chấm (NONE) theo cuộc trò chuyện: có nút Chấm lại; theo buổi gọi tiếng: không có nút và có giải thích; đã chấm xong: không có nút", async () => {
+    detail.mockResolvedValue(report({ aiStatus: "NONE" }));
+    const first = renderPage();
+    expect(await screen.findByRole("button", { name: "Chấm lại" })).toBeInTheDocument();
+    first.unmount();
+
+    detail.mockResolvedValue(report({ aiStatus: "NONE", targetType: "SESSION", targetId: "00000000-0000-0000-0000-000000000001" }));
+    const second = renderPage();
+    expect(await screen.findByText(/không có tin chữ nên không được chấm tự động/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Chấm lại" })).not.toBeInTheDocument();
+    second.unmount();
+
+    detail.mockResolvedValue(report({ aiStatus: "DONE", aiLabel: "TOXIC", aiScore: 0.97, aiReason: "Mô hình thấy 2/9 tin" }));
+    renderPage();
+    expect(await screen.findByText("0.97")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Chấm lại" })).not.toBeInTheDocument();
+  });
+
+  it("đang chờ chấm (PENDING): tự tải lại cho tới khi có kết quả", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      detail
+        .mockResolvedValueOnce(report({ aiStatus: "PENDING" }))
+        .mockResolvedValue(report({ aiStatus: "DONE", aiLabel: "OK", aiScore: 0.02, aiReason: "Không tin nào vượt ngưỡng" }));
+      renderPage();
+      expect(await screen.findByText(/Đang chấm điểm/)).toBeInTheDocument();
+
+      await vi.advanceTimersByTimeAsync(3100);
+
+      expect(await screen.findByText("0.02")).toBeInTheDocument();
+      expect(screen.queryByText(/Đang chấm điểm/)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("nút Hủy và phím Escape đóng hộp thoại mà không gọi API", async () => {

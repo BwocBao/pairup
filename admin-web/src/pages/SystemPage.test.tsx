@@ -15,6 +15,13 @@ const HEALTHY = {
   redis: { ok: true, pingMillis: 1 },
   realtime: { connections: 42, onlineUsers: 35 },
   http: { requests: 15230, serverErrors: 0, avgMillis: 18.4, maxMillis: 412 },
+  queues: [
+    { name: "ai.chat", waiting: 0, deadLetters: 0 },
+    { name: "ai.correction", waiting: 3, deadLetters: 0 },
+    { name: "ai.feedback", waiting: 0, deadLetters: 0 },
+    { name: "ai.memory", waiting: 0, deadLetters: 0 },
+    { name: "report.triage", waiting: 1, deadLetters: 2 },
+  ],
 };
 
 describe("SystemPage", () => {
@@ -40,6 +47,36 @@ describe("SystemPage", () => {
     expect(grid).toHaveTextContent("15230");
     expect(grid).toHaveTextContent("trung bình 18.4 ms");
     expect(grid.textContent?.match(/Hoạt động/g)).toHaveLength(2);
+  });
+
+  it("hàng đợi việc nền: tên dễ hiểu kèm tên kỹ thuật, số việc đang chờ, và số việc ở hàng thư chết nổi bật khi lớn hơn 0", async () => {
+    render(<SystemPage />);
+
+    const box = await screen.findByLabelText("Hàng đợi việc nền");
+    expect(box).toHaveTextContent("Chấm điểm độc hại cho báo cáo");
+    expect(box).toHaveTextContent("report.triage");
+    const rows = box.querySelectorAll("tbody tr");
+    expect(rows).toHaveLength(5);
+    expect(rows[1]).toHaveTextContent("ai.correction");
+    expect(rows[1].querySelectorAll("td")[1]).toHaveTextContent("3");
+    expect(rows[4].querySelectorAll("td")[2].querySelector(".badge-bad")).toHaveTextContent("2");
+    expect(rows[0].querySelector(".badge-bad")).toBeNull();
+    expect(box).toHaveTextContent("Chấm lại báo cáo lỗi");
+  });
+
+  it("không hỏi được RabbitMQ (queues = null): báo rõ, các khối khác vẫn hiện; hàng chưa tạo hiện dấu gạch", async () => {
+    system.mockResolvedValue({ ...HEALTHY, queues: null });
+    const { unmount } = render(<SystemPage />);
+    const box = await screen.findByLabelText("Hàng đợi việc nền");
+    expect(box).toHaveTextContent("Không hỏi được RabbitMQ");
+    expect(screen.getByLabelText("Sức khỏe hệ thống")).toHaveTextContent("26 giờ 3 phút");
+    unmount();
+
+    system.mockResolvedValue({ ...HEALTHY, queues: [{ name: "ai.chat", waiting: null, deadLetters: null }] });
+    render(<SystemPage />);
+    const table = await screen.findByLabelText("Hàng đợi việc nền");
+    expect(table.querySelectorAll("tbody td")[1]).toHaveTextContent("-");
+    expect(table.querySelectorAll("tbody td")[2]).toHaveTextContent("-");
   });
 
   it("PostgreSQL hoặc Redis không trả lời thì báo rõ, số không đọc được hiện là không có chứ không phải 0", async () => {

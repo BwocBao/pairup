@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { reportsApi } from "../api/endpoints";
 import ReasonDialog from "../components/ReasonDialog";
 import { Badge, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
-import { useAsync } from "../hooks";
+import { errorMessage, useAsync } from "../hooks";
 import { END_REASON_LABEL, REASON_LABEL, formatDateTime, formatDuration, label } from "../utils/format";
 import { StatusBadge } from "./ReportsPage";
 
 type Action = "resolve" | "ignore" | null;
+
+/** Chu kỳ tải lại khi báo cáo đang chờ chấm điểm AI. */
+const AI_POLL_MS = 3000;
 
 /**
  * Chi tiết báo cáo: thông tin, gợi ý AI (nếu có), buổi ghép cặp, đoạn chat đến lúc báo cáo, các báo cáo khác của cùng người. Từ đây admin
@@ -17,6 +20,19 @@ export default function ReportDetailPage() {
   const id = Number(useParams().id);
   const detail = useAsync(() => reportsApi.detail(id), [id]);
   const [action, setAction] = useState<Action>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+
+  // Báo cáo đang chờ chấm điểm AI (sau khi chấm lại): tự tải lại vài giây một lần cho tới khi có kết quả.
+  const aiStatus = detail.data?.report.aiStatus;
+  useEffect(() => {
+    if (aiStatus !== "PENDING") {
+      return;
+    }
+    const t = setInterval(detail.reload, AI_POLL_MS);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiStatus]);
 
   if (detail.error) {
     return <ErrorBox message={detail.error} onRetry={detail.reload} />;
@@ -26,6 +42,20 @@ export default function ReportDetailPage() {
   }
   const { report: r, session, transcript, transcriptTruncated, related } = detail.data;
   const pending = r.status === "PENDING";
+
+  /** Chấm lại điểm AI (báo cáo lỗi hoặc chưa chấm). Lỗi từ backend (ví dụ ml-service đang tắt) hiện ngay dưới nút. */
+  const retriage = async () => {
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      await reportsApi.retriage(id);
+      detail.reload();
+    } catch (e) {
+      setRetryError(errorMessage(e));
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   const confirm = async (reason: string, ban: boolean) => {
     if (action === "resolve") {
@@ -98,9 +128,27 @@ export default function ReportDetailPage() {
               <dt>Lý do</dt>
               <dd>{r.aiReason ?? "-"}</dd>
             </dl>
+          ) : r.aiStatus === "PENDING" ? (
+            <p className="muted" role="status">
+              Đang chấm điểm, kết quả sẽ tự hiện sau ít giây...
+            </p>
+          ) : r.aiStatus === "FAILED" ? (
+            <p className="muted">{r.aiReason ?? "Chưa chấm được tự động."} AI chỉ gợi ý, báo cáo vẫn xử lý được bình thường.</p>
+          ) : r.targetType === "SESSION" ? (
+            <p className="muted">Báo cáo theo buổi gọi tiếng không có tin chữ nên không được chấm tự động. AI chỉ gợi ý, admin là người quyết định.</p>
           ) : (
-            <p className="muted">Chưa có gợi ý AI cho báo cáo này. AI chỉ gợi ý, admin là người quyết định.</p>
+            <p className="muted">
+              Chưa có gợi ý AI cho báo cáo này (người bị báo cáo chưa gửi tin chữ nào, hoặc báo cáo được gửi khi chưa bật chấm điểm tự động). AI chỉ gợi ý, admin là người quyết định.
+            </p>
           )}
+          {(r.aiStatus === "FAILED" || (r.aiStatus === "NONE" && r.targetType === "CONVERSATION")) && (
+            <p>
+              <button className="btn btn-small" onClick={retriage} disabled={retrying}>
+                {retrying ? "Đang gửi..." : "Chấm lại"}
+              </button>
+            </p>
+          )}
+          {retryError && <ErrorBox message={retryError} />}
           {session && (
             <>
               <h2>Buổi ghép cặp</h2>

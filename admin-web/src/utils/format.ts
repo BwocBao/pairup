@@ -92,6 +92,7 @@ export const ACTION_LABEL: Record<string, string> = {
   UPDATE_SCENARIO: "Sửa kịch bản AI",
   HIDE_SCENARIO: "Ẩn kịch bản AI",
   SHOW_SCENARIO: "Hiện lại kịch bản AI",
+  RETRIAGE_REPORT: "Chấm lại điểm AI của báo cáo",
 };
 
 export const SESSION_STATUS_LABEL: Record<string, string> = {

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { metricsApi } from "../api/endpoints";
-import { ErrorBox, Loading, PageHeader, StatCard } from "../components/ui";
+import { Badge, ErrorBox, Loading, PageHeader, StatCard } from "../components/ui";
 import { useAsync } from "../hooks";
 import { formatDuration, formatPercent } from "../utils/format";
 
@@ -8,7 +8,21 @@ const REFRESH_MS = 15_000;
 /** Heap dùng quá mức này so với mức tối đa thì cảnh báo. */
 const HEAP_WARN = 0.85;
 
-/** Trang Hệ thống: sức khỏe của máy chủ backend (thời gian chạy, bộ nhớ, CPU, PostgreSQL, Redis, WebSocket, yêu cầu HTTP). Tự làm mới 15 giây. */
+/** Tên dễ hiểu của các hàng đợi việc nền (tên kỹ thuật vẫn hiện bên cạnh). */
+const QUEUE_LABEL: Record<string, string> = {
+  "ai.chat": "Lời đáp của gia sư AI",
+  "ai.correction": "Sửa lỗi từng câu",
+  "ai.feedback": "Nhận xét cuối buổi",
+  "ai.memory": "Bộ nhớ gia sư",
+  "report.triage": "Chấm điểm độc hại cho báo cáo",
+};
+
+const count = (n: number | null) => (n === null ? "-" : n);
+
+/**
+ * Trang Hệ thống: sức khỏe của máy chủ backend (thời gian chạy, bộ nhớ, CPU, PostgreSQL, Redis, WebSocket, yêu cầu HTTP) và các hàng đợi việc nền
+ * (số việc đang chờ, số việc ở hàng thư chết). Tự làm mới 15 giây.
+ */
 export default function SystemPage() {
   const system = useAsync(() => metricsApi.system(), []);
 
@@ -74,6 +88,42 @@ export default function SystemPage() {
         </section>
       ) : (
         !system.error && <Loading />
+      )}
+
+      {s && (
+        <section className="card" aria-label="Hàng đợi việc nền">
+          <h2>Hàng đợi việc nền</h2>
+          {!s.queues ? (
+            <p className="muted">Không hỏi được RabbitMQ lúc này. Việc đã ghi vẫn được gửi khi RabbitMQ chạy lại.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hàng đợi</th>
+                    <th>Đang chờ</th>
+                    <th>Hàng thư chết</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.queues.map((q) => (
+                    <tr key={q.name}>
+                      <td>
+                        {QUEUE_LABEL[q.name] ?? q.name} <span className="muted small">{q.name}</span>
+                      </td>
+                      <td>{count(q.waiting)}</td>
+                      <td>{q.deadLetters ? <Badge tone="bad">{q.deadLetters}</Badge> : count(q.deadLetters)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="muted small">
+            Hàng thư chết chứa các việc đã thử lại hết số lần mà vẫn lỗi. Với "Chấm điểm độc hại cho báo cáo", các báo cáo tương ứng có trạng thái chấm lỗi và chấm lại được bằng nút "Chấm lại báo cáo lỗi" ở trang Báo cáo
+            (nút đó cũng dọn hàng thư chết này). Các hàng đợi khác có việc ở hàng thư chết thì cần người vận hành xem trong RabbitMQ.
+          </p>
+        </section>
       )}
     </>
   );

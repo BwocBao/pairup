@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { metricsApi } from "../api/endpoints";
 import { ErrorBox, Loading, PageHeader, Select, StatCard } from "../components/ui";
 import { useAsync } from "../hooks";
@@ -30,6 +30,14 @@ export default function DashboardPage() {
   const o = overview.data;
   const reasons = safety.data ? Object.entries(safety.data.reportsByReason).map(([k, v]) => ({ name: REASON_LABEL[k] ?? k, value: v })) : [];
   const m = matching.data;
+  // Ghép cặp theo giờ: tỉ lệ tìm được bạn đổi sang phần trăm cho dễ đọc; giờ chưa có lượt nào để trống (null) chứ không vẽ 0%.
+  const byHour = (m?.byHour ?? []).map((b) => ({
+    label: `${b.hour}h`,
+    matchPercent: b.matchRate === null ? null : Math.round(b.matchRate * 100),
+    avgWait: b.avgWaitSeconds,
+    searches: b.searches,
+  }));
+  const ai = safety.data?.ai;
 
   return (
     <>
@@ -128,6 +136,32 @@ export default function DashboardPage() {
           </p>
         </section>
 
+        <section className="card wide">
+          <h2>Ghép cặp theo giờ trong ngày ({days} ngày)</h2>
+          {matching.error ? (
+            <p className="muted">Chưa tải được số liệu ghép cặp (xem lỗi ở khối Ghép cặp).</p>
+          ) : m ? (
+            <ResponsiveContainer width="100%" height={260}>
+              <ComposedChart data={byHour} margin={{ left: -8, right: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="label" interval={1} />
+                <YAxis yAxisId="rate" domain={[0, 100]} unit="%" />
+                <YAxis yAxisId="wait" orientation="right" unit="s" />
+                <Tooltip />
+                <Legend />
+                <Bar yAxisId="rate" dataKey="matchPercent" name="Tỉ lệ tìm được bạn (%)" fill={COLORS.green} />
+                <Line yAxisId="wait" type="monotone" dataKey="avgWait" name="Chờ ghép trung bình (giây)" stroke={COLORS.amber} strokeWidth={2} dot={false} connectNulls />
+              </ComposedChart>
+            </ResponsiveContainer>
+          ) : (
+            <Loading />
+          )}
+          <p className="muted small">
+            Giờ Việt Nam, gộp mọi ngày của khoảng. Tỉ lệ tìm được bạn = lượt được ghép chia cho mọi lượt tìm đã kết thúc trong giờ đó (được ghép, tự hủy, rớt mạng); thời gian chờ chỉ tính các lượt
+            được ghép. Giờ chưa có lượt nào để trống. Khác với "tỉ lệ thành công" ở khối Ghép cặp (buổi nói được từ 60 giây).
+          </p>
+        </section>
+
         <section className="card">
           <h2>Báo cáo theo lý do ({days} ngày)</h2>
           {safety.error ? (
@@ -145,6 +179,57 @@ export default function DashboardPage() {
           ) : (
             <Loading />
           )}
+        </section>
+
+        <section className="card wide">
+          <h2>Báo cáo theo ngày</h2>
+          {safety.data ? (
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={safety.data.reportsByDay} margin={{ left: -16, right: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" tickFormatter={shortDate} />
+                <YAxis allowDecimals={false} />
+                <Tooltip labelFormatter={(d: string) => shortDate(d)} />
+                <Bar dataKey="count" name="Báo cáo" fill={COLORS.red} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <Loading />
+          )}
+        </section>
+
+        <section className="card">
+          <h2>Chấm điểm độc hại tự động ({days} ngày)</h2>
+          {safety.error ? (
+            <ErrorBox message={safety.error} onRetry={safety.reload} />
+          ) : ai ? (
+            <dl className="kv" aria-label="Chấm điểm tự động">
+              <dt>Báo cáo đã chấm xong</dt>
+              <dd>{ai.done}</dd>
+              <dt>Trong đó bị chấm độc hại</dt>
+              <dd>
+                {ai.toxicReports} ({formatPercent(ai.toxicReportRate)})
+              </dd>
+              <dt>Tin của người bị báo cáo đã chấm</dt>
+              <dd>{ai.scoredMessages}</dd>
+              <dt>Trong đó bị chấm độc hại</dt>
+              <dd>
+                {ai.toxicMessages} ({formatPercent(ai.toxicMessageRate)})
+              </dd>
+              <dt>Chấm lỗi (cần chấm lại ở trang Báo cáo)</dt>
+              <dd>{ai.failed}</dd>
+              <dt>Đang chờ chấm</dt>
+              <dd>{ai.pending}</dd>
+              <dt>Chưa chấm (không có tin chữ hoặc chưa bật)</dt>
+              <dd>{ai.none}</dd>
+            </dl>
+          ) : (
+            <Loading />
+          )}
+          <p className="muted small">
+            Chỉ là gợi ý. Tỉ lệ tin độc hại chỉ tính trên tin của người bị báo cáo trong các cuộc trò chuyện đã bị báo cáo, không phải tỉ lệ độc hại của toàn bộ chat. Báo cáo theo buổi gọi tiếng không có tin chữ nên không được
+            chấm.
+          </p>
         </section>
 
         <section className="card wide">

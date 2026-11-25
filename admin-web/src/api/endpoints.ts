@@ -9,6 +9,7 @@ import type {
   ReportDetail,
   ReportPage,
   ReportSummary,
+  RetriageResult,
   SafetyMetrics,
   ScenarioInput,
   ScenarioList,
@@ -36,6 +37,10 @@ export const reportsApi = {
   resolve: (id: number, body: { reason?: string; banUser?: boolean }) =>
     api.post<ReportSummary>(`/api/admin/reports/${id}/resolve`, { reason: body.reason || undefined, banUser: body.banUser || undefined }),
   ignore: (id: number, reason?: string) => api.post<ReportSummary>(`/api/admin/reports/${id}/ignore`, reason ? { reason } : undefined),
+  /** Chấm lại điểm AI của một báo cáo đang lỗi (FAILED) hoặc chưa chấm (NONE). */
+  retriage: (id: number) => api.post<ReportSummary>(`/api/admin/reports/${id}/retriage`),
+  /** Chấm lại mọi báo cáo lỗi và dọn hàng thư chết. */
+  retriageFailed: () => api.post<RetriageResult>("/api/admin/reports/retriage-failed"),
 };
 
 export const sessionsApi = {

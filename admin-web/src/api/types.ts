@@ -201,7 +201,8 @@ export type LogAction =
   | "CREATE_SCENARIO"
   | "UPDATE_SCENARIO"
   | "HIDE_SCENARIO"
-  | "SHOW_SCENARIO";
+  | "SHOW_SCENARIO"
+  | "RETRIAGE_REPORT";
 
 /** Chủ đề muốn nói ở màn "Luyện với người" (kể cả chủ đề đã ẩn). */
 export interface AdminTopic {
@@ -312,6 +313,20 @@ export interface MatchingMetrics {
   p95WaitSeconds: number | null;
   /** Số lượt tự hủy chia cho `searches` (0 đến 1); null khi chưa có lượt nào. */
   cancelRate: number | null;
+  /** Các lượt tìm bạn chia theo giờ trong ngày (giờ Việt Nam), luôn đủ 24 phần tử từ 0 đến 23, gộp mọi ngày của khoảng. */
+  byHour: HourBucket[];
+}
+
+/** Một giờ trong ngày của hàng đợi ghép cặp. */
+export interface HourBucket {
+  hour: number;
+  /** Số lượt tìm bạn đã kết thúc trong giờ này (ghép được, tự hủy hoặc rớt mạng). */
+  searches: number;
+  matched: number;
+  /** Tỉ lệ tìm được bạn = matched / searches (0 đến 1); null khi giờ này chưa có lượt nào. */
+  matchRate: number | null;
+  /** Thời gian chờ ghép trung bình (giây) của các lượt được ghép; null khi chưa có lượt nào được ghép. */
+  avgWaitSeconds: number | null;
 }
 
 /** Sức khỏe của máy chủ backend đang trả lời (một máy chủ, từ lúc khởi động). Số không đọc được là null. */
@@ -325,6 +340,15 @@ export interface SystemMetrics {
   redis: { ok: boolean; pingMillis: number | null };
   realtime: { connections: number; onlineUsers: number };
   http: { requests: number; serverErrors: number; avgMillis: number | null; maxMillis: number | null };
+  /** Hàng đợi việc nền (RabbitMQ); null nếu không hỏi được RabbitMQ. */
+  queues: QueueInfo[] | null;
+}
+
+/** Một hàng đợi việc nền: số việc đang chờ và số việc ở hàng thư chết (đã lỗi hết số lần thử). null nếu hàng đợi chưa được tạo. */
+export interface QueueInfo {
+  name: string;
+  waiting: number | null;
+  deadLetters: number | null;
 }
 
 export interface SafetyMetrics {
@@ -332,6 +356,29 @@ export interface SafetyMetrics {
   reportsByReason: Record<ReportReason, number>;
   reportsByStatus: Record<ReportStatus, number>;
   bannedByDay: { date: string; count: number }[];
+  /** Số báo cáo gửi mỗi ngày, đủ mọi ngày của khoảng, cũ đến mới. */
+  reportsByDay: { date: string; count: number }[];
+  /** Kết quả chấm điểm độc hại tự động (ml-service) của các báo cáo trong khoảng. */
+  ai: AiTriage;
+}
+
+/** Chấm điểm độc hại tự động cho báo cáo. Chỉ báo cáo theo cuộc trò chuyện được chấm. Các tỉ lệ 0 đến 1, null khi chưa có mẫu. */
+export interface AiTriage {
+  done: number;
+  pending: number;
+  failed: number;
+  none: number;
+  toxicReports: number;
+  toxicReportRate: number | null;
+  scoredMessages: number;
+  toxicMessages: number;
+  toxicMessageRate: number | null;
+}
+
+/** Kết quả "chấm lại tất cả báo cáo lỗi". `deadLettersPurged` null nếu không hỏi được RabbitMQ. */
+export interface RetriageResult {
+  requeued: number;
+  deadLettersPurged: number | null;
 }
 
 /** Thời gian (mili giây): trung bình, p50, p95; null khi chưa có mẫu. */
