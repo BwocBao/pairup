@@ -41,6 +41,7 @@ public class AiVoiceFragment extends Fragment {
     private SharedPreferences prefs;
     private SettingsSync sync;
     private int pace = DEFAULT_PACE;
+    private AndroidTtsPlayer previewPlayer;
 
     public AiVoiceFragment() {
         super(R.layout.fragment_ai_voice);
@@ -72,9 +73,17 @@ public class AiVoiceFragment extends Fragment {
         }
         updatePaceSelection();
 
-        view.findViewById(R.id.card_preview).setOnClickListener(v ->
-                Toast.makeText(requireContext(), R.string.ai_voice_previewing, Toast.LENGTH_SHORT).show());
-        // TODO: phát audio mẫu bằng TTS/API giọng gia sư khi có backend.
+        // Nghe thử đọc bằng đúng bộ đọc của màn luyện nói, theo tốc độ ĐANG CHỌN (kể cả chưa bấm Lưu)
+        previewPlayer = new AndroidTtsPlayer(requireContext(), (float) SettingsSync.paceToSpeed(pace));
+        view.findViewById(R.id.card_preview).setOnClickListener(v -> {
+            if (previewPlayer.hasFailed()) {
+                Toast.makeText(requireContext(), R.string.practice_tts_unavailable, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            previewPlayer.setRate((float) SettingsSync.paceToSpeed(pace));
+            previewPlayer.speak(getString(R.string.ai_voice_sample));
+            Toast.makeText(requireContext(), R.string.ai_voice_previewing, Toast.LENGTH_SHORT).show();
+        });
 
         View saveButton = view.findViewById(R.id.btn_save);
         saveButton.setOnClickListener(v -> {
@@ -101,6 +110,15 @@ public class AiVoiceFragment extends Fragment {
                 }
             });
         });
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (previewPlayer != null) {
+            previewPlayer.shutdown();
+            previewPlayer = null;
+        }
+        super.onDestroyView();
     }
 
     private void updatePaceSelection() {

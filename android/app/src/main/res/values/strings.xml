@@ -385,6 +385,10 @@
     <string name="ai_voice_fast_desc">1.25x - Hợp trình độ C1 - C2</string>
     <string name="ai_voice_preview">Nghe thử</string>
     <string name="ai_voice_previewing">Đang phát thử giọng gia sư...</string>
+    <string name="ai_voice_sample">Hello! I am your English tutor. How was your day today?</string>
+    <string name="practice_subtitle_off">Phụ đề đang tắt. Chạm để nghe lại.</string>
+    <string name="practice_translating">Đang dịch…</string>
+    <string name="practice_translation_failed">Chưa dịch được câu này.</string>
     <string name="ai_voice_subtitle_title">Phụ đề tiếng Anh</string>
     <string name="ai_voice_subtitle_desc">Hiện chữ khi AI nói</string>
     <string name="ai_voice_translation_title">Bản dịch tiếng Việt</string>
@@ -851,7 +855,6 @@
     <string name="practice_feedback_hint">Nói lại hoặc sang câu tiếp theo</string>
     <string name="practice_correction_title">Sửa lỗi</string>
     <string name="practice_correction_should_say">Nên nói: %1$s</string>
-    <string name="practice_correction_none">Chưa có lỗi nào. Tiếp tục phát huy nhé!</string>
     <string name="practice_mic_desc">Bắt đầu nói</string>
     <string name="practice_stop_desc">Dừng nói</string>
     <string name="practice_replay_desc">Nghe lại câu của AI</string>

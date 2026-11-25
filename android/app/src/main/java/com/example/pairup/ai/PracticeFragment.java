@@ -9,6 +9,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.speech.SpeechRecognizer;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,11 +31,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.pairup.R;
+import com.example.pairup.chat.ChatTranslation;
 import com.example.pairup.core.SettingsPrefs;
 import com.example.pairup.network.ApiModels.AiHintSuggestion;
 import com.example.pairup.network.ApiModels.AiScenario;
@@ -79,6 +85,9 @@ public class PracticeFragment extends Fragment {
     private boolean flushNext = true;
     /** Câu gia sư nói gần nhất: hiện ở bong bóng trên cùng và đọc lại khi bấm "nghe lại". */
     private String lastAiLine = "";
+    /** Hai công tắc ở màn Giọng gia sư AI: hiện chữ tiếng Anh gia sư nói, hiện bản dịch tiếng Việt bên dưới. */
+    private boolean showSubtitle = true;
+    private boolean showTranslation;
     private boolean openingShown;
     private long speechStartMs;
     @Nullable
@@ -190,6 +199,13 @@ public class PracticeFragment extends Fragment {
         wvAudio = view.findViewById(R.id.wv_audio);
         scrollView = view.findViewById(R.id.practice_scroll);
         pulseRings = view.findViewById(R.id.pulse_rings);
+
+        SharedPreferences settings = SettingsPrefs.get(requireContext());
+        showSubtitle = settings.getBoolean(SettingsPrefs.KEY_VOICE_SUBTITLE, true);
+        showTranslation = settings.getBoolean(SettingsPrefs.KEY_VOICE_TRANSLATION, false);
+        // Tắt phụ đề thì chạm vào bong bóng để nghe lại (câu mở đầu chưa có nút phát lại riêng)
+        tvAiMessage.setOnClickListener(v -> replayWhenHidden(lastAiLine));
+        tvAiReply.setOnClickListener(v -> replayWhenHidden(viewModel.current().reply));
 
         ((TextView) view.findViewById(R.id.tv_topic_title)).setText(topicName);
         tvAiMessage.setText(R.string.practice_starting);
@@ -329,7 +345,7 @@ public class PracticeFragment extends Fragment {
         if (m.status == AiPracticeViewModel.Model.ACTIVE && !openingShown) {
             openingShown = true;
             lastAiLine = m.openingLine == null ? "" : m.openingLine;
-            tvAiMessage.setText(lastAiLine);
+            bindAiLine(tvAiMessage, lastAiLine, true);
         }
         if (state == State.THINKING && !m.waiting) {
             // hết chờ: gia sư đáp xong (hoặc lỗi, bị ngắt giữa chừng); có chữ rồi thì coi như đã đáp
@@ -393,7 +409,7 @@ public class PracticeFragment extends Fragment {
         state = State.LISTENING;
         lastConfidence = null;
         speechStartMs = 0L;
-        tvAiMessage.setText(lastAiLine);
+        bindAiLine(tvAiMessage, lastAiLine, true);
         tvAnswerTitle.setText(R.string.practice_listening_title);
         tvAnswerText.setText("");
         wvAudio.reset();
@@ -452,22 +468,24 @@ public class PracticeFragment extends Fragment {
         // lời đáp: "đang nghĩ" khi chưa có câu nào, rồi hiện các câu đã đến
         tvAiReply.setVisibility(showTurn ? View.VISIBLE : View.GONE);
         if (showTurn) {
-            tvAiReply.setText(m.reply.isEmpty() ? getString(R.string.practice_thinking) : m.reply);
+            if (m.reply.isEmpty()) {
+                tvAiReply.setTag(null);
+                tvAiReply.setText(R.string.practice_thinking);
+            } else {
+                // chỉ dịch khi gia sư đã nói xong, tránh dịch lại sau mỗi câu đang đến
+                bindAiLine(tvAiReply, m.reply, feedback);
+            }
         }
 
-        // thẻ sửa lỗi chỉ hiện khi gia sư đáp xong; chế độ không sửa ngay thì ẩn hẳn
-        boolean showCorrection = feedback && m.correctionEnabled;
+        // Thẻ sửa lỗi chỉ hiện khi gia sư đáp xong VÀ có lỗi cần sửa; chế độ không sửa ngay thì ẩn hẳn.
+        // Server chỉ gửi thẻ khi câu có lỗi, nên không có thẻ có thể là câu đúng, chưa kiểm xong hoặc kiểm thất bại: không được khen "chưa có lỗi".
+        TutorCorrection correction = m.correction;
+        boolean showCorrection = feedback && m.correctionEnabled && correction != null;
         llCorrection.setVisibility(showCorrection ? View.VISIBLE : View.GONE);
         if (showCorrection) {
-            TutorCorrection correction = m.correction;
-            if (correction == null) {
-                tvCorrectionText.setText(R.string.practice_correction_none);
-                tvCorrectionNote.setVisibility(View.GONE);
-            } else {
-                tvCorrectionText.setText(getString(R.string.practice_correction_should_say, correction.getCorrected()));
-                tvCorrectionNote.setText(correction.getExplanation());
-                tvCorrectionNote.setVisibility(correction.getExplanation().isEmpty() ? View.GONE : View.VISIBLE);
-            }
+            tvCorrectionText.setText(getString(R.string.practice_correction_should_say, correction.getCorrected()));
+            tvCorrectionNote.setText(correction.getExplanation());
+            tvCorrectionNote.setVisibility(correction.getExplanation().isEmpty() ? View.GONE : View.VISIBLE);
         }
 
         btnFinish.setVisibility(m.turnCount > 0 ? View.VISIBLE : View.GONE);
@@ -499,6 +517,50 @@ public class PracticeFragment extends Fragment {
             tvHint.setText(R.string.practice_feedback_hint);
         } else {
             tvHint.setText(R.string.practice_mic_start);
+        }
+    }
+
+    /**
+     * Vẽ một câu của gia sư theo hai công tắc: tắt phụ đề thì thay chữ tiếng Anh bằng nhắc "chạm để nghe lại"; bật bản dịch thì thêm tiếng Việt bên dưới
+     * (dịch ngay trên máy bằng ML Kit, lần đầu phải tải bộ dịch). {@code complete} false nghĩa là câu còn đang đến nên chưa dịch.
+     */
+    private void bindAiLine(@NonNull TextView target, @NonNull String english, boolean complete) {
+        if (english.isEmpty()) {
+            target.setTag(null);
+            target.setText("");
+            return;
+        }
+        String main = showSubtitle ? english : getString(R.string.practice_subtitle_off);
+        target.setTag(english);          // bản dịch về muộn thì chỉ vẽ nếu bong bóng vẫn đang là câu này
+        if (!showTranslation || !complete) {
+            target.setText(main);
+            return;
+        }
+        target.setText(withNote(target, main, getString(R.string.practice_translating)));
+        ChatTranslation.get().translateEnglish(english, translated -> {
+            if (isAdded() && english.equals(target.getTag())) {
+                target.setText(withNote(target, main, translated == null ? getString(R.string.practice_translation_failed) : translated));
+            }
+        });
+    }
+
+    /** Dòng chính, xuống dòng rồi dòng phụ nhỏ và nhạt hơn. */
+    @NonNull
+    private static CharSequence withNote(@NonNull TextView target, @NonNull String main, @NonNull String note) {
+        SpannableStringBuilder text = new SpannableStringBuilder(main).append('\n');
+        int from = text.length();
+        text.append(note);
+        text.setSpan(new RelativeSizeSpan(0.88f), from, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        // cùng màu chữ của bong bóng, nhạt hơn một chút (bong bóng nền hồng nên màu nhạt của nền tối sẽ không đọc được)
+        text.setSpan(new ForegroundColorSpan(ColorUtils.setAlphaComponent(target.getCurrentTextColor(), 0xB8)),
+                from, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
+    }
+
+    private void replayWhenHidden(@Nullable String english) {
+        if (!showSubtitle && english != null && !english.isEmpty() && state != State.LISTENING && tts != null) {
+            flushNext = true;
+            tts.speak(english);
         }
     }
 
@@ -605,7 +667,7 @@ public class PracticeFragment extends Fragment {
     /** Bản debug: giả lập kết quả nhận dạng giọng nói để test luồng xác nhận. */
     private void simulateTranscript(@NonNull String text) {
         tts.stop();
-        tvAiMessage.setText(lastAiLine);
+        bindAiLine(tvAiMessage, lastAiLine, true);
         tvAnswerTitle.setText(R.string.practice_said_title);
         tvAnswerText.setText(text);
         lastConfidence = null;

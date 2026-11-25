@@ -32,7 +32,7 @@ public final class AndroidTtsPlayer {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final UtteranceTracker tracker = new UtteranceTracker();
     private final AtomicInteger counter = new AtomicInteger();
-    private final float rate;
+    private float rate;
     private TextToSpeech tts;
     private boolean ready;
     private boolean available;
@@ -51,6 +51,16 @@ public final class AndroidTtsPlayer {
 
     public boolean isAvailable() {
         return available;
+    }
+
+    /** Đã khởi tạo xong mà máy không có giọng đọc tiếng Anh (khác với "chưa khởi tạo xong"). */
+    public boolean hasFailed() {
+        return ready && !available;
+    }
+
+    /** Đổi tốc độ cho các câu đọc sau (dùng ở "Nghe thử": tốc độ đang chọn nhưng chưa lưu). */
+    public void setRate(float rate) {
+        this.rate = rate;
     }
 
     /** Đọc {@code text}, bỏ các câu đang đọc hoặc đang chờ. Chưa khởi tạo xong thì đợi rồi đọc sau. */

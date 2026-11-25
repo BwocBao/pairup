@@ -137,6 +137,27 @@ public final class ChatTranslation {
         });
     }
 
+    /**
+     * Dịch một câu ĐÃ BIẾT là tiếng Anh (lời gia sư AI). Bỏ bước nhận diện ngôn ngữ vì câu ngắn như "Sure!" dễ bị coi là không nhận ra.
+     * Dùng chung bộ nhớ đệm và bộ dịch với tin nhắn.
+     */
+    public void translateEnglish(@NonNull String text, @NonNull Callback callback) {
+        String cached = translations.get(text);
+        if (cached != null) {
+            callback.onDone(cached);
+            return;
+        }
+        List<Callback> waiting = translationWaiters.get(text);
+        if (waiting != null) {
+            waiting.add(callback);
+            return;
+        }
+        waiting = new ArrayList<>();
+        waiting.add(callback);
+        translationWaiters.put(text, waiting);
+        translateWith(text, TranslateLanguage.ENGLISH);
+    }
+
     /** Chọn ngôn ngữ chắc chắn nhất trong kết quả nhận diện, bỏ qua tiếng Việt và ngôn ngữ ML Kit chưa hỗ trợ. */
     @Nullable
     private static String pickSource(@Nullable List<IdentifiedLanguage> languages) {
