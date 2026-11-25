@@ -69,7 +69,8 @@ public class AdminMetricsService {
         long searches = q.matched() + q.cancelled() + q.disconnected();   // lượt bị khóa lúc chờ không tính (không phải hành vi của người dùng)
         return new AdminMatchingMetricsResponse(n, c.sessions(), c.ended(), rate(c.meaningful(), c.ended()), rate(c.next(), c.ended()),
                 rate(c.disconnect(), c.ended()), oneDecimal(c.avgDuration()), rate(c.ratingsUp(), rated),
-                searches, oneDecimal(q.avgWait()), oneDecimal(q.p95Wait()), rate(q.cancelled(), searches));
+                searches, oneDecimal(q.avgWait()), oneDecimal(q.p95Wait()), rate(q.cancelled(), searches),
+                repository.queueByHour(since, calendar.zone().getId()));
     }
 
     /** Làm tròn một chữ số thập phân; null giữ nguyên. */
@@ -84,7 +85,8 @@ public class AdminMetricsService {
         Instant since = today.minusDays(n - 1L).atStartOfDay(calendar.zone()).toInstant();
         return new AdminSafetyMetricsResponse(n, filled(REASONS, repository.reportsGroupedBy("reason", since)),
                 filled(REPORT_STATUSES, repository.reportsGroupedBy("status", since)),
-                repository.bansByDay(today.minusDays(n - 1L), today, calendar.zone().getId()));
+                repository.bansByDay(today.minusDays(n - 1L), today, calendar.zone().getId()),
+                repository.reportsByDay(today.minusDays(n - 1L), today, calendar.zone().getId()), repository.triage(since));
     }
 
     /** Tỉ lệ từ 0 đến 1 làm tròn 3 chữ số; null nếu không có mẫu. */

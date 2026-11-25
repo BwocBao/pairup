@@ -31,6 +31,8 @@ class TriageVerdictTest {
 
         assertThat(v.label()).isEqualTo("TOXIC");
         assertThat(v.score()).isEqualByComparingTo(new BigDecimal("0.910"));
+        assertThat(v.scored()).as("số tin đã chấm").isEqualTo(4);
+        assertThat(v.toxic()).as("số tin độc hại").isEqualTo(2);
         assertThat(v.reason()).contains("2/4 tin").contains("0,91").contains("tiếng Anh 1").contains("tiếng Việt 1").contains("[logreg-v1]").contains("Chỉ là gợi ý");
     }
 
@@ -41,6 +43,8 @@ class TriageVerdictTest {
 
         assertThat(v.label()).isEqualTo("OK");
         assertThat(v.score()).isEqualByComparingTo(new BigDecimal("0.190"));
+        assertThat(v.scored()).isEqualTo(2);
+        assertThat(v.toxic()).isZero();
         assertThat(v.reason()).contains("đã chấm 2 tin").contains("0,19");
     }
 

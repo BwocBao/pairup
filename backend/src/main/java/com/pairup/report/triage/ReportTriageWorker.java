@@ -111,8 +111,10 @@ public class ReportTriageWorker {
             throw new MlException("ml-service trả sai số kết quả");
         }
         TriageVerdict verdict = TriageVerdict.of(bestPerMessage(messages.size(), owner, response.results()), response.modelVersion());
-        int updated = jdbc.update("UPDATE report SET ai_status = 'DONE', ai_label = :label, ai_score = :score, ai_reason = :reason WHERE id = :id AND ai_status <> 'DONE'",
-                new MapSqlParameterSource("label", verdict.label()).addValue("score", verdict.score()).addValue("reason", verdict.reason()).addValue("id", reportId));
+        int updated = jdbc.update("UPDATE report SET ai_status = 'DONE', ai_label = :label, ai_score = :score, ai_reason = :reason, "
+                        + "ai_messages_scored = :scored, ai_messages_toxic = :toxic WHERE id = :id AND ai_status <> 'DONE'",
+                new MapSqlParameterSource("label", verdict.label()).addValue("score", verdict.score()).addValue("reason", verdict.reason())
+                        .addValue("scored", verdict.scored()).addValue("toxic", verdict.toxic()).addValue("id", reportId));
         log.info("Báo cáo {}: {} (điểm {}), {} văn bản của {} tin", reportId, verdict.label(), verdict.score(), texts.size(), messages.size());
         if (updated == 0) {
             log.debug("Báo cáo {} đã được worker khác chấm xong", reportId);
@@ -153,7 +155,8 @@ public class ReportTriageWorker {
 
     /** Không có tin chữ để chấm (hoặc báo cáo theo buổi gọi): ai_status = NONE, điểm trống, kèm lý do. */
     private void markNone(long reportId) {
-        jdbc.update("UPDATE report SET ai_status = 'NONE', ai_label = NULL, ai_score = NULL, ai_reason = :reason WHERE id = :id AND ai_status <> 'DONE'",
+        jdbc.update("UPDATE report SET ai_status = 'NONE', ai_label = NULL, ai_score = NULL, ai_reason = :reason, ai_messages_scored = NULL, ai_messages_toxic = NULL "
+                        + "WHERE id = :id AND ai_status <> 'DONE'",
                 new MapSqlParameterSource("reason", TriageVerdict.noMessagesReason()).addValue("id", reportId));
     }
 

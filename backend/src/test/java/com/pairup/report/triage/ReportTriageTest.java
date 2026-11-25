@@ -77,7 +77,7 @@ class ReportTriageTest extends IntegrationTest {
     }
 
     private Map<String, Object> row(long reportId) {
-        return jdbc.queryForMap("select status, ai_status, ai_label, ai_score, ai_reason from report where id = ?", reportId);
+        return jdbc.queryForMap("select status, ai_status, ai_label, ai_score, ai_reason, ai_messages_scored, ai_messages_toxic from report where id = ?", reportId);
     }
 
     private static Message job(String json) {
@@ -161,6 +161,8 @@ class ReportTriageTest extends IntegrationTest {
         assertThat(r.get("ai_label")).isEqualTo("TOXIC");
         assertThat((BigDecimal) r.get("ai_score")).isEqualByComparingTo(new BigDecimal("0.970"));
         assertThat((String) r.get("ai_reason")).contains("1/2 tin").contains("[test-v1]");
+        assertThat(r.get("ai_messages_scored")).as("số tin đã chấm").isEqualTo(2);
+        assertThat(r.get("ai_messages_toxic")).as("số tin độc hại").isEqualTo(1);
         assertThat(r.get("status")).as("báo cáo vẫn đang chờ admin").isEqualTo("PENDING");
     }
 
@@ -215,6 +217,7 @@ class ReportTriageTest extends IntegrationTest {
         assertThat(r.get("ai_status")).isEqualTo("NONE");
         assertThat(r.get("ai_label")).isNull();
         assertThat(r.get("ai_score")).isNull();
+        assertThat(r.get("ai_messages_scored")).isNull();
         assertThat((String) r.get("ai_reason")).contains("chưa gửi tin chữ nào");
     }
 
@@ -287,6 +290,7 @@ class ReportTriageTest extends IntegrationTest {
         assertThat(ml.calls()).isEqualTo(3);
         assertThat(r.get("ai_status")).isEqualTo("FAILED");
         assertThat(r.get("ai_score")).isNull();
+        assertThat(r.get("ai_messages_scored")).isNull();
         assertThat((String) r.get("ai_reason")).contains("vẫn chờ admin");
         assertThat(r.get("status")).isEqualTo("PENDING");
     }

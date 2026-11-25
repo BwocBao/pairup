@@ -1,14 +1,19 @@
 package com.pairup.admin.metrics;
 
 import com.pairup.admin.metrics.dto.AdminSystemResponse;
+import com.pairup.messaging.Queues;
 import com.pairup.realtime.service.WebSocketSessionRegistry;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.QueueInformation;
+import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -30,12 +35,14 @@ public class AdminSystemService {
     private final StringRedisTemplate redis;
     private final MeterRegistry meters;
     private final WebSocketSessionRegistry sockets;
+    private final AmqpAdmin rabbitAdmin;
 
-    public AdminSystemService(JdbcTemplate jdbc, StringRedisTemplate redis, MeterRegistry meters, WebSocketSessionRegistry sockets) {
+    public AdminSystemService(JdbcTemplate jdbc, StringRedisTemplate redis, MeterRegistry meters, WebSocketSessionRegistry sockets, AmqpAdmin rabbitAdmin) {
         this.jdbc = jdbc;
         this.redis = redis;
         this.meters = meters;
         this.sockets = sockets;
+        this.rabbitAdmin = rabbitAdmin;
     }
 
     /**
@@ -58,7 +65,29 @@ public class AdminSystemService {
                 processCpu, systemCpu, ManagementFactory.getThreadMXBean().getThreadCount(),
                 database(), redis(),
                 new AdminSystemResponse.Realtime(sockets.size(), sockets.onlineUsers()),
-                http());
+                http(), queues());
+    }
+
+    /**
+     * Số việc đang chờ và số việc ở hàng thư chết của từng hàng đợi việc nền, hỏi RabbitMQ qua kênh AMQP (không cần giao diện quản trị, nên chạy được cả ở bản
+     * RabbitMQ gọn không có cổng quản trị). Hàng chưa được tạo thì hai số là null. Không hỏi được RabbitMQ thì trả null cả danh sách (không làm cả trang lỗi).
+     */
+    private List<AdminSystemResponse.QueueInfo> queues() {
+        try {
+            List<AdminSystemResponse.QueueInfo> out = new ArrayList<>();
+            for (String queue : Queues.ALL) {
+                out.add(new AdminSystemResponse.QueueInfo(queue, messageCount(queue), messageCount(Queues.dlq(queue))));
+            }
+            return out;
+        } catch (RuntimeException e) {
+            log.warn("Trang Hệ thống: không hỏi được RabbitMQ: {}", e.toString());
+            return null;
+        }
+    }
+
+    private Long messageCount(String queue) {
+        QueueInformation info = rabbitAdmin.getQueueInfo(queue);
+        return info == null ? null : (long) info.getMessageCount();
     }
 
     /** Gửi câu {@code SELECT 1} và đo thời gian trả lời (ping). Lỗi thì ok = false, không ném ra ngoài. Kèm số kết nối trong nhóm HikariCP: đang dùng, rảnh, tối đa. */

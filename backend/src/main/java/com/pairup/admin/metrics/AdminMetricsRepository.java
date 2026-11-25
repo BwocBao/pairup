@@ -1,6 +1,7 @@
 package com.pairup.admin.metrics;
 
 import com.pairup.admin.metrics.dto.AdminDailyMetricsResponse;
+import com.pairup.admin.metrics.dto.AdminMatchingMetricsResponse;
 import com.pairup.admin.metrics.dto.AdminSafetyMetricsResponse;
 import java.sql.Date;
 import java.time.Instant;
@@ -108,6 +109,72 @@ public class AdminMetricsRepository {
                 (rs, i) -> new QueueCounts(rs.getLong("matched"), rs.getLong("cancelled"), rs.getLong("disconnected"),
                         (Double) (rs.getObject("avg_wait") == null ? null : rs.getDouble("avg_wait")),
                         (Double) (rs.getObject("p95_wait") == null ? null : rs.getDouble("p95_wait"))));
+    }
+
+    /**
+     * Các lượt tìm bạn rời hàng đợi từ {@code since}, chia theo GIỜ TRONG NGÀY ({@code zone}), gộp mọi ngày của khoảng. Luôn đủ 24 dòng (giờ trống toàn 0).
+     * Cùng quy ước với {@link #queue}: thời gian chờ chỉ tính lượt ĐƯỢC GHÉP, thời gian chờ âm đưa về 0, lượt bị khóa (BANNED) không tính.
+     */
+    public List<AdminMatchingMetricsResponse.HourBucket> queueByHour(Instant since, String zone) {
+        return jdbc.query("""
+                SELECT h.hour,
+                       COALESCE(q.matched, 0) + COALESCE(q.cancelled, 0) + COALESCE(q.disconnected, 0) AS searches,
+                       COALESCE(q.matched, 0) AS matched, q.avg_wait
+                FROM generate_series(0, 23) AS h(hour)
+                LEFT JOIN (
+                    SELECT CAST(EXTRACT(HOUR FROM left_at AT TIME ZONE CAST(:zone AS text)) AS int) AS hour,
+                           COUNT(*) FILTER (WHERE outcome = 'MATCHED') AS matched,
+                           COUNT(*) FILTER (WHERE outcome = 'CANCELLED') AS cancelled,
+                           COUNT(*) FILTER (WHERE outcome = 'DISCONNECTED') AS disconnected,
+                           AVG(GREATEST(EXTRACT(EPOCH FROM left_at - enqueued_at), 0)) FILTER (WHERE outcome = 'MATCHED') AS avg_wait
+                    FROM match_queue_log WHERE left_at >= :since GROUP BY 1
+                ) q ON q.hour = h.hour
+                ORDER BY h.hour
+                """, new MapSqlParameterSource("since", java.sql.Timestamp.from(since)).addValue("zone", zone), (rs, i) -> {
+            long searches = rs.getLong("searches");
+            long matched = rs.getLong("matched");
+            Double avgWait = rs.getObject("avg_wait") == null ? null : rs.getDouble("avg_wait");
+            return new AdminMatchingMetricsResponse.HourBucket(rs.getInt("hour"), searches, matched,
+                    searches == 0 ? null : Math.round(matched * 1000.0 / searches) / 1000.0, avgWait == null ? null : Math.round(avgWait * 10) / 10.0);
+        });
+    }
+
+    /** Số báo cáo gửi mỗi ngày (theo {@code zone}), đủ mọi ngày từ {@code from} đến {@code to}. */
+    public List<AdminSafetyMetricsResponse.DayCount> reportsByDay(LocalDate from, LocalDate to, String zone) {
+        return jdbc.query("""
+                SELECT d.day, COALESCE(r.n, 0) AS n
+                FROM (SELECT CAST(g AS date) AS day FROM generate_series(CAST(:from AS date), CAST(:to AS date), INTERVAL '1 day') g) d
+                LEFT JOIN (
+                    SELECT CAST(created_at AT TIME ZONE CAST(:zone AS text) AS date) AS day, COUNT(*) AS n FROM report GROUP BY 1
+                ) r ON r.day = d.day
+                ORDER BY d.day
+                """, new MapSqlParameterSource("from", Date.valueOf(from)).addValue("to", Date.valueOf(to)).addValue("zone", zone),
+                (rs, i) -> new AdminSafetyMetricsResponse.DayCount(rs.getDate("day").toLocalDate(), rs.getLong("n")));
+    }
+
+    /**
+     * Kết quả chấm điểm độc hại của các báo cáo gửi từ {@code since}: số báo cáo theo ai_status, số báo cáo kết luận TOXIC, và tổng số tin đã chấm / tin độc hại
+     * (cộng cột ai_messages_scored và ai_messages_toxic của các báo cáo đã chấm xong; báo cáo chấm trước V28 không có hai cột này nên không được cộng).
+     */
+    public AdminSafetyMetricsResponse.AiTriage triage(Instant since) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FILTER (WHERE ai_status = 'DONE') AS done,
+                       COUNT(*) FILTER (WHERE ai_status = 'PENDING') AS pending,
+                       COUNT(*) FILTER (WHERE ai_status = 'FAILED') AS failed,
+                       COUNT(*) FILTER (WHERE ai_status = 'NONE') AS none,
+                       COUNT(*) FILTER (WHERE ai_status = 'DONE' AND ai_label = 'TOXIC') AS toxic_reports,
+                       COALESCE(SUM(ai_messages_scored) FILTER (WHERE ai_status = 'DONE'), 0) AS scored,
+                       COALESCE(SUM(ai_messages_toxic) FILTER (WHERE ai_status = 'DONE'), 0) AS toxic
+                FROM report WHERE created_at >= :since
+                """, new MapSqlParameterSource("since", java.sql.Timestamp.from(since)), (rs, i) -> {
+            long done = rs.getLong("done");
+            long toxicReports = rs.getLong("toxic_reports");
+            long scored = rs.getLong("scored");
+            long toxic = rs.getLong("toxic");
+            return new AdminSafetyMetricsResponse.AiTriage(done, rs.getLong("pending"), rs.getLong("failed"), rs.getLong("none"),
+                    toxicReports, done == 0 ? null : Math.round(toxicReports * 1000.0 / done) / 1000.0,
+                    scored, toxic, scored == 0 ? null : Math.round(toxic * 1000.0 / scored) / 1000.0);
+        });
     }
 
     /** Số báo cáo gửi từ {@code since}, nhóm theo một cột ({@code reason} hoặc {@code status}); chỉ trả những giá trị có dòng. */

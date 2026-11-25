@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
 
+import com.pairup.messaging.Queues;
 import com.pairup.support.AdminTestBase;
 import com.pairup.support.Json;
 import java.sql.Timestamp;
@@ -15,11 +16,15 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 
-/** Số liệu trang tổng quan của admin: tức thời, theo ngày, ghép cặp, an toàn. */
+/** Số liệu trang tổng quan của admin: tức thời, theo ngày, ghép cặp (kể cả theo giờ), an toàn (kể cả chấm điểm AI), hệ thống (kể cả hàng đợi việc nền). */
 class AdminMetricsTest extends AdminTestBase {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    @Autowired RabbitTemplate rabbit;
 
     private LocalDate today() {
         return LocalDate.now(ZONE);
@@ -321,6 +326,155 @@ class AdminMetricsTest extends AdminTestBase {
             assertThat(((Number) r.<Object>at("$.database.poolActive")).intValue()).isBetween(0, ((Number) max).intValue());
             assertThat(((Number) r.<Object>at("$.database.poolIdle")).intValue()).isBetween(0, ((Number) max).intValue());
         }
+    }
+
+    @Test
+    @DisplayName("Hàng đợi việc nền: đủ mọi hàng đợi, số việc đang chờ và số việc ở hàng thư chết đúng (hỏi RabbitMQ thật)")
+    void systemQueues() {
+        var admin = newAdmin();
+        rabbitAdmin.purgeQueue(Queues.dlq(Queues.REPORT_TRIAGE), false);
+        rabbit.convertAndSend("", Queues.dlq(Queues.REPORT_TRIAGE), "việc lỗi 1");     // gửi thẳng vào hàng thư chết (exchange mặc định, khóa = tên hàng)
+        rabbit.convertAndSend("", Queues.dlq(Queues.REPORT_TRIAGE), "việc lỗi 2");
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            var r = adminGet(admin, "/metrics/system");
+
+            assertThat(r.status()).isEqualTo(200);
+            assertThat(r.<List<String>>at("$.queues[*].name")).containsExactlyElementsOf(Queues.ALL);
+            assertThat(r.<List<Number>>at("$.queues[?(@.name=='report.triage')].deadLetters").get(0).longValue()).isEqualTo(2);
+            for (Object waiting : r.<List<Object>>at("$.queues[*].waiting")) {
+                assertThat(waiting).as("mọi hàng đợi đã được tạo nên có số việc chờ").isNotNull();
+            }
+        });
+        rabbitAdmin.purgeQueue(Queues.dlq(Queues.REPORT_TRIAGE), false);
+    }
+
+    // ------------------------------------------------------------------ ghép cặp theo giờ
+
+    @Test
+    @DisplayName("Ghép cặp theo giờ: đủ 24 giờ; mỗi giờ có số lượt, số được ghép, tỉ lệ tìm được bạn và thời gian chờ (chỉ lượt được ghép); lượt bị khóa và ngoài khoảng không tính")
+    void matchingByHour() {
+        var admin = newAdmin();
+        var u = newVerifiedAccount();
+        queueExit(u, "MATCHED", 10, 2);
+        queueExit(u, "MATCHED", 20, 2);
+        queueExit(u, "MATCHED", 30, 2);
+        queueExit(u, "CANCELLED", 100, 2);                // cùng giờ: 4 lượt, 3 được ghép, chờ trung bình 20 giây (lượt hủy không tính)
+        queueExit(u, "MATCHED", 45, 5);                   // giờ khác: 1 lượt, được ghép
+        queueExit(u, "DISCONNECTED", 8, 9);               // giờ khác nữa: 1 lượt, không được ghép
+        queueExit(u, "BANNED", 999, 2);                   // bị khóa: không tính
+        queueExit(u, "MATCHED", 900, 24 * 10);            // ngoài khoảng 7 ngày
+        int busy = ago(2).atZone(ZONE).getHour();
+        int single = ago(5).atZone(ZONE).getHour();
+        int dropped = ago(9).atZone(ZONE).getHour();
+
+        var r = adminGet(admin, "/metrics/matching");
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.<List<Number>>at("$.byHour[*].hour").stream().map(Number::intValue).toList()).containsExactlyElementsOf(java.util.stream.IntStream.range(0, 24).boxed().toList());
+        assertThat(r.<Number>at("$.byHour[" + busy + "].searches").longValue()).isEqualTo(4);
+        assertThat(r.<Number>at("$.byHour[" + busy + "].matched").longValue()).isEqualTo(3);
+        assertThat(r.<Number>at("$.byHour[" + busy + "].matchRate").doubleValue()).isEqualTo(0.75);
+        assertThat(r.<Number>at("$.byHour[" + busy + "].avgWaitSeconds").doubleValue()).isEqualTo(20.0);
+        assertThat(r.<Number>at("$.byHour[" + single + "].searches").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.byHour[" + single + "].matchRate").doubleValue()).isEqualTo(1.0);
+        assertThat(r.<Number>at("$.byHour[" + single + "].avgWaitSeconds").doubleValue()).isEqualTo(45.0);
+        assertThat(r.<Number>at("$.byHour[" + dropped + "].matchRate").doubleValue()).isZero();
+        assertThat(r.<Object>at("$.byHour[" + dropped + "].avgWaitSeconds")).as("không lượt nào được ghép nên chưa có thời gian chờ").isNull();
+        long total = r.<List<Number>>at("$.byHour[*].searches").stream().mapToLong(Number::longValue).sum();
+        assertThat(total).as("tổng các giờ bằng searches").isEqualTo(6).isEqualTo(r.<Number>at("$.searches").longValue());
+        int idle = java.util.stream.IntStream.range(0, 24).filter(h -> h != busy && h != single && h != dropped).findFirst().orElseThrow();
+        assertThat(r.<Number>at("$.byHour[" + idle + "].searches").longValue()).isZero();
+        assertThat(r.<Object>at("$.byHour[" + idle + "].matchRate")).as("giờ trống: không chia cho 0").isNull();
+        // mở rộng 30 ngày: lượt 10 ngày trước vào cuộc
+        var wide = adminGet(admin, "/metrics/matching?days=30");
+        assertThat(wide.<List<Number>>at("$.byHour[*].searches").stream().mapToLong(Number::longValue).sum()).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("Ghép cặp theo giờ: chưa có lượt nào thì vẫn đủ 24 giờ, toàn 0, tỉ lệ và thời gian chờ là null")
+    void matchingByHourEmpty() {
+        var admin = newAdmin();
+
+        var r = adminGet(admin, "/metrics/matching");
+
+        assertThat(r.<List<Object>>at("$.byHour")).hasSize(24);
+        assertThat(r.<List<Number>>at("$.byHour[*].searches").stream().mapToLong(Number::longValue).sum()).isZero();
+        assertThat(r.<List<Object>>at("$.byHour[*].matchRate")).containsOnlyNulls();
+        assertThat(r.<List<Object>>at("$.byHour[*].avgWaitSeconds")).containsOnlyNulls();
+    }
+
+    // ------------------------------------------------------------------ an toàn: báo cáo theo ngày và chấm điểm AI
+
+    private long reportBy(Account reporter, Account reported) {
+        return api.post("/api/reports", Json.of("conversationId", openConv(reporter, reported), "reason", "INSULT"), reporter.accessToken()).<Number>at("$.id").longValue();
+    }
+
+    @Test
+    @DisplayName("An toàn: số báo cáo mỗi ngày (đủ mọi ngày, cũ đến mới, bỏ báo cáo ngoài khoảng)")
+    void safetyReportsByDay() {
+        var admin = newAdmin();
+        var victim = newVerifiedAccount();
+        long a = reportBy(newVerifiedAccount(), victim);
+        long b = reportBy(newVerifiedAccount(), victim);
+        long c = reportBy(newVerifiedAccount(), victim);
+        long old = reportBy(newVerifiedAccount(), victim);
+        jdbc.update("update report set created_at = ? where id = ?", Timestamp.from(Instant.now().minus(Duration.ofDays(2))), c);
+        jdbc.update("update report set created_at = ? where id = ?", Timestamp.from(Instant.now().minus(Duration.ofDays(40))), old);
+
+        var r = adminGet(admin, "/metrics/safety");
+
+        assertThat(r.<List<Object>>at("$.reportsByDay")).hasSize(30);
+        assertThat(r.<String>at("$.reportsByDay[29].date")).isEqualTo(today().toString());
+        assertThat(r.<Number>at("$.reportsByDay[29].count").longValue()).as("hôm nay: " + a + ", " + b).isEqualTo(2);
+        assertThat(r.<Number>at("$.reportsByDay[27].count").longValue()).as("2 ngày trước").isEqualTo(1);
+        assertThat(r.<Number>at("$.reportsByDay[28].count").longValue()).isZero();
+        assertThat(r.<List<Number>>at("$.reportsByDay[*].count").stream().mapToLong(Number::longValue).sum()).as("báo cáo 40 ngày trước không tính").isEqualTo(3);
+        assertThat(adminGet(admin, "/metrics/safety?days=1").<List<Object>>at("$.reportsByDay")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An toàn: chấm điểm AI: đếm báo cáo theo trạng thái chấm, tỉ lệ báo cáo TOXIC, tỉ lệ TIN độc hại (cộng số tin của báo cáo đã chấm xong)")
+    void safetyAiTriage() {
+        var admin = newAdmin();
+        var victim = newVerifiedAccount();
+        long toxic = reportBy(newVerifiedAccount(), victim);
+        long clean = reportBy(newVerifiedAccount(), victim);
+        long failed = reportBy(newVerifiedAccount(), victim);
+        long pending = reportBy(newVerifiedAccount(), victim);
+        reportBy(newVerifiedAccount(), victim);                         // còn lại: NONE
+        long oldDone = reportBy(newVerifiedAccount(), victim);
+        jdbc.update("update report set ai_status = 'DONE', ai_label = 'TOXIC', ai_score = 0.9, ai_messages_scored = 10, ai_messages_toxic = 3 where id = ?", toxic);
+        jdbc.update("update report set ai_status = 'DONE', ai_label = 'OK', ai_score = 0.1, ai_messages_scored = 5, ai_messages_toxic = 0 where id = ?", clean);
+        jdbc.update("update report set ai_status = 'FAILED', ai_messages_scored = 9, ai_messages_toxic = 9 where id = ?", failed);   // số đếm sót lại của báo cáo chưa DONE (không có thật, nhưng không được cộng)
+        jdbc.update("update report set ai_status = 'PENDING' where id = ?", pending);
+        jdbc.update("update report set ai_status = 'DONE', ai_label = 'TOXIC', ai_score = 1, ai_messages_scored = 50, ai_messages_toxic = 50, created_at = ? where id = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofDays(40))), oldDone);   // ngoài khoảng: không được cộng
+
+        var r = adminGet(admin, "/metrics/safety");
+
+        assertThat(r.<Number>at("$.ai.done").longValue()).isEqualTo(2);
+        assertThat(r.<Number>at("$.ai.pending").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.ai.failed").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.ai.none").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.ai.toxicReports").longValue()).isEqualTo(1);
+        assertThat(r.<Number>at("$.ai.toxicReportRate").doubleValue()).isEqualTo(0.5);
+        assertThat(r.<Number>at("$.ai.scoredMessages").longValue()).isEqualTo(15);
+        assertThat(r.<Number>at("$.ai.toxicMessages").longValue()).isEqualTo(3);
+        assertThat(r.<Number>at("$.ai.toxicMessageRate").doubleValue()).isEqualTo(0.2);
+    }
+
+    @Test
+    @DisplayName("An toàn: chưa có báo cáo nào được chấm thì mọi số đếm là 0 và các tỉ lệ là null (không chia cho 0)")
+    void safetyAiEmpty() {
+        var admin = newAdmin();
+
+        var r = adminGet(admin, "/metrics/safety");
+
+        assertThat(r.<Number>at("$.ai.done").longValue()).isZero();
+        assertThat(r.<Number>at("$.ai.scoredMessages").longValue()).isZero();
+        assertThat(r.<Object>at("$.ai.toxicReportRate")).isNull();
+        assertThat(r.<Object>at("$.ai.toxicMessageRate")).isNull();
+        assertThat(r.<List<Number>>at("$.reportsByDay[*].count").stream().mapToLong(Number::longValue).sum()).isZero();
     }
 
     // ------------------------------------------------------------------ phân quyền

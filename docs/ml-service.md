@@ -154,7 +154,7 @@ File `.pkl` chỉ đọc đúng với phiên bản thư viện đã dùng để 
 ### Khi ml-service chưa chạy hoặc lỗi
 
 - `ml-service` không phản hồi: worker thử 3 lần (nghỉ 1 giây, 2 giây), rồi việc vào `report.triage.dlq` và `ai_status = FAILED` (kèm lý do). **Báo cáo vẫn nằm trong hàng chờ**, `status` vẫn `PENDING`.
-- Chấm lại báo cáo `FAILED`: chuyển tin từ `report.triage.dlq` về `report.triage` (xem `docs/messaging.md`, mục 5) khi ml-service đã sống lại. Chưa có nút trên web admin.
+- Chấm lại báo cáo `FAILED` khi ml-service đã sống lại: trên web admin, bấm **Chấm lại** ở chi tiết báo cáo (một báo cáo), hoặc **Chấm lại báo cáo lỗi** ở trang Báo cáo (tất cả, tối đa 200 mỗi lần, và dọn luôn hàng thư chết `report.triage.dlq`). Hai nút đều xếp lại việc `report.triage` qua hộp thư đi và ghi nhật ký `RETRIAGE_REPORT`. Trang Hệ thống hiện số việc đang ở hàng thư chết. Không cần động tới RabbitMQ.
 - Container không healthy: thường do thiếu file mô hình. `docker compose logs ml-service` sẽ báo `Thiếu file mô hình trong /models`.
 
 ## 8. Tái tạo mô hình

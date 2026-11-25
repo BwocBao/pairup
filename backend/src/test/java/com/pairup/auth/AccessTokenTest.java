@@ -72,7 +72,10 @@ class AccessTokenTest extends IntegrationTest {
     void tamperedSignature() {
         var acc = newVerifiedAccount();
         String t = acc.accessToken();
-        String bad = t.substring(0, t.length() - 1) + (t.endsWith("A") ? "B" : "A");
+        // Đổi ký tự ĐẦU của chữ ký, không phải ký tự cuối: chữ ký HS256 dài 43 ký tự base64url, ký tự cuối chỉ mang 4 bit hữu ích (2 bit còn lại bị bỏ),
+        // nên đổi "B" thành "A" ở cuối đôi khi cho ra cùng chữ ký và token vẫn hợp lệ (test chập chờn khoảng 3 lần trong 16).
+        int signature = t.lastIndexOf('.') + 1;
+        String bad = t.substring(0, signature) + (t.charAt(signature) == 'A' ? 'B' : 'A') + t.substring(signature + 1);
         assertThat(me(bad).status()).isEqualTo(401);
     }
 

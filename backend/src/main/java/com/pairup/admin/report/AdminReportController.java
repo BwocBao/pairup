@@ -4,6 +4,7 @@ import com.pairup.admin.report.dto.AdminReportDetailResponse;
 import com.pairup.admin.report.dto.AdminReportPageResponse;
 import com.pairup.admin.report.dto.AdminReportSummaryResponse;
 import com.pairup.admin.report.dto.AdminResolveRequest;
+import com.pairup.admin.report.dto.AdminRetriageResponse;
 import com.pairup.admin.user.dto.AdminReasonRequest;
 import com.pairup.common.security.AuthPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
@@ -88,6 +89,39 @@ public class AdminReportController {
                                               @Parameter(description = "Mã báo cáo.", example = "12") @PathVariable Long id,
                                               @RequestBody(required = false) AdminResolveRequest request) {
         return service.resolve(principal.userId(), id, request == null ? null : request.reason(), request != null && Boolean.TRUE.equals(request.banUser()));
+    }
+
+    @Operation(summary = "Chấm lại điểm AI của một báo cáo", description = """
+            **Khi nào gọi:** nút "Chấm lại" trong chi tiết báo cáo có `aiStatus` là `FAILED` (ml-service lỗi lúc chấm) hoặc `NONE` (gửi khi chưa bật ml-service). Cần `Authorization: Bearer` của tài khoản ADMIN.
+
+            **Kết quả:** báo cáo với `aiStatus = PENDING`; việc chấm chạy nền và `aiStatus` thành `DONE` (có điểm) hoặc `FAILED` (ml-service vẫn lỗi). Không đổi `status` xử lý của báo cáo. Ghi nhật ký `RETRIAGE_REPORT`.
+            """)
+    @ApiResponse(responseCode = "200", description = "Đã xếp lại việc chấm, trả báo cáo.")
+    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
+    @ApiResponse(responseCode = "403", description = "Tài khoản không phải ADMIN.")
+    @ApiResponse(responseCode = "404", description = "`NOT_FOUND`: không có báo cáo này.")
+    @ApiResponse(responseCode = "409", description = "`ML_DISABLED`: ml-service đang tắt; `NO_TEXT_TO_SCORE`: báo cáo theo buổi gọi tiếng, không có chat chữ; `AI_NOT_RETRIABLE`: báo cáo đã chấm xong hoặc đang chờ chấm.")
+    @PostMapping("/{id}/retriage")
+    public AdminReportSummaryResponse retriage(@AuthenticationPrincipal AuthPrincipal principal,
+                                               @Parameter(description = "Mã báo cáo.", example = "12") @PathVariable Long id) {
+        return service.retriage(principal.userId(), id);
+    }
+
+    @Operation(summary = "Chấm lại tất cả báo cáo lỗi và dọn hàng thư chết", description = """
+            **Khi nào gọi:** nút "Chấm lại báo cáo lỗi" ở trang Báo cáo, sau khi ml-service đã chạy lại. Cần `Authorization: Bearer` của tài khoản ADMIN.
+
+            **Làm gì:** xếp lại việc chấm cho mọi báo cáo `aiStatus = FAILED` nhắm vào cuộc trò chuyện (tối đa 200 mỗi lần, cũ trước), rồi dọn hàng thư chết `report.triage.dlq` (các việc cũ của chúng đã thừa:
+            trạng thái trong CSDL mới là sự thật). Ghi một dòng nhật ký `RETRIAGE_REPORT`.
+
+            **Kết quả:** `requeued` (số báo cáo đã xếp lại, có thể 0) và `deadLettersPurged` (số việc đã dọn; null nếu không hỏi được RabbitMQ, việc xếp lại vẫn thành công).
+            """)
+    @ApiResponse(responseCode = "200", description = "Đã xếp lại.")
+    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
+    @ApiResponse(responseCode = "403", description = "Tài khoản không phải ADMIN.")
+    @ApiResponse(responseCode = "409", description = "`ML_DISABLED`: ml-service đang tắt (pairup.ml.mode=off).")
+    @PostMapping("/retriage-failed")
+    public AdminRetriageResponse retriageFailed(@AuthenticationPrincipal AuthPrincipal principal) {
+        return service.retriageFailed(principal.userId());
     }
 
     @Operation(summary = "Bỏ qua báo cáo", description = """

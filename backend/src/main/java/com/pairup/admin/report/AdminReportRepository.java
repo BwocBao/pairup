@@ -82,6 +82,22 @@ public class AdminReportRepository {
         return jdbc.query(SELECT + " WHERE r.id = :id", new MapSqlParameterSource("id", id), (rs, i) -> summary(rs)).stream().findFirst();
     }
 
+    /**
+     * Chuyển báo cáo sang đang chờ chấm điểm AI (ai_status = PENDING) và xóa lý do cũ, trong MỘT câu UPDATE có điều kiện: chỉ báo cáo đang FAILED hoặc NONE và nhắm
+     * vào một cuộc trò chuyện (có tin chữ để chấm). Trả true nếu câu này là người thắng; false nếu báo cáo không còn ở trạng thái đó (hai admin cùng bấm, hoặc worker vừa chấm xong).
+     */
+    public boolean markTriagePending(long id) {
+        return jdbc.update("UPDATE report SET ai_status = 'PENDING', ai_label = NULL, ai_score = NULL, ai_reason = NULL, ai_messages_scored = NULL, ai_messages_toxic = NULL "
+                        + "WHERE id = :id AND ai_status IN ('FAILED', 'NONE') AND conversation_id IS NOT NULL",
+                new MapSqlParameterSource("id", id)) == 1;
+    }
+
+    /** Mã các báo cáo chấm LỖI (FAILED) có thể chấm lại (nhắm vào cuộc trò chuyện), cũ trước, tối đa {@code limit}. */
+    public List<Long> failedTriageIds(int limit) {
+        return jdbc.queryForList("SELECT id FROM report WHERE ai_status = 'FAILED' AND conversation_id IS NOT NULL ORDER BY id LIMIT :limit",
+                new MapSqlParameterSource("limit", limit), Long.class);
+    }
+
     /** Buổi ghép cặp của một phòng gọi; rỗng nếu phòng gọi này không thuộc buổi ghép cặp nào. */
     public Optional<SessionRow> sessionOf(UUID callSessionId) {
         return jdbc.query("""

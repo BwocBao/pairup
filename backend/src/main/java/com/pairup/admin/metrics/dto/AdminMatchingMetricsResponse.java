@@ -1,6 +1,7 @@
 package com.pairup.admin.metrics.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
 
 /** Chất lượng ghép cặp trong N ngày gần nhất. Các tỉ lệ là số từ 0 đến 1; null khi chưa có mẫu để tính. */
 public record AdminMatchingMetricsResponse(
@@ -29,5 +30,21 @@ public record AdminMatchingMetricsResponse(
         @Schema(description = "Thời gian chờ ghép p95 (giây): 95% lượt được ghép chờ không quá mức này. Null nếu chưa có lượt nào được ghép.", nullable = true, example = "41.0")
         Double p95WaitSeconds,
         @Schema(description = "Tỉ lệ HỦY TÌM: số lượt tự bấm hủy chia cho số lượt tìm đã kết thúc (`searches`). Null nếu chưa có lượt nào.", nullable = true, example = "0.18")
-        Double cancelRate) {
+        Double cancelRate,
+        @Schema(description = "Các lượt tìm bạn của khoảng này chia theo GIỜ TRONG NGÀY (giờ Việt Nam, 0 đến 23), luôn đủ 24 phần tử từ 0 giờ đến 23 giờ. Gộp mọi ngày của khoảng lại: giờ nào hay phải chờ lâu hoặc ít ghép được thì thấy ngay.")
+        List<HourBucket> byHour) {
+
+    /** Một giờ trong ngày (gộp mọi ngày của khoảng). Lượt tính theo lúc rời hàng đợi, cùng quy ước với `searches`. */
+    public record HourBucket(
+            @Schema(description = "Giờ trong ngày, 0 đến 23 (giờ Việt Nam).", example = "20")
+            int hour,
+            @Schema(description = "Số lượt tìm bạn đã kết thúc trong giờ này (được ghép, tự hủy hoặc mất kết nối khi chờ).", example = "34")
+            long searches,
+            @Schema(description = "Số lượt trong đó được ghép thành công.", example = "26")
+            long matched,
+            @Schema(description = "TỈ LỆ TÌM ĐƯỢC BẠN trong giờ này: `matched` chia cho `searches` (0 đến 1). Khác `successRate` ở trên (tỉ lệ buổi nói chuyện được từ 60 giây). Null nếu giờ này chưa có lượt nào.", nullable = true, example = "0.76")
+            Double matchRate,
+            @Schema(description = "Thời gian chờ ghép trung bình (giây) của các lượt được ghép trong giờ này. Null nếu chưa có lượt nào được ghép.", nullable = true, example = "9.8")
+            Double avgWaitSeconds) {
+    }
 }

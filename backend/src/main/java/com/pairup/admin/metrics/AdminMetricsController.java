@@ -37,6 +37,9 @@ public class AdminMetricsController {
             **Kết quả** (của MỘT máy chủ backend đang trả lời, tính từ lúc nó khởi động): thời gian đã chạy, bộ nhớ heap, CPU của tiến trình và của máy, số luồng,
             PostgreSQL (có trả lời `SELECT 1` không, mất bao lâu, bể kết nối), Redis (PING), số kết nối WebSocket và số người online, và thống kê yêu cầu HTTP (tổng số, số lỗi 5xx, thời gian trung bình và chậm nhất).
             Số nào không đọc được thì `null`. Lệnh thử PostgreSQL hay Redis lỗi thì `ok = false`, API vẫn trả 200.
+
+            **Hàng đợi việc nền** (`queues`): mỗi hàng đợi RabbitMQ có số việc đang chờ (`waiting`) và số việc ở hàng thư chết (`deadLetters`, việc đã lỗi hết số lần thử). `null` cả danh sách nếu không hỏi được RabbitMQ.
+            Với `report.triage`, việc ở hàng thư chết ứng với báo cáo có `aiStatus = FAILED`; chấm lại bằng `POST /api/admin/reports/{id}/retriage` hoặc `POST /api/admin/reports/retriage-failed`.
             """)
     @ApiResponse(responseCode = "200", description = "Tình trạng máy chủ.")
     @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token hết hạn.")
@@ -85,6 +88,9 @@ public class AdminMetricsController {
             `searches` (số lượt: được ghép, tự hủy hoặc mất kết nối khi chờ), `avgWaitSeconds` và `p95WaitSeconds` (thời gian chờ của các lượt ĐƯỢC GHÉP),
             `cancelRate` (số lượt tự hủy chia cho `searches`). Lượt bị admin khóa lúc đang chờ và người còn đang chờ không được tính.
             Dữ liệu hàng đợi chỉ có từ khi hệ thống bắt đầu ghi nhật ký này (migration V15), buổi ghép cũ hơn không có thời gian chờ.
+
+            **Theo giờ** (`byHour`): cùng các lượt tìm bạn trên, chia theo giờ trong ngày (giờ Việt Nam, đủ 24 phần tử từ 0 đến 23, gộp mọi ngày của khoảng): số lượt, số lượt được ghép,
+            `matchRate` (tỉ lệ tìm được bạn = được ghép chia cho số lượt) và thời gian chờ trung bình của các lượt được ghép.
             """)
     @ApiResponse(responseCode = "200", description = "Các chỉ số ghép cặp.")
     @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: `days` ngoài 1 đến 90.")
@@ -121,7 +127,10 @@ public class AdminMetricsController {
             **Khi nào gọi:** khối An toàn ở trang Tổng quan. Cần `Authorization: Bearer` của tài khoản ADMIN.
 
             **Kết quả** (trong `days` ngày gần nhất, mặc định 30): số báo cáo theo lý do (`INSULT`, `HARASSMENT`, `SPAM`, `OTHER`), số báo cáo theo trạng thái xử lý
-            (`PENDING`, `RESOLVED`, `IGNORED`), và số lần khóa tài khoản mỗi ngày (lấy từ nhật ký thao tác của admin), **cũ đến mới**, đủ mọi ngày.
+            (`PENDING`, `RESOLVED`, `IGNORED`), số báo cáo mỗi ngày (`reportsByDay`) và số lần khóa tài khoản mỗi ngày (lấy từ nhật ký thao tác của admin), **cũ đến mới**, đủ mọi ngày.
+
+            **Chấm điểm tự động** (`ai`): kết quả chấm độc hại bằng ml-service cho các báo cáo trong khoảng: số báo cáo đã chấm, đang chờ, lỗi, chưa chấm; số báo cáo bị chấm TOXIC và `toxicReportRate`;
+            số tin của người bị báo cáo đã chấm, số tin bị coi là độc hại và `toxicMessageRate`. Đó là tỉ lệ trong các cuộc trò chuyện đã bị báo cáo, KHÔNG phải tỉ lệ độc hại của toàn bộ chat. Chỉ là gợi ý.
             """)
     @ApiResponse(responseCode = "200", description = "Các chỉ số an toàn.")
     @ApiResponse(responseCode = "400", description = "`VALIDATION_ERROR`: `days` ngoài 1 đến 90.")

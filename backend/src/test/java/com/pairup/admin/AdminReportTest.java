@@ -407,6 +407,24 @@ class AdminReportTest extends AdminTestBase {
     }
 
     @Test
+    @DisplayName("ml-service đang tắt (mặc định, pairup.ml.mode=off): chấm lại một báo cáo hoặc tất cả đều 409 ML_DISABLED và không đổi gì")
+    void retriageWhenMlIsDisabled() {
+        var admin = newAdmin();
+        long id = report(newVerifiedAccount(), newVerifiedAccount(), "SPAM");
+        jdbc.update("update report set ai_status = 'FAILED' where id = ?", id);
+
+        var one = adminPost(admin, "/reports/" + id + "/retriage", null);
+        var all = adminPost(admin, "/reports/retriage-failed", null);
+
+        assertThat(one.status()).isEqualTo(409);
+        assertThat(one.code()).isEqualTo("ML_DISABLED");
+        assertThat(all.status()).isEqualTo(409);
+        assertThat(all.code()).isEqualTo("ML_DISABLED");
+        assertThat(jdbc.queryForObject("select ai_status from report where id = ?", String.class, id)).isEqualTo("FAILED");
+        assertThat(jdbc.queryForObject("select count(*) from admin_action_log where action = 'RETRIAGE_REPORT'", Integer.class)).isZero();
+    }
+
+    @Test
     @DisplayName("Xử lý báo cáo không tồn tại: 404; lý do quá 500 ký tự: 400 và báo cáo vẫn chờ")
     void handleValidation() {
         var admin = newAdmin();

@@ -12,9 +12,10 @@ import java.util.Locale;
  *   <li>{@code ai_score} = điểm CAO NHẤT trong các tin của người bị báo cáo (một tin độc hại là đủ đáng xem, không pha loãng bằng tin lành).</li>
  *   <li>{@code ai_label} = TOXIC nếu có ít nhất một tin TOXIC, ngược lại OK.</li>
  *   <li>{@code ai_reason}: một câu tiếng Việt cho admin (số tin vượt ngưỡng, điểm cao nhất, ngôn ngữ), KHÔNG chép nội dung tin vào lý do.</li>
+ *   <li>{@code ai_messages_scored} và {@code ai_messages_toxic}: số tin đã chấm và số tin bị coi là độc hại (cho "tỉ lệ tin độc hại" ở trang Tổng quan của admin).</li>
  * </ul>
  */
-record TriageVerdict(String label, BigDecimal score, String reason) {
+record TriageVerdict(String label, BigDecimal score, String reason, int scored, int toxic) {
 
     private static final Locale VI = Locale.forLanguageTag("vi");
 
@@ -37,10 +38,10 @@ record TriageVerdict(String label, BigDecimal score, String reason) {
         if (toxic > 0) {
             return new TriageVerdict("TOXIC", score, String.format(VI,
                     "Mô hình thấy %d/%d tin của người bị báo cáo có dấu hiệu độc hại (điểm cao nhất %.2f; tiếng Anh %d, tiếng Việt %d). Chỉ là gợi ý, admin quyết định.%s",
-                    toxic, perMessage.size(), score.doubleValue(), en, vi, version));
+                    toxic, perMessage.size(), score.doubleValue(), en, vi, version), perMessage.size(), (int) toxic);
         }
         return new TriageVerdict("OK", score, String.format(VI,
                 "Không tin nào của người bị báo cáo vượt ngưỡng (đã chấm %d tin, điểm cao nhất %.2f). Chỉ là gợi ý, mô hình có thể bỏ sót.%s",
-                perMessage.size(), score.doubleValue(), version));
+                perMessage.size(), score.doubleValue(), version), perMessage.size(), 0);
     }
 }

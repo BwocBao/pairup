@@ -1,6 +1,7 @@
 package com.pairup.admin.metrics.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
 
 /**
  * Sức khỏe của chính máy chủ backend đang trả lời (trang "Hệ thống" của web admin). Mọi số là của MỘT máy chủ và tính từ lúc nó khởi động.
@@ -24,7 +25,19 @@ public record AdminSystemResponse(
         @Schema(description = "Kết nối thời gian thực (WebSocket) đang mở trên máy chủ này.")
         Realtime realtime,
         @Schema(description = "Các yêu cầu HTTP máy chủ đã phục vụ từ lúc khởi động.")
-        Http http) {
+        Http http,
+        @Schema(description = "Hàng đợi việc nền trong RabbitMQ (gia sư AI, chấm điểm báo cáo...): số việc đang chờ và số việc nằm ở hàng THƯ CHẾT (việc đã lỗi hết số lần thử). Null nếu không hỏi được RabbitMQ.", nullable = true)
+        List<QueueInfo> queues) {
+
+    @Schema(description = "Một hàng đợi việc nền.")
+    public record QueueInfo(
+            @Schema(description = "Tên hàng đợi.", example = "report.triage")
+            String name,
+            @Schema(description = "Số việc đang chờ trong hàng đợi (chưa có người nhận hoặc đang xử lý). Null nếu hàng đợi chưa được tạo.", nullable = true, example = "0")
+            Long waiting,
+            @Schema(description = "Số việc nằm ở hàng thư chết `{tên}.dlq`: việc đã thử lại hết số lần mà vẫn lỗi, chờ người vận hành xem. Với `report.triage`, báo cáo tương ứng có ai_status = FAILED và chấm lại được ở web admin. Null nếu hàng chưa được tạo.", nullable = true, example = "2")
+            Long deadLetters) {
+    }
 
     @Schema(description = "Bộ nhớ heap (megabyte).")
     public record Memory(
