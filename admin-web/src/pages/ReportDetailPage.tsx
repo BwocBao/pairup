@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { reportsApi } from "../api/endpoints";
 import ReasonDialog from "../components/ReasonDialog";
 import { Badge, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
 import { errorMessage, useAsync } from "../hooks";
 import { END_REASON_LABEL, REASON_LABEL, formatDateTime, formatDuration, label } from "../utils/format";
 import { StatusBadge } from "./ReportsPage";
+import { rowClick } from "../utils/rowClick";
 
 type Action = "resolve" | "ignore" | null;
 
@@ -17,6 +18,7 @@ const AI_POLL_MS = 3000;
  * XÁC NHẬN VI PHẠM (tùy chọn khóa luôn người bị báo cáo, một bước duy nhất) hoặc BỎ QUA. Đoạn chat chỉ hiện ở đây, tức là chỉ với cuộc trò chuyện đã bị báo cáo.
  */
 export default function ReportDetailPage() {
+  const navigate = useNavigate();
   const id = Number(useParams().id);
   const detail = useAsync(() => reportsApi.detail(id), [id]);
   const [action, setAction] = useState<Action>(null);
@@ -133,12 +135,12 @@ export default function ReportDetailPage() {
               Đang chấm điểm, kết quả sẽ tự hiện sau ít giây...
             </p>
           ) : r.aiStatus === "FAILED" ? (
-            <p className="muted">{r.aiReason ?? "Chưa chấm được tự động."} AI chỉ gợi ý, báo cáo vẫn xử lý được bình thường.</p>
+            <p className="muted">{r.aiReason ?? "Chưa chấm được tự động."}</p>
           ) : r.targetType === "SESSION" ? (
-            <p className="muted">Báo cáo theo buổi gọi tiếng không có tin chữ nên không được chấm tự động. AI chỉ gợi ý, admin là người quyết định.</p>
+            <p className="muted">Báo cáo theo buổi gọi tiếng không có tin chữ để chấm.</p>
           ) : (
             <p className="muted">
-              Chưa có gợi ý AI cho báo cáo này (người bị báo cáo chưa gửi tin chữ nào, hoặc báo cáo được gửi khi chưa bật chấm điểm tự động). AI chỉ gợi ý, admin là người quyết định.
+              Chưa có gợi ý AI cho báo cáo này.
             </p>
           )}
           {(r.aiStatus === "FAILED" || (r.aiStatus === "NONE" && r.targetType === "CONVERSATION")) && (
@@ -223,7 +225,7 @@ export default function ReportDetailPage() {
               </thead>
               <tbody>
                 {related.map((x) => (
-                  <tr key={x.id}>
+                  <tr key={x.id} className="row-link" onClick={rowClick(() => navigate(`/reports/${x.id}`))}>
                     <td>
                       <Link to={`/reports/${x.id}`}>#{x.id}</Link>
                     </td>

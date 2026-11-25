@@ -41,7 +41,6 @@ export default function SystemPage() {
           Làm mới
         </button>
       </PageHeader>
-      <p className="muted small">Số liệu của một máy chủ backend (máy đang trả lời), tính từ lúc nó khởi động.</p>
 
       {system.error && <ErrorBox message={system.error} onRetry={system.reload} />}
       {s ? (
@@ -94,7 +93,7 @@ export default function SystemPage() {
         <section className="card" aria-label="Hàng đợi việc nền">
           <h2>Hàng đợi việc nền</h2>
           {!s.queues ? (
-            <p className="muted">Không hỏi được RabbitMQ lúc này. Việc đã ghi vẫn được gửi khi RabbitMQ chạy lại.</p>
+            <p className="muted">Không hỏi được RabbitMQ lúc này.</p>
           ) : (
             <div className="table-wrap">
               <table>
@@ -119,10 +118,6 @@ export default function SystemPage() {
               </table>
             </div>
           )}
-          <p className="muted small">
-            Hàng thư chết chứa các việc đã thử lại hết số lần mà vẫn lỗi. Với "Chấm điểm độc hại cho báo cáo", các báo cáo tương ứng có trạng thái chấm lỗi và chấm lại được bằng nút "Chấm lại báo cáo lỗi" ở trang Báo cáo
-            (nút đó cũng dọn hàng thư chết này). Các hàng đợi khác có việc ở hàng thư chết thì cần người vận hành xem trong RabbitMQ.
-          </p>
         </section>
       )}
     </>

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { reportsApi } from "../api/endpoints";
 import type { ReportStatus } from "../api/types";
 import { Badge, Empty, ErrorBox, Loading, PageHeader, Pagination, Select } from "../components/ui";
 import type { ReportSummary } from "../api/types";
 import { errorMessage, useAsync } from "../hooks";
 import { REASON_LABEL, REPORT_STATUS_LABEL, formatDateTime, label } from "../utils/format";
+import { rowClick } from "../utils/rowClick";
 
 export function StatusBadge({ status }: { status: ReportStatus }) {
   const tone = status === "PENDING" ? "warn" : status === "RESOLVED" ? "bad" : "neutral";
@@ -30,6 +31,7 @@ function AiCell({ report }: { report: ReportSummary }) {
  * rồi điểm AI cao, rồi cũ trước), nên danh sách này là thứ tự nên xử lý.
  */
 export default function ReportsPage() {
+  const navigate = useNavigate();
   const [status, setStatus] = useState("PENDING");
   const [reason, setReason] = useState("");
   const [page, setPage] = useState(0);
@@ -112,12 +114,12 @@ export default function ReportsPage() {
             </thead>
             <tbody>
               {list.data.items.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} className="row-link" onClick={rowClick(() => navigate(`/reports/${r.id}`))}>
                   <td>
                     <Link to={`/reports/${r.id}`}>#{r.id}</Link>
                   </td>
                   <td>
-                    <Link to={`/users/${r.reported.id}`}>{r.reported.displayName}</Link>
+                    {r.reported.displayName}
                     {r.reported.status === "BANNED" && <Badge tone="bad">Bị khóa</Badge>}
                     <div className="muted small">{r.distinctReporters} người khác nhau đã báo cáo</div>
                   </td>

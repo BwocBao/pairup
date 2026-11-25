@@ -88,15 +88,17 @@ describe("DashboardPage", () => {
     expect(screen.getAllByText("-").length).toBeGreaterThanOrEqual(8);
   });
 
-  it("ghép cặp theo giờ: có biểu đồ 24 giờ kèm chú thích cách tính (tỉ lệ tìm được bạn khác tỉ lệ thành công)", async () => {
+  it("chia ba phần Hoạt động, Ghép cặp, An toàn và không còn đoạn mô tả dài", async () => {
     render(<DashboardPage />);
 
     expect(await screen.findByText(/Ghép cặp theo giờ trong ngày/)).toBeInTheDocument();
-    expect(screen.getByText(/Tỉ lệ tìm được bạn = lượt được ghép chia cho mọi lượt tìm/)).toBeInTheDocument();
-    expect(screen.getByText(/Khác với "tỉ lệ thành công"/)).toBeInTheDocument();
+    for (const name of ["Hoạt động", "Ghép cặp", "An toàn"]) {
+      expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    }
+    expect(document.querySelector("p")).toBeNull();
   });
 
-  it("chấm điểm tự động: số báo cáo đã chấm, tỉ lệ báo cáo và tỉ lệ TIN bị chấm độc hại, số báo cáo lỗi; có chú thích đây không phải tỉ lệ của toàn bộ chat", async () => {
+  it("chấm điểm tự động: số báo cáo đã chấm, tỉ lệ báo cáo và tỉ lệ TIN bị chấm độc hại, số báo cáo lỗi", async () => {
     render(<DashboardPage />);
 
     const box = await screen.findByLabelText("Chấm điểm tự động");
@@ -105,8 +107,7 @@ describe("DashboardPage", () => {
     expect(box).toHaveTextContent("12 (30%)");
     expect(box).toHaveTextContent("380");
     expect(box).toHaveTextContent("25 (6,6%)");
-    expect(box).toHaveTextContent("Chấm lỗi (cần chấm lại ở trang Báo cáo)");
-    expect(screen.getByText(/không phải tỉ lệ độc hại của toàn bộ chat/)).toBeInTheDocument();
+    expect(box).toHaveTextContent("Chấm lỗi");
     expect(screen.getByText("Báo cáo theo ngày")).toBeInTheDocument();
   });
 

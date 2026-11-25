@@ -127,7 +127,7 @@ function ScenarioDialog({ scenario, onCancel, onSaved }: DialogProps) {
     <div className="modal-backdrop" role="presentation">
       <div className="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="scenario-dialog-title">
         <h2 id="scenario-dialog-title">{scenario ? `Sửa kịch bản ${scenario.id}` : "Thêm kịch bản"}</h2>
-        <p className="muted small">Các ô chữ viết bằng tiếng Anh, vì được thay vào lời dặn cho gia sư AI.</p>
+        <p className="muted small">Viết bằng tiếng Anh.</p>
 
         {!scenario && (
           <label className="field">
@@ -273,10 +273,6 @@ export default function ScenariosPage() {
           Thêm kịch bản
         </button>
       </PageHeader>
-      <p className="muted">
-        Danh sách tình huống người dùng chọn khi luyện nói với gia sư AI. Thay đổi có hiệu lực ngay, không cần cập nhật app. Kịch bản đã ẩn không hiện ở app; buổi luyện đã có không bị ảnh
-        hưởng. Đây là danh sách riêng với "Chủ đề" của màn ghép cặp.
-      </p>
 
       <div className="toolbar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", marginBottom: 12 }}>
         <input

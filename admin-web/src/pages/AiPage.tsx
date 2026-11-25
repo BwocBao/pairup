@@ -61,7 +61,6 @@ export default function AiPage() {
             <StatCard
               title="Tốc độ sinh"
               value={m.replies.avgTokensPerSecond === null ? "-" : `${m.replies.avgTokensPerSecond.toLocaleString("vi-VN")} token/giây`}
-              hint="Tính cả thời gian chờ"
             />
           </section>
 
@@ -106,9 +105,6 @@ export default function AiPage() {
                   {m.feedbacks.failed} ({formatPercent(m.feedbacks.failRate)})
                 </dd>
               </dl>
-              <p className="muted small">
-                "Hỏng" là AI trả sai định dạng hai lần hoặc lỗi hệ thống hết lần thử, nên đây cũng là tỉ lệ JSON không hợp lệ. Câu dưới 3 từ không gọi AI kiểm lỗi nhưng vẫn tính vào "xong".
-              </p>
             </section>
 
             <section className="card" aria-label="Gợi ý và bộ nhớ">
@@ -137,10 +133,6 @@ export default function AiPage() {
                   {formatMillis(m.memory.latencyMs.avg)} · {formatMillis(m.memory.latencyMs.p95)}
                 </dd>
               </dl>
-              <p className="muted small">
-                Mỗi lượt gọi mô hình một dòng; gợi ý thử lại một lần khi sai định dạng nên tính hai lượt. Sai định dạng của bộ nhớ thì giữ bản cũ. Độ trễ chỉ tính lượt mô hình có trả lời. Số liệu chỉ có từ khi hệ
-                thống bắt đầu ghi nhật ký này.
-              </p>
             </section>
 
             <section className="card">
@@ -173,7 +165,6 @@ export default function AiPage() {
                   </table>
                 </div>
               )}
-              <p className="muted small">Mô hình dự phòng xuất hiện khi mô hình chính hết hạn mức hoặc lỗi. Chưa có circuit breaker.</p>
             </section>
 
             <section className="card">
@@ -242,9 +233,6 @@ export default function AiPage() {
                   </table>
                 </div>
               )}
-              <p className="muted small">
-                Lượt gọi mô hình đếm theo ngày Thái Bình Dương (như hạn mức của Google), khác ngày Việt Nam của các số liệu còn lại. Mỗi lượt gọi gợi ý, bộ nhớ, kiểm lỗi, đáp lời và nhận xét đều đã được đếm vào số lượt này.
-              </p>
             </section>
           </div>
         </>

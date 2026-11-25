@@ -28,7 +28,6 @@ export default function LoginPage() {
     <div className="login-wrap">
       <form className="login-card" onSubmit={submit} aria-label="Đăng nhập admin">
         <h1>PairUp Admin</h1>
-        <p className="muted">Đăng nhập bằng tài khoản quản trị.</p>
         <label className="field">
           <span>Email</span>
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />

@@ -48,8 +48,8 @@ export default function DashboardPage() {
       {overview.error && <ErrorBox message={overview.error} onRetry={overview.reload} />}
       {o ? (
         <section className="stat-grid" aria-label="Số liệu tức thời">
-          <StatCard title="Đang online" value={o.onlineUsers} hint="Kết nối đang mở" />
-          <StatCard title="Phiên đang chạy" value={o.activeSessions} hint="Ghép cặp và gọi bạn bè" />
+          <StatCard title="Đang online" value={o.onlineUsers} />
+          <StatCard title="Phiên đang chạy" value={o.activeSessions} />
           <StatCard title="Đang chờ ghép" value={o.waitingUsers} />
           <StatCard title="Báo cáo chờ xử lý" value={o.pendingReports} tone={o.pendingReports > 0 ? "warn" : undefined} />
           <StatCard title="Tổng tài khoản" value={o.totalUsers} />
@@ -59,8 +59,9 @@ export default function DashboardPage() {
         !overview.error && <Loading />
       )}
 
-      <div className="chart-grid">
-        <section className="card">
+      <h2 className="dash-section">Hoạt động</h2>
+      <div className="dash-grid">
+        <section className="card span-3">
           <h2>Người dùng theo ngày</h2>
           {daily.error ? (
             <ErrorBox message={daily.error} onRetry={daily.reload} />
@@ -81,7 +82,7 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="card">
+        <section className="card span-3">
           <h2>Phút nói theo ngày</h2>
           {daily.data ? (
             <ResponsiveContainer width="100%" height={240}>
@@ -98,10 +99,12 @@ export default function DashboardPage() {
           ) : (
             <Loading />
           )}
-          <p className="muted small">Số phút với AI tính từ các buổi luyện với gia sư AI đã kết thúc; độ trễ, lỗi và mô hình xem ở trang "Gia sư AI".</p>
         </section>
+      </div>
 
-        <section className="card">
+      <h2 className="dash-section">Ghép cặp</h2>
+      <div className="dash-grid">
+        <section className="card span-2">
           <h2>Ghép cặp ({days} ngày)</h2>
           {matching.error ? (
             <ErrorBox message={matching.error} onRetry={matching.reload} />
@@ -123,7 +126,7 @@ export default function DashboardPage() {
               <dd>{m.searches}</dd>
               <dt>Chờ ghép trung bình</dt>
               <dd>{formatDuration(m.avgWaitSeconds)}</dd>
-              <dt>Chờ ghép p95 (95% lượt chờ không quá)</dt>
+              <dt>Chờ ghép p95</dt>
               <dd>{formatDuration(m.p95WaitSeconds)}</dd>
               <dt>Tỉ lệ hủy tìm</dt>
               <dd>{formatPercent(m.cancelRate)}</dd>
@@ -131,17 +134,14 @@ export default function DashboardPage() {
           ) : (
             <Loading />
           )}
-          <p className="muted small">
-            Thời gian chờ chỉ tính các lượt được ghép. Số liệu hàng đợi chỉ có từ khi hệ thống bắt đầu ghi nhật ký hàng đợi; người còn đang chờ chưa được tính.
-          </p>
         </section>
 
-        <section className="card wide">
+        <section className="card span-4">
           <h2>Ghép cặp theo giờ trong ngày ({days} ngày)</h2>
           {matching.error ? (
-            <p className="muted">Chưa tải được số liệu ghép cặp (xem lỗi ở khối Ghép cặp).</p>
+            <p className="muted">Chưa tải được số liệu ghép cặp.</p>
           ) : m ? (
-            <ResponsiveContainer width="100%" height={260}>
+            <ResponsiveContainer width="100%" height={320}>
               <ComposedChart data={byHour} margin={{ left: -8, right: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="label" interval={1} />
@@ -156,35 +156,15 @@ export default function DashboardPage() {
           ) : (
             <Loading />
           )}
-          <p className="muted small">
-            Giờ Việt Nam, gộp mọi ngày của khoảng. Tỉ lệ tìm được bạn = lượt được ghép chia cho mọi lượt tìm đã kết thúc trong giờ đó (được ghép, tự hủy, rớt mạng); thời gian chờ chỉ tính các lượt
-            được ghép. Giờ chưa có lượt nào để trống. Khác với "tỉ lệ thành công" ở khối Ghép cặp (buổi nói được từ 60 giây).
-          </p>
         </section>
+      </div>
 
-        <section className="card">
-          <h2>Báo cáo theo lý do ({days} ngày)</h2>
-          {safety.error ? (
-            <ErrorBox message={safety.error} onRetry={safety.reload} />
-          ) : safety.data ? (
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={reasons} layout="vertical" margin={{ left: 24, right: 16 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" allowDecimals={false} />
-                <YAxis type="category" dataKey="name" width={80} />
-                <Tooltip />
-                <Bar dataKey="value" name="Số báo cáo" fill={COLORS.red} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <Loading />
-          )}
-        </section>
-
-        <section className="card wide">
+      <h2 className="dash-section">An toàn</h2>
+      <div className="dash-grid">
+        <section className="card span-4">
           <h2>Báo cáo theo ngày</h2>
           {safety.data ? (
-            <ResponsiveContainer width="100%" height={180}>
+            <ResponsiveContainer width="100%" height={220}>
               <BarChart data={safety.data.reportsByDay} margin={{ left: -16, right: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="date" tickFormatter={shortDate} />
@@ -198,7 +178,26 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="card">
+        <section className="card span-2">
+          <h2>Báo cáo theo lý do ({days} ngày)</h2>
+          {safety.error ? (
+            <ErrorBox message={safety.error} onRetry={safety.reload} />
+          ) : safety.data ? (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={reasons} layout="vertical" margin={{ left: 24, right: 16 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis type="number" allowDecimals={false} />
+                <YAxis type="category" dataKey="name" width={80} />
+                <Tooltip />
+                <Bar dataKey="value" name="Số báo cáo" fill={COLORS.red} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <Loading />
+          )}
+        </section>
+
+        <section className="card span-2">
           <h2>Chấm điểm độc hại tự động ({days} ngày)</h2>
           {safety.error ? (
             <ErrorBox message={safety.error} onRetry={safety.reload} />
@@ -216,26 +215,22 @@ export default function DashboardPage() {
               <dd>
                 {ai.toxicMessages} ({formatPercent(ai.toxicMessageRate)})
               </dd>
-              <dt>Chấm lỗi (cần chấm lại ở trang Báo cáo)</dt>
+              <dt>Chấm lỗi</dt>
               <dd>{ai.failed}</dd>
               <dt>Đang chờ chấm</dt>
               <dd>{ai.pending}</dd>
-              <dt>Chưa chấm (không có tin chữ hoặc chưa bật)</dt>
+              <dt>Chưa chấm</dt>
               <dd>{ai.none}</dd>
             </dl>
           ) : (
             <Loading />
           )}
-          <p className="muted small">
-            Chỉ là gợi ý. Tỉ lệ tin độc hại chỉ tính trên tin của người bị báo cáo trong các cuộc trò chuyện đã bị báo cáo, không phải tỉ lệ độc hại của toàn bộ chat. Báo cáo theo buổi gọi tiếng không có tin chữ nên không được
-            chấm.
-          </p>
         </section>
 
-        <section className="card wide">
+        <section className="card span-4">
           <h2>Khóa tài khoản theo ngày</h2>
           {safety.data ? (
-            <ResponsiveContainer width="100%" height={180}>
+            <ResponsiveContainer width="100%" height={240}>
               <BarChart data={safety.data.bannedByDay} margin={{ left: -16, right: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="date" tickFormatter={shortDate} />

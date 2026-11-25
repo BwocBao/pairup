@@ -61,7 +61,6 @@ describe("SystemPage", () => {
     expect(rows[1].querySelectorAll("td")[1]).toHaveTextContent("3");
     expect(rows[4].querySelectorAll("td")[2].querySelector(".badge-bad")).toHaveTextContent("2");
     expect(rows[0].querySelector(".badge-bad")).toBeNull();
-    expect(box).toHaveTextContent("Chấm lại báo cáo lỗi");
   });
 
   it("không hỏi được RabbitMQ (queues = null): báo rõ, các khối khác vẫn hiện; hàng chưa tạo hiện dấu gạch", async () => {

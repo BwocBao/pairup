@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
 import type { ReportSummary } from "../api/types";
@@ -85,6 +85,22 @@ describe("ReportsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Chấm lại báo cáo lỗi" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Đã xếp lại 1 báo cáo"));
     expect(screen.getByRole("status")).not.toHaveTextContent("hàng thư chết");
+  });
+
+  it("bấm vào bất kỳ ô nào của hàng (kể cả tên) đều mở chi tiết báo cáo đó", async () => {
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<ReportsPage />} />
+          <Route path="/reports/:id" element={<div>trang chi tiết</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText("#4");
+
+    await userEvent.click(screen.getAllByText("Bình")[0]);
+
+    expect(screen.getByText("trang chi tiết")).toBeInTheDocument();
   });
 
   it("ml-service đang tắt: hiện lỗi của backend, không báo thành công", async () => {

@@ -228,7 +228,7 @@ describe("ReportDetailPage", () => {
 
     detail.mockResolvedValue(report({ aiStatus: "NONE", targetType: "SESSION", targetId: "00000000-0000-0000-0000-000000000001" }));
     const second = renderPage();
-    expect(await screen.findByText(/không có tin chữ nên không được chấm tự động/)).toBeInTheDocument();
+    expect(await screen.findByText(/không có tin chữ để chấm/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Chấm lại" })).not.toBeInTheDocument();
     second.unmount();
 

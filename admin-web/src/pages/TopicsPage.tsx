@@ -143,10 +143,6 @@ export default function TopicsPage() {
           Thêm chủ đề
         </button>
       </PageHeader>
-      <p className="muted">
-        Danh sách chủ đề người dùng chọn ở màn "Luyện với người". Thay đổi có hiệu lực ngay ở lần mở màn kế tiếp, không cần cập nhật app. Chủ đề đã ẩn không hiện ở app và không chọn
-        thêm được; người đã chọn từ trước vẫn giữ.
-      </p>
 
       {loaded.error && <ErrorBox message={loaded.error} onRetry={loaded.reload} />}
       {actionError && <ErrorBox message={actionError} />}

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { currentTheme, saveTheme, type Theme } from "../theme";
 
 const NAV: [string, string][] = [
   ["/", "Tổng quan"],
@@ -17,6 +19,12 @@ const NAV: [string, string][] = [
 /** Khung chung: thanh bên điều hướng, tên admin và nút đăng xuất. */
 export default function Layout() {
   const { admin, logout } = useAuth();
+  const [theme, setTheme] = useState<Theme>(currentTheme);
+  const toggleTheme = () => {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    saveTheme(next);
+    setTheme(next);
+  };
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -33,6 +41,9 @@ export default function Layout() {
             {admin?.displayName}
           </div>
           <div className="muted small">{admin?.email}</div>
+          <button className="btn btn-small" onClick={toggleTheme}>
+            {theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
+          </button>
           <button className="btn btn-small" onClick={() => void logout()}>
             Đăng xuất
           </button>
