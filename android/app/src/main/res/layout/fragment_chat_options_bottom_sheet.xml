@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Bottom sheet tùy chọn đoạn chat - Figma 346:1530 (Frame 234).
-    Ba hàng: Hủy bạn luyện (đỏ), Chặn (đỏ), Hẹn lịch (xanh).
+    Bốn hàng: Hủy bạn luyện (đỏ), Chặn (đỏ), Báo cáo (trắng, thêm ngoài Figma), Hẹn lịch (xanh).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -76,6 +76,37 @@
             android:includeFontPadding="false"
             android:text="@string/chat_options_block"
             android:textColor="@color/chat_option_danger"
+            android:textSize="17sp" />
+    </LinearLayout>
+
+    <!-- Cùng icon và kiểu chữ với hàng Báo cáo của sheet tùy chọn cuộc gọi -->
+    <LinearLayout
+        android:id="@+id/row_report"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:layout_marginTop="9dp"
+        android:background="@drawable/bg_chat_sheet_row"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="21dp"
+        android:paddingEnd="21dp">
+
+        <ImageView
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_call_report" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:fontFamily="@font/inter_bold"
+            android:includeFontPadding="false"
+            android:text="@string/chat_options_report"
+            android:textColor="@color/white"
             android:textSize="17sp" />
     </LinearLayout>
 

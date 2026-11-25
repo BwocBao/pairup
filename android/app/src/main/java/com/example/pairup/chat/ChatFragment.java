@@ -32,6 +32,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
 import com.example.pairup.call.CallController;
 import com.example.pairup.call.CallState;
+import com.example.pairup.call.ReportUserBottomSheetFragment;
 import com.example.pairup.core.reminder.ReminderScheduler;
 import com.example.pairup.main.MainActivity;
 import com.example.pairup.core.ui.ChatAvatar;
@@ -633,6 +634,12 @@ public class ChatFragment extends Fragment {
                 BlockUserDialogFragment
                         .newInstance(conversationName, 0, conversationAvatarLetter)
                         .show(getChildFragmentManager(), BlockUserDialogFragment.TAG);
+                break;
+            case ChatOptionsBottomSheetFragment.ACTION_REPORT:
+                // Dùng lại sheet Báo cáo của cuộc gọi: báo cáo theo cuộc trò chuyện, nên admin và AI xét đúng đoạn chat này.
+                ReportUserBottomSheetFragment
+                        .newInstance(conversationName, requireArguments().getLong(ARG_ID))
+                        .show(getChildFragmentManager(), ReportUserBottomSheetFragment.TAG);
                 break;
             case ChatOptionsBottomSheetFragment.ACTION_SCHEDULE:
                 Bundle schedule = new Bundle();

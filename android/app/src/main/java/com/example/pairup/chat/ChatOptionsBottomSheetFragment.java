@@ -20,7 +20,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 /**
  * Bottom sheet tùy chọn đoạn chat - Figma 346:1530 (Frame 234).
  *
- * <p>Ba hành động: Hủy bạn luyện, Chặn, Hẹn lịch. Chọn hàng nào thì gửi
+ * <p>Bốn hành động: Hủy bạn luyện, Chặn, Báo cáo, Hẹn lịch. Chọn hàng nào thì gửi
  * {@link #REQUEST_KEY} kèm {@link #RESULT_ACTION} cho {@code ChatFragment} rồi đóng sheet;
  * màn cha mở dialog/màn hình tương ứng.</p>
  */
@@ -31,6 +31,7 @@ public class ChatOptionsBottomSheetFragment extends BottomSheetDialogFragment {
     public static final String RESULT_ACTION = "action";
     public static final String ACTION_CANCEL_PRACTICE = "cancel_practice";
     public static final String ACTION_BLOCK = "block";
+    public static final String ACTION_REPORT = "report";
     public static final String ACTION_SCHEDULE = "schedule";
 
     public ChatOptionsBottomSheetFragment() {
@@ -45,6 +46,8 @@ public class ChatOptionsBottomSheetFragment extends BottomSheetDialogFragment {
                 .setOnClickListener(v -> sendAction(ACTION_CANCEL_PRACTICE));
         view.findViewById(R.id.row_block)
                 .setOnClickListener(v -> sendAction(ACTION_BLOCK));
+        view.findViewById(R.id.row_report)
+                .setOnClickListener(v -> sendAction(ACTION_REPORT));
         view.findViewById(R.id.row_schedule)
                 .setOnClickListener(v -> sendAction(ACTION_SCHEDULE));
     }

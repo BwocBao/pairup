@@ -257,6 +257,7 @@
     <!-- Bottom sheet tùy chọn đoạn chat (Figma 346:1530) -->
     <string name="chat_options_cancel_practice">Hủy bạn luyện</string>
     <string name="chat_options_block">Chặn</string>
+    <string name="chat_options_report">Báo cáo</string>
     <string name="chat_options_schedule">Hẹn lịch</string>
 
     <!-- Dialog Hủy bạn luyện / Chặn (Figma 335:2542, 337:1474) -->

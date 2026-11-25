@@ -22,7 +22,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 /**
- * Bottom sheet Báo cáo trong cuộc gọi - Figma 393:2412.
+ * Bottom sheet Báo cáo - Figma 393:2412. Mở từ cuộc gọi, phòng ghép cặp, màn kết thúc ghép cặp và đoạn chat.
  *
  * <p>Chọn một trong bốn lý do (đổi viền để thấy lý do đang chọn), có thể nhập
  * mô tả thêm rồi gửi lên POST /api/reports theo cuộc trò chuyện. Server chỉ lưu lại
