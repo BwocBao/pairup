@@ -88,7 +88,7 @@ describe("AiPage", () => {
     expect(ai).toHaveBeenCalledWith(7);
   });
 
-  it("hiện buổi luyện, việc trả JSON, mô hình (kể cả mô hình dự phòng) và phiên bản lời dặn", async () => {
+  it("hiện buổi luyện, việc trả JSON, mô hình (kể cả mô hình dự phòng)", async () => {
     render(<AiPage />);
 
     await screen.findByLabelText("Lời đáp của gia sư");
@@ -99,7 +99,7 @@ describe("AiPage", () => {
     expect(screen.getAllByText("gemini-3.5-flash-lite", { selector: "td" })).toHaveLength(2);   // trong bảng mô hình và bảng hạn mức
     expect(screen.getAllByText("gemini-3.1-flash-lite", { selector: "td" })).toHaveLength(2);
     expect(screen.getAllByText("API miễn phí (Gemini)", { selector: "td" })).toHaveLength(2);
-    expect(screen.getByText("tutor.v1")).toBeInTheDocument();
+    expect(screen.queryByText("tutor.v1")).not.toBeInTheDocument();
   });
 
   it("gợi ý và bộ nhớ: số lượt gọi, sai định dạng / lỗi kèm tỉ lệ, số lần hết lượt dùng AI và độ trễ", async () => {
@@ -147,7 +147,7 @@ describe("AiPage", () => {
     expect(grid.textContent).not.toContain("NaN");
     expect(within(grid).getAllByText("-").length).toBeGreaterThanOrEqual(3);
     expect(screen.getByText("Số lượt nói trung bình (buổi đã đóng)").nextElementSibling).toHaveTextContent("-");
-    expect(screen.getAllByText("Chưa có lời đáp nào trong khoảng này.")).toHaveLength(2);
+    expect(screen.getByText("Chưa có lời đáp nào trong khoảng này.")).toBeInTheDocument();
     expect(screen.getByText("Chưa có lượt gọi mô hình thật nào hôm nay.")).toBeInTheDocument();
   });
 

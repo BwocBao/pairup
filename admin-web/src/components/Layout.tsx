@@ -41,8 +41,11 @@ export default function Layout() {
             {admin?.displayName}
           </div>
           <div className="muted small">{admin?.email}</div>
-          <button className="btn btn-small" onClick={toggleTheme}>
-            {theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
+          <button type="button" role="switch" aria-checked={theme === "dark"} className="theme-switch" onClick={toggleTheme}>
+            <span>Giao diện tối</span>
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
           </button>
           <button className="btn btn-small" onClick={() => void logout()}>
             Đăng xuất

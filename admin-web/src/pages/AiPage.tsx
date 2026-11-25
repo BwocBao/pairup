@@ -25,7 +25,7 @@ function errorTone(rate: number | null): "good" | "warn" | "bad" | undefined {
   return rate >= ERROR_BAD ? "bad" : rate >= ERROR_WARN ? "warn" : "good";
 }
 
-/** Trang Gia sư AI: lời đáp (lỗi, độ trễ, TTFT, token), buổi luyện, việc trả JSON (kiểm lỗi, nhận xét), mô hình và phiên bản lời dặn đang dùng, mức dùng hạn mức hôm nay. */
+/** Trang Gia sư AI: lời đáp (lỗi, độ trễ, TTFT, token), buổi luyện, việc trả JSON (kiểm lỗi, nhận xét), mô hình đang dùng, mức dùng hạn mức hôm nay. */
 export default function AiPage() {
   const [days, setDays] = useState("7");
   const ai = useAsync(() => metricsApi.ai(Number(days)), [days]);
@@ -159,32 +159,6 @@ export default function AiPage() {
                           <td>{x.replies}</td>
                           <td>{formatMillis(x.avgLatencyMs)}</td>
                           <td>{formatMillis(x.avgTtftMs)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="card">
-              <h2>Phiên bản lời dặn</h2>
-              {m.promptVersions.length === 0 ? (
-                <Empty>Chưa có lời đáp nào trong khoảng này.</Empty>
-              ) : (
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Phiên bản</th>
-                        <th>Lời đáp</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {m.promptVersions.map((v) => (
-                        <tr key={v.version}>
-                          <td>{v.version}</td>
-                          <td>{v.replies}</td>
                         </tr>
                       ))}
                     </tbody>
