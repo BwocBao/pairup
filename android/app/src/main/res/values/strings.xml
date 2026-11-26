@@ -238,6 +238,8 @@
     <!-- Gửi ảnh, sửa, thu hồi tin nhắn -->
     <string name="chat_attach_image">Gửi ảnh</string>
     <string name="chat_image_description">Ảnh trong tin nhắn</string>
+    <string name="chat_image_preview_close">Đóng ảnh</string>
+    <string name="chat_image_preview_error">Không mở được ảnh.</string>
     <string name="chat_message_deleted">Tin nhắn đã được thu hồi</string>
     <string name="chat_message_edited">đã chỉnh sửa</string>
     <string name="chat_preview_image">[Ảnh]</string>

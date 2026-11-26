@@ -56,6 +56,11 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         void onTranslate(@NonNull ChatMessage message);
     }
 
+    /** Người dùng chạm vào ảnh của một tin để xem toàn màn hình, phóng to / thu nhỏ. */
+    public interface OnImageClickListener {
+        void onImageClick(@NonNull ChatMessage message);
+    }
+
     /** Hành động trên thẻ lịch hẹn: hủy và đổi lịch của chính mình; bật hoặc tắt nhắc cho lịch của người kia. */
     public interface OnAppointmentActionListener {
         void onCancelAppointment(long atMillis);
@@ -112,6 +117,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
     private final OnAppointmentActionListener appointmentListener;
     private final OnMessageActionListener messageListener;
     private final OnTranslateListener translateListener;
+    private final OnImageClickListener imageListener;
     /** Avatar của người đang trò chuyện, dùng cho cột avatar cạnh tin NHẬN. */
     @Nullable
     private final String peerAvatarUrl;
@@ -122,6 +128,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                              @NonNull OnAppointmentActionListener appointmentListener,
                              @NonNull OnMessageActionListener messageListener,
                              @NonNull OnTranslateListener translateListener,
+                             @NonNull OnImageClickListener imageListener,
                              @Nullable String peerAvatarUrl,
                              @NonNull String peerName) {
         super(DIFF);
@@ -129,6 +136,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
         this.appointmentListener = appointmentListener;
         this.messageListener = messageListener;
         this.translateListener = translateListener;
+        this.imageListener = imageListener;
         this.peerAvatarUrl = peerAvatarUrl;
         this.peerName = peerName;
     }
@@ -301,7 +309,7 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                 translateListener.onTranslate(message);
             });
 
-            // Tin gửi lỗi: chạm vào cả tin để gửi lại
+            // Tin gửi lỗi: chạm vào cả tin để gửi lại. Tin ảnh: chạm để xem toàn màn hình.
             itemView.setOnClickListener(v -> {
                 int position = getBindingAdapterPosition();
                 if (position == RecyclerView.NO_POSITION) {
@@ -310,6 +318,10 @@ public class ChatThreadAdapter extends ListAdapter<ChatMessage, RecyclerView.Vie
                 ChatMessage message = getItem(position);
                 if (message.status == ChatMessage.Status.FAILED && message.clientMsgId != null) {
                     retryListener.onRetry(message.clientMsgId);
+                    return;
+                }
+                if (message.isImage && !message.deleted) {
+                    imageListener.onImageClick(message);
                 }
             });
 

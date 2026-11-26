@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Màn xem ảnh toàn màn hình trong đoạn chat (bấm vào ảnh đã gửi): nền đen, ảnh vừa khung
+    (ZoomableImageView - chụm hai ngón để phóng to/thu nhỏ, kéo để di chuyển), nút X góc trái
+    phía trên để thoát.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root_image_preview"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <com.example.pairup.core.ui.ZoomableImageView
+        android:id="@+id/iv_image_preview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/chat_image_description"
+        android:scaleType="matrix" />
+
+    <ImageButton
+        android:id="@+id/btn_image_preview_close"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/chat_image_preview_close"
+        android:padding="12dp"
+        android:src="@drawable/ic_image_close" />
+
+</FrameLayout>

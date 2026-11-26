@@ -179,6 +179,7 @@ public class ChatFragment extends Fragment {
                 },
                 this::showMessageActions,
                 viewModel::onTranslate,
+                this::openImagePreview,
                 avatarUrl,
                 conversationName);
         threadView.setAdapter(adapter);
@@ -662,6 +663,18 @@ public class ChatFragment extends Fragment {
         MessageActionsBottomSheetFragment
                 .newInstance(message.serverId, message.text == null ? "" : message.text, canEdit)
                 .show(getChildFragmentManager(), MessageActionsBottomSheetFragment.TAG);
+    }
+
+    /**
+     * Chạm vào ảnh của một tin: mở màn xem ảnh toàn màn hình. Tin đang gửi (chưa có ảnh trên
+     * server) dùng ảnh vừa chọn trên máy nên vẫn xem được ngay.
+     */
+    private void openImagePreview(@NonNull ChatMessage message) {
+        if (message.imageUrl == null && message.localImage == null) {
+            return;
+        }
+        ImagePreviewDialogFragment.newInstance(message.imageUrl, message.localImage)
+                .show(getParentFragmentManager(), ImagePreviewDialogFragment.TAG);
     }
 
     private void sendMessage() {
