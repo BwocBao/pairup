@@ -89,7 +89,9 @@ public class PracticeFragment extends Fragment {
     private boolean showSubtitle = true;
     private boolean showTranslation;
     private boolean openingShown;
-    private long speechStartMs;
+    private final SpeechTimer speechTimer = new SpeechTimer();
+    /** Số giây nói của câu đang chờ xác nhận; chốt ngay lúc nhận dạng xong, không phụ thuộc lúc bấm xác nhận. */
+    private double spokenSeconds;
     @Nullable
     private Float lastConfidence;
     private boolean startDialogShown;
@@ -408,7 +410,8 @@ public class PracticeFragment extends Fragment {
         tts.stop();
         state = State.LISTENING;
         lastConfidence = null;
-        speechStartMs = 0L;
+        speechTimer.reset();
+        spokenSeconds = 0d;
         bindAiLine(tvAiMessage, lastAiLine, true);
         tvAnswerTitle.setText(R.string.practice_listening_title);
         tvAnswerText.setText("");
@@ -427,10 +430,8 @@ public class PracticeFragment extends Fragment {
             toast(R.string.practice_stt_empty);
             return;
         }
-        long now = SystemClock.elapsedRealtime();
-        double seconds = speechStartMs == 0L ? 0d : Math.max(1d, (now - speechStartMs) / 1000d);
         flushNext = true;
-        viewModel.say(transcript, lastConfidence, seconds);
+        viewModel.say(transcript, lastConfidence, spokenSeconds);
         if (viewModel.current().waiting) {
             state = State.THINKING;
             updateUi();
@@ -671,7 +672,7 @@ public class PracticeFragment extends Fragment {
         tvAnswerTitle.setText(R.string.practice_said_title);
         tvAnswerText.setText(text);
         lastConfidence = null;
-        speechStartMs = SystemClock.elapsedRealtime() - 4000L;
+        spokenSeconds = 4d;
         state = State.CONFIRMING;
         updateUi();
     }
@@ -727,9 +728,7 @@ public class PracticeFragment extends Fragment {
         @Override
         public void onPartial(@NonNull String text) {
             if (isViewAlive() && state == State.LISTENING) {
-                if (speechStartMs == 0L) {
-                    speechStartMs = SystemClock.elapsedRealtime();   // bắt đầu nói thật sự (chữ đầu tiên hiện ra)
-                }
+                speechTimer.onPartial(text, SystemClock.elapsedRealtime());
                 tvAnswerText.setText(text);
             }
         }
@@ -746,9 +745,7 @@ public class PracticeFragment extends Fragment {
                 updateUi();
                 return;
             }
-            if (speechStartMs == 0L) {
-                speechStartMs = SystemClock.elapsedRealtime() - 2000L;
-            }
+            spokenSeconds = speechTimer.seconds(SystemClock.elapsedRealtime());
             lastConfidence = confidence;
             tvAnswerTitle.setText(R.string.practice_said_title);
             tvAnswerText.setText(said);
