@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màn Quy tắc tính điểm (mở từ thẻ trình độ ở màn Tiến bộ). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_navy"
+    android:scrollbars="none"
+    tools:context=".progress.LevelRulesFragment">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="8dp"
+        android:paddingBottom="32dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="45dp"
+            android:paddingHorizontal="14dp">
+
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/forgot_nav_back"
+                android:padding="8dp"
+                android:src="@drawable/ic_back" />
+
+            <TextView
+                style="@style/PairUpScreenTitleSmall"
+                android:layout_gravity="center"
+                android:text="@string/level_rules_title" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp">
+
+            <TextView
+                style="@style/PairUpRulesPart"
+                android:text="@string/level_rules_part_level" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_levels_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_levels_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_conditions_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_conditions_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_minutes_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_minutes_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_average_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_average_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_when_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_when_body" />
+
+            <TextView
+                style="@style/PairUpRulesPart"
+                android:text="@string/level_rules_part_score" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_total_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_total_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_grammar_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_grammar_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_vocab_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_vocab_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_fluency_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_fluency_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_pronunciation_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_pronunciation_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_labels_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_labels_body" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -279,31 +279,41 @@
                 android:minHeight="13dp"
                 android:progressDrawable="@drawable/bg_profile_progress" />
 
+            <include
+                android:id="@+id/row_level_minutes"
+                layout="@layout/item_level_condition" />
+
+            <include
+                android:id="@+id/row_level_streak"
+                layout="@layout/item_level_condition" />
+
+            <include
+                android:id="@+id/row_level_sessions"
+                layout="@layout/item_level_condition" />
+
+            <include
+                android:id="@+id/row_level_score"
+                layout="@layout/item_level_condition" />
+
             <TextView
-                android:id="@+id/tv_level_minutes"
-                android:layout_width="wrap_content"
+                android:id="@+id/tv_level_eligible"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:fontFamily="@font/inter_regular"
                 android:textColor="@color/register_subtitle"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <TextView
-                android:id="@+id/tv_level_streak"
-                android:layout_width="wrap_content"
+                android:id="@+id/btn_level_rules"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/inter_regular"
-                android:textColor="@color/register_subtitle"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/tv_level_score"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/inter_regular"
-                android:textColor="@color/register_subtitle"
+                android:layout_marginTop="6dp"
+                android:background="?attr/selectableItemBackground"
+                android:fontFamily="@font/inter_bold"
+                android:paddingVertical="10dp"
+                android:text="@string/progress_level_rules_link"
+                android:textColor="@color/accent_pink"
                 android:textSize="14sp" />
         </LinearLayout>
 

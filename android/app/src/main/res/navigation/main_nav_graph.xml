@@ -163,7 +163,23 @@
         android:id="@+id/progressFragment"
         android:name="com.example.pairup.progress.ProgressFragment"
         android:label="@string/progress_title"
-        tools:layout="@layout/fragment_progress" />
+        tools:layout="@layout/fragment_progress">
+
+        <!-- "Xem cách tính điểm và lên trình độ" ở thẻ trình độ -->
+        <action
+            android:id="@+id/action_progress_to_level_rules"
+            app:destination="@id/levelRulesFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/levelRulesFragment"
+        android:name="com.example.pairup.progress.LevelRulesFragment"
+        android:label="@string/level_rules_title"
+        tools:layout="@layout/fragment_level_rules" />
 
     <!-- Màn Lịch sử luyện tập (Figma 309:1842, 304:1235), mở từ màn Hồ sơ -->
     <fragment

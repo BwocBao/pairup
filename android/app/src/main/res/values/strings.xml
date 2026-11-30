@@ -727,7 +727,10 @@
     <string name="progress_level_minutes">Số phút nói: %1$d/%2$d phút</string>
     <string name="progress_level_streak">Chuỗi ngày liên tiếp: %1$d/%2$d ngày</string>
     <string name="progress_level_score">Điểm trung bình: %1$d/%2$d</string>
-    <string name="progress_level_score_soon">Điểm trung bình: sẽ có cùng gia sư AI</string>
+    <string name="progress_level_sessions">Buổi AI đã chấm điểm: %1$d/%2$d buổi</string>
+    <string name="progress_level_eligible_now">Đã qua thời gian chờ giữa hai lần nâng.</string>
+    <string name="progress_level_eligible_from">Sớm nhất được nâng từ ngày %1$s (chờ đủ 14 ngày).</string>
+    <string name="progress_level_rules_link">Xem cách tính điểm và lên trình độ ›</string>
     <string name="progress_journey_title">HÀNH TRÌNH TRÌNH ĐỘ</string>
     <string name="progress_journey_start">Bắt đầu ở %1$s%2$s</string>
     <string name="progress_journey_step">%1$s → %2$s%3$s</string>
@@ -947,4 +950,31 @@
     <string name="call_summary_dislike_desc">Không thích buổi luyện</string>
     <string name="call_summary_next">Luyện tiếp với người khác</string>
     <string name="call_summary_home">Về trang chủ</string>
+
+    <!-- Màn Quy tắc tính điểm. Số liệu phải khớp application.yaml (pairup.level.*, pairup.ai.score.*) -->
+    <string name="level_rules_title" formatted="false">Quy tắc tính điểm</string>
+    <string name="level_rules_part_level" formatted="false">Tự động lên trình độ</string>
+    <string name="level_rules_part_score" formatted="false">Chấm điểm buổi luyện với AI</string>
+    <string name="level_rules_levels_title" formatted="false">Các trình độ</string>
+    <string name="level_rules_levels_body" formatted="false">A1 → A2 → B1 → B2 → C1 → C2.\nKhi đăng ký, bạn chọn bắt đầu ở A1, B1 hoặc C1. Sau đó hệ thống tự nâng, mỗi lần một bậc. Bạn không tự sửa được trình độ và không bị hạ trình độ.</string>
+    <string name="level_rules_conditions_title" formatted="false">Phải đạt đủ cả 4 điều kiện</string>
+    <string name="level_rules_conditions_body" formatted="false">1. Đủ số phút nói tích lũy.\n2. Có ít nhất 7 ngày liên tiếp đạt mục tiêu ngày.\n3. Có đủ 10 buổi AI được chấm điểm, điểm trung bình từ 80 trở lên.\n4. Cách lần đổi trình độ gần nhất (hoặc ngày đăng ký) ít nhất 14 ngày.\n\nĐiều kiện 1, 2, 3 chỉ tính từ lần đổi trình độ gần nhất (hoặc ngày đăng ký). Lên bậc mới thì tính lại từ đầu.</string>
+    <string name="level_rules_minutes_title" formatted="false">Số phút nói</string>
+    <string name="level_rules_minutes_body" formatted="false">Số phút cần có:\n• A1 → A2: 150 phút\n• A2 → B1: 300 phút\n• B1 → B2: 450 phút\n• B2 → C1: 600 phút\n• C1 → C2: 800 phút\n\nTính thời gian nói trong buổi luyện AI (khi bạn bấm kết thúc buổi) và thời lượng cuộc gọi luyện với người. Buổi dưới 30 giây không tính. Mỗi ngày tính tối đa 60 phút. Ngày tính theo giờ Việt Nam.</string>
+    <string name="level_rules_average_title" formatted="false">Điểm trung bình</string>
+    <string name="level_rules_average_body" formatted="false">Lấy 10 buổi AI gần nhất có điểm và được tính cho trình độ rồi chia trung bình. Trung bình chính xác phải từ 80 (79,6 hiển thị là 80 nhưng chưa đạt).\n\nBuổi được tính cho trình độ khi chủ đề có mức bằng hoặc cao hơn trình độ của bạn lúc bắt đầu buổi. Xóa buổi khỏi lịch sử không xóa điểm đã tính.</string>
+    <string name="level_rules_when_title" formatted="false">Khi nào được nâng, thanh % tính thế nào</string>
+    <string name="level_rules_when_body" formatted="false">Hệ thống xét ngay sau khi một buổi AI của bạn được chấm xong. Đủ điều kiện thì nâng và gửi thông báo.\n\nThanh % chung = trung bình của 3 phần, mỗi phần tối đa 100%:\n• Phút: số phút đã có / số phút cần\n• Chuỗi ngày: chuỗi dài nhất / 7\n• Điểm: (điểm trung bình / 80) × (số buổi đã chấm / 10)\nThời gian chờ 14 ngày không nằm trong thanh %.</string>
+    <string name="level_rules_total_title" formatted="false">Điểm tổng</string>
+    <string name="level_rules_total_body" formatted="false">Điểm tổng (0 đến 100) = Ngữ pháp × 35% + Từ vựng × 25% + Lưu loát × 25% + Phát âm × 15%\n\nChỉ chấm khi buổi có ít nhất 3 lượt nói và (ít nhất 40 từ hoặc ít nhất 60 giây nói). Tiêu chí nào thiếu dữ liệu thì bỏ ra và chia lại trọng số cho các tiêu chí còn lại.\n\nMáy chủ tính điểm bằng công thức cố định. AI chỉ tìm lỗi ngữ pháp, đánh giá mức dùng từ phù hợp và viết nhận xét.</string>
+    <string name="level_rules_grammar_title" formatted="false">Ngữ pháp (35%)</string>
+    <string name="level_rules_grammar_body" formatted="false">Điểm = 100 − 5 × (số lỗi trên 100 từ), thấp nhất là 0.\nChỉ tính lỗi mà AI chắc chắn từ 70% trở lên. Lượt máy nghe chưa rõ (độ tin cậy nhận giọng dưới 50%) không dùng để tính ngữ pháp.\n\nVí dụ: nói 50 từ, sai 2 lỗi = 4 lỗi trên 100 từ → 80 điểm.</string>
+    <string name="level_rules_vocab_title" formatted="false">Từ vựng (25%)</string>
+    <string name="level_rules_vocab_body" formatted="false">Điểm = (độ đa dạng + mức phù hợp) / 2\n• Độ đa dạng: tỷ lệ từ khác nhau trong mỗi đoạn 50 từ liên tiếp, lấy trung bình (nói ít hơn 50 từ thì tính trên cả bài).\n• Mức phù hợp: AI chấm 0 đến 100, dùng từ có hợp ngữ cảnh và trình độ không.</string>
+    <string name="level_rules_fluency_title" formatted="false">Lưu loát (25%)</string>
+    <string name="level_rules_fluency_body" formatted="false">Điểm = điểm tốc độ × 70% + điểm độ dài câu × 30%\n\nTốc độ mục tiêu (từ/phút):\n• A1, A2: 60 đến 90\n• B1, B2: 90 đến 130\n• C1, C2: 120 đến 160\nTrong khoảng này được 100. Chậm hơn: 100 × tốc độ / mức thấp. Nhanh hơn: 100 − 100 × (tốc độ − mức cao) / mức cao.\n\nĐiểm độ dài câu = 100 × (số từ trung bình mỗi câu / 8), tối đa 100.\nNếu app không đo được thời gian nói thì chỉ tính độ dài câu.</string>
+    <string name="level_rules_pronunciation_title" formatted="false">Phát âm (15%, ước lượng)</string>
+    <string name="level_rules_pronunciation_body" formatted="false">Điểm = 100 × độ tin cậy nhận giọng trung bình − 30 × (tỷ lệ lượt nghe chưa rõ).\nĐây là ước lượng từ bộ nhận dạng giọng nói của điện thoại, không chấm từng âm. Chỗ ồn hoặc mic kém có thể làm điểm thấp.</string>
+    <string name="level_rules_labels_title" formatted="false">Xếp loại</string>
+    <string name="level_rules_labels_body" formatted="false">• 90 đến 100: Xuất sắc\n• 80 đến 89: Rất tốt\n• 65 đến 79: Tốt\n• 50 đến 64: Khá\n• Dưới 50: Cần cố gắng</string>
 </resources>

@@ -25,6 +25,7 @@ import com.example.pairup.network.ApiModels.LevelProgress;
 import com.example.pairup.network.ApiModels.ProgressResponse;
 import com.example.pairup.network.ApiModels.ProgressSkills;
 import com.example.pairup.progress.ProgressStats.Bar;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -58,9 +59,11 @@ public class ProgressFragment extends Fragment {
     private TextView tvTile3Value;
     private TextView tvLevelTitle;
     private ProgressBar pbLevel;
-    private TextView tvLevelMinutes;
-    private TextView tvLevelStreak;
-    private TextView tvLevelScore;
+    private View rowLevelMinutes;
+    private View rowLevelStreak;
+    private View rowLevelSessions;
+    private View rowLevelScore;
+    private TextView tvLevelEligible;
     private View tvJourneyTitle;
     private TextView tvJourney;
     private LinearLayout llSkills;
@@ -88,9 +91,13 @@ public class ProgressFragment extends Fragment {
         tvTile3Value = view.findViewById(R.id.tv_tile3_value);
         tvLevelTitle = view.findViewById(R.id.tv_level_title);
         pbLevel = view.findViewById(R.id.pb_level);
-        tvLevelMinutes = view.findViewById(R.id.tv_level_minutes);
-        tvLevelStreak = view.findViewById(R.id.tv_level_streak);
-        tvLevelScore = view.findViewById(R.id.tv_level_score);
+        rowLevelMinutes = view.findViewById(R.id.row_level_minutes);
+        rowLevelStreak = view.findViewById(R.id.row_level_streak);
+        rowLevelSessions = view.findViewById(R.id.row_level_sessions);
+        rowLevelScore = view.findViewById(R.id.row_level_score);
+        tvLevelEligible = view.findViewById(R.id.tv_level_eligible);
+        view.findViewById(R.id.btn_level_rules).setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(R.id.action_progress_to_level_rules));
         tvJourneyTitle = view.findViewById(R.id.tv_journey_title);
         tvJourney = view.findViewById(R.id.tv_journey);
         llSkills = view.findViewById(R.id.ll_skills);
@@ -241,31 +248,49 @@ public class ProgressFragment extends Fragment {
         tvChange.setBackgroundTintList(ColorStateList.valueOf(percent >= 0 ? 0xFF1FB86A : 0xFFE5484D));
     }
 
+    /** Thẻ lên trình độ: thanh chung, bốn thanh điều kiện và mốc thời gian sớm nhất được nâng. */
     private void renderLevel(@Nullable LevelProgress level) {
         if (level == null) {
             return;
         }
         pbLevel.setProgress(level.percent);
-        if (level.nextLevel == null) {
+        boolean top = level.nextLevel == null;
+        int visibility = top ? View.GONE : View.VISIBLE;
+        rowLevelMinutes.setVisibility(visibility);
+        rowLevelStreak.setVisibility(visibility);
+        rowLevelSessions.setVisibility(visibility);
+        rowLevelScore.setVisibility(visibility);
+        tvLevelEligible.setVisibility(visibility);
+        if (top) {
             tvLevelTitle.setText(getString(R.string.progress_level_top, level.currentLevel));
-            tvLevelMinutes.setVisibility(View.GONE);
-            tvLevelStreak.setVisibility(View.GONE);
-            tvLevelScore.setVisibility(View.GONE);
             return;
         }
         tvLevelTitle.setText(getString(R.string.progress_level_title, level.currentLevel, level.nextLevel, level.percent));
-        tvLevelMinutes.setVisibility(View.VISIBLE);
-        tvLevelStreak.setVisibility(View.VISIBLE);
-        tvLevelScore.setVisibility(View.VISIBLE);
-        tvLevelMinutes.setText(conditionText(R.string.progress_level_minutes, level.minutes));
-        tvLevelStreak.setText(conditionText(R.string.progress_level_streak, level.streak));
-        tvLevelScore.setText(level.score != null && level.score.available
-                ? conditionText(R.string.progress_level_score, level.score)
-                : getString(R.string.progress_level_score_soon));
+        renderCondition(rowLevelMinutes, R.string.progress_level_minutes, level.minutes);
+        renderCondition(rowLevelStreak, R.string.progress_level_streak, level.streak);
+        renderCondition(rowLevelSessions, R.string.progress_level_sessions, level.scoreSessions);
+        renderCondition(rowLevelScore, R.string.progress_level_score, level.score);
+        renderEligible(level.nextEligibleAt);
     }
 
-    private String conditionText(int format, @Nullable LevelCondition c) {
-        return c == null ? "" : getString(format, c.current, c.required);
+    private void renderCondition(@NonNull View row, int format, @Nullable LevelCondition c) {
+        if (c == null) {
+            row.setVisibility(View.GONE);
+            return;
+        }
+        ((TextView) row.findViewById(R.id.tv_condition)).setText(getString(format, c.current, c.required));
+        ((ProgressBar) row.findViewById(R.id.pb_condition)).setProgress(LevelDisplay.percentOf(c.current, c.required));
+    }
+
+    /** Dù đủ các điều kiện trên, trước mốc này server vẫn chưa nâng. */
+    private void renderEligible(@Nullable String nextEligibleAt) {
+        LocalDate date = LevelDisplay.waitingUntil(nextEligibleAt, Instant.now(), ZoneId.systemDefault());
+        if (date == null) {
+            tvLevelEligible.setText(R.string.progress_level_eligible_now);
+        } else {
+            tvLevelEligible.setText(getString(R.string.progress_level_eligible_from,
+                    String.format(Locale.ROOT, "%02d/%02d/%d", date.getDayOfMonth(), date.getMonthValue(), date.getYear())));
+        }
     }
 
     /** Tab Tất cả: hành trình trình độ, mỗi bước một dòng ("Bắt đầu ở A2" rồi "A2 → B1 (05/10/2026)"). Ngày theo giờ máy. */

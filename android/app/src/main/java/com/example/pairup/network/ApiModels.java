@@ -620,6 +620,10 @@ public final class ApiModels {
         public LevelCondition minutes;
         public LevelCondition streak;
         public LevelCondition score;
+        /** Số buổi AI đã có điểm trên số buổi cần để tính điểm trung bình. */
+        public LevelCondition scoreSessions;
+        /** Thời điểm sớm nhất được nâng (lần đổi trình độ gần nhất + số ngày chờ). */
+        public String nextEligibleAt;
     }
 
     public static class LevelCondition {

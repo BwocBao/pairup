@@ -314,4 +314,33 @@
         <item name="android:includeFontPadding">false</item>
     </style>
 
+
+    <!-- Màn Quy tắc tính điểm: tên phần, tên mục, nội dung -->
+    <style name="PairUpRulesPart">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:textColor">@color/accent_pink</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="PairUpRulesHeading">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="PairUpRulesBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+        <item name="android:textColor">@color/register_subtitle</item>
+        <item name="android:textSize">14sp</item>
+    </style>
 </resources>
