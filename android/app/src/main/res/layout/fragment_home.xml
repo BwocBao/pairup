@@ -149,17 +149,39 @@
                 tools:text="7/10 phút - Giao tiếp, Công việc" />
         </LinearLayout>
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="27dp"
-            android:layout_marginTop="20dp"
-            android:layout_marginEnd="27dp"
-            android:fontFamily="@font/inter_bold"
-            android:includeFontPadding="false"
-            android:text="@string/home_topics_title"
-            android:textColor="@color/home_text_muted"
-            android:textSize="17sp" />
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="19dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/inter_bold"
+                android:includeFontPadding="false"
+                android:text="@string/home_topics_title"
+                android:textColor="@color/home_text_muted"
+                android:textSize="17sp" />
+
+            <TextView
+                android:id="@+id/tv_home_topics_all"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/poppins_bold"
+                android:includeFontPadding="false"
+                android:padding="8dp"
+                android:text="@string/home_topics_see_all"
+                android:textColor="@color/accent_pink"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <!-- Dải chủ đề lướt ngang; bấm vào chưa xử lý (chờ chốt luồng luyện tập) -->
         <androidx.recyclerview.widget.RecyclerView

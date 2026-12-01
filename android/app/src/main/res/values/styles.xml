@@ -343,4 +343,10 @@
         <item name="android:textColor">@color/register_subtitle</item>
         <item name="android:textSize">14sp</item>
     </style>
+
+    <!-- Ảnh nhỏ bo góc ở danh sách chủ đề -->
+    <style name="PairUpTopicThumb">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">14dp</item>
+    </style>
 </resources>

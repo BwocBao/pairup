@@ -965,6 +965,8 @@
     <string name="level_rules_average_body" formatted="false">Lấy 10 buổi AI gần nhất có điểm và được tính cho trình độ rồi chia trung bình. Trung bình chính xác phải từ 80 (79,6 hiển thị là 80 nhưng chưa đạt).\n\nBuổi được tính cho trình độ khi chủ đề có mức bằng hoặc cao hơn trình độ của bạn lúc bắt đầu buổi. Xóa buổi khỏi lịch sử không xóa điểm đã tính.</string>
     <string name="level_rules_when_title" formatted="false">Khi nào được nâng, thanh % tính thế nào</string>
     <string name="level_rules_when_body" formatted="false">Hệ thống xét ngay sau khi một buổi AI của bạn được chấm xong. Đủ điều kiện thì nâng và gửi thông báo.\n\nThanh % chung = trung bình của 3 phần, mỗi phần tối đa 100%:\n• Phút: số phút đã có / số phút cần\n• Chuỗi ngày: chuỗi dài nhất / 7\n• Điểm: (điểm trung bình / 80) × (số buổi đã chấm / 10)\nThời gian chờ 14 ngày không nằm trong thanh %.</string>
+    <string name="level_rules_limits_title" formatted="false">Giới hạn mỗi buổi và mỗi ngày</string>
+    <string name="level_rules_limits_body" formatted="false">• Mỗi ngày tối đa 20 buổi (đếm lại lúc 0 giờ, giờ Việt Nam). Mỗi lần bắt đầu hoặc tiếp tục là một buổi, kể cả khi chưa nói gì.\n• Mỗi buổi tối đa 60 lượt nói và 45 phút.\n• Muốn được chấm: bấm kết thúc buổi, và nói đủ mức tối thiểu ở mục Điểm tổng.\n• Bỏ dở 30 phút không nói câu nào thì buổi tự đóng: không có điểm, không cộng phút.\n• Tiếp tục buổi trước: chỉ chấm điểm và cộng phút cho các câu mới.</string>
     <string name="level_rules_total_title" formatted="false">Điểm tổng</string>
     <string name="level_rules_total_body" formatted="false">Điểm tổng (0 đến 100) = Ngữ pháp × 35% + Từ vựng × 25% + Lưu loát × 25% + Phát âm × 15%\n\nChỉ chấm khi buổi có ít nhất 3 lượt nói và (ít nhất 40 từ hoặc ít nhất 60 giây nói). Tiêu chí nào thiếu dữ liệu thì bỏ ra và chia lại trọng số cho các tiêu chí còn lại.\n\nMáy chủ tính điểm bằng công thức cố định. AI chỉ tìm lỗi ngữ pháp, đánh giá mức dùng từ phù hợp và viết nhận xét.</string>
     <string name="level_rules_grammar_title" formatted="false">Ngữ pháp (35%)</string>
@@ -977,4 +979,23 @@
     <string name="level_rules_pronunciation_body" formatted="false">Điểm = 100 × độ tin cậy nhận giọng trung bình − 30 × (tỷ lệ lượt nghe chưa rõ).\nĐây là ước lượng từ bộ nhận dạng giọng nói của điện thoại, không chấm từng âm. Chỗ ồn hoặc mic kém có thể làm điểm thấp.</string>
     <string name="level_rules_labels_title" formatted="false">Xếp loại</string>
     <string name="level_rules_labels_body" formatted="false">• 90 đến 100: Xuất sắc\n• 80 đến 89: Rất tốt\n• 65 đến 79: Tốt\n• 50 đến 64: Khá\n• Dưới 50: Cần cố gắng</string>
+
+    <!-- Màn Tất cả chủ đề -->
+    <string name="home_topics_see_all">Xem tất cả ›</string>
+    <string name="topics_title">Tất cả chủ đề</string>
+    <string name="topics_search_hint">Tìm chủ đề (tiếng Anh)</string>
+    <string name="topics_filter_level">Trình độ</string>
+    <string name="topics_filter_goal">Mục tiêu</string>
+    <string name="topics_all">Tất cả</string>
+    <string name="topics_count">%1$d chủ đề</string>
+    <string name="topics_sort_button">Sắp xếp: %1$s ▾</string>
+    <string name="topics_sort_easy">Dễ đến khó</string>
+    <string name="topics_sort_hard">Khó đến dễ</string>
+    <string name="topics_sort_name">Tên A đến Z</string>
+    <string name="topics_sort_short">Ngắn trước</string>
+    <string name="topics_row_meta">%1$s · %2$s phút · %3$s</string>
+    <string name="topics_not_counted">Không tính vào tiến độ lên trình độ</string>
+    <string name="topics_loading">Đang tải chủ đề…</string>
+    <string name="topics_empty">Không có chủ đề nào khớp. Thử bỏ bớt bộ lọc.</string>
+    <string name="topics_error">%1$s\nChạm để thử lại.</string>
 </resources>

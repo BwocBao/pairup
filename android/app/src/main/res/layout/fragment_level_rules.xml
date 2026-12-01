@@ -92,6 +92,14 @@
 
             <TextView
                 style="@style/PairUpRulesHeading"
+                android:text="@string/level_rules_limits_title" />
+
+            <TextView
+                style="@style/PairUpRulesBody"
+                android:text="@string/level_rules_limits_body" />
+
+            <TextView
+                style="@style/PairUpRulesHeading"
                 android:text="@string/level_rules_total_title" />
 
             <TextView

@@ -100,6 +100,9 @@ public class HomeFragment extends Fragment {
             }
         });
 
+        view.findViewById(R.id.tv_home_topics_all).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_home_to_topics));
+
         view.findViewById(R.id.tv_home_goal_edit).setOnClickListener(v ->
                 Navigation.findNavController(v)
                         .navigate(R.id.action_homeFragment_to_todayGoalFragment));
