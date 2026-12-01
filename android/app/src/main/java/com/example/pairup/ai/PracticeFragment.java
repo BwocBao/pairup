@@ -42,6 +42,7 @@ import com.example.pairup.core.SettingsPrefs;
 import com.example.pairup.network.ApiModels.AiHintSuggestion;
 import com.example.pairup.network.ApiModels.AiScenario;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -97,6 +98,8 @@ public class PracticeFragment extends Fragment {
     private boolean startDialogShown;
     private boolean limitDialogShown;
 
+    private LinearLayout llHistory;
+    private int shownHistoryVersion;
     private TextView tvTimer;
     private TextView tvAiMessage;
     private TextView tvIdleHint;
@@ -177,6 +180,9 @@ public class PracticeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         tvTimer = view.findViewById(R.id.tv_timer);
+        llHistory = view.findViewById(R.id.ll_history);
+        shownHistoryVersion = 0;      // view mới thì vẽ lại từ đầu
+        openingShown = false;
         tvAiMessage = view.findViewById(R.id.tv_ai_message);
         tvIdleHint = view.findViewById(R.id.tv_idle_hint);
         tvAnswerTitle = view.findViewById(R.id.tv_answer_title);
@@ -346,8 +352,16 @@ public class PracticeFragment extends Fragment {
         }
         if (m.status == AiPracticeViewModel.Model.ACTIVE && !openingShown) {
             openingShown = true;
-            lastAiLine = m.openingLine == null ? "" : m.openingLine;
+            lastAiLine = m.aiLine;
             bindAiLine(tvAiMessage, lastAiLine, true);
+        }
+        if (m.historyVersion != shownHistoryVersion) {
+            boolean firstDraw = shownHistoryVersion == 0;
+            shownHistoryVersion = m.historyVersion;
+            renderHistory(m.history);
+            if (firstDraw) {
+                scrollToBottom();     // vừa vào buổi tiếp tục: đứng ở cuối cuộc trò chuyện
+            }
         }
         if (state == State.THINKING && !m.waiting) {
             // hết chờ: gia sư đáp xong (hoặc lỗi, bị ngắt giữa chừng); có chữ rồi thì coi như đã đáp
@@ -366,6 +380,38 @@ public class PracticeFragment extends Fragment {
         if (state == State.THINKING || state == State.FEEDBACK) {
             scrollToBottom();
         }
+    }
+
+    /** Vẽ phần hội thoại đã qua phía trên câu gia sư đang chờ trả lời. */
+    private void renderHistory(@NonNull List<ConversationHistory.Entry> entries) {
+        llHistory.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (ConversationHistory.Entry entry : entries) {
+            View row = inflater.inflate(R.layout.item_ai_turn, llHistory, false);
+            row.findViewById(R.id.ll_turn_user).setVisibility(entry.learnerText.isEmpty() ? View.GONE : View.VISIBLE);
+            ((TextView) row.findViewById(R.id.tv_turn_user)).setText(entry.learnerText);
+
+            TutorCorrection c = entry.correction;
+            row.findViewById(R.id.ll_turn_correction).setVisibility(c == null ? View.GONE : View.VISIBLE);
+            if (c != null) {
+                ((TextView) row.findViewById(R.id.tv_turn_corrected)).setText(getString(R.string.practice_correction_should_say, c.getCorrected()));
+                TextView note = row.findViewById(R.id.tv_turn_note);
+                note.setText(c.getExplanation());
+                note.setVisibility(c.getExplanation().isEmpty() ? View.GONE : View.VISIBLE);
+            }
+
+            TextView ai = row.findViewById(R.id.tv_turn_ai);
+            ai.setVisibility(entry.aiText.isEmpty() ? View.GONE : View.VISIBLE);
+            bindAiLine(ai, entry.aiText, true);
+            ai.setOnClickListener(v -> replayWhenHidden(entry.aiText));
+            llHistory.addView(row);
+        }
+    }
+
+    @Override
+    public void onPause() {
+        viewModel.rememberClock();
+        super.onPause();
     }
 
     // ------------------------------------------------------------------ nghe và gửi
@@ -409,6 +455,7 @@ public class PracticeFragment extends Fragment {
         cancelRequested = false;
         tts.stop();
         state = State.LISTENING;
+        viewModel.archiveExchange();
         lastConfidence = null;
         speechTimer.reset();
         spokenSeconds = 0d;
@@ -418,6 +465,7 @@ public class PracticeFragment extends Fragment {
         wvAudio.reset();
         viewModel.clearHints();
         updateUi();
+        scrollToBottom();
         speech.start();
     }
 
@@ -668,6 +716,8 @@ public class PracticeFragment extends Fragment {
     /** Bản debug: giả lập kết quả nhận dạng giọng nói để test luồng xác nhận. */
     private void simulateTranscript(@NonNull String text) {
         tts.stop();
+        state = State.CONFIRMING;
+        viewModel.archiveExchange();
         bindAiLine(tvAiMessage, lastAiLine, true);
         tvAnswerTitle.setText(R.string.practice_said_title);
         tvAnswerText.setText(text);
@@ -675,6 +725,7 @@ public class PracticeFragment extends Fragment {
         spokenSeconds = 4d;
         state = State.CONFIRMING;
         updateUi();
+        scrollToBottom();
     }
 
     private void scrollToBottom() {
@@ -730,6 +781,7 @@ public class PracticeFragment extends Fragment {
             if (isViewAlive() && state == State.LISTENING) {
                 speechTimer.onPartial(text, SystemClock.elapsedRealtime());
                 tvAnswerText.setText(text);
+                scrollToBottom();
             }
         }
 
@@ -751,6 +803,7 @@ public class PracticeFragment extends Fragment {
             tvAnswerText.setText(said);
             state = State.CONFIRMING;
             updateUi();
+            scrollToBottom();
         }
 
         @Override

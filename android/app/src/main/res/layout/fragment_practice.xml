@@ -126,6 +126,14 @@
                         android:src="@drawable/ic_practice_robot" />
                 </FrameLayout>
 
+                <!-- Hội thoại đã qua (gồm cả buổi trước khi bấm Tiếp tục) -->
+                <LinearLayout
+                    android:id="@+id/ll_history"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical" />
+
                 <TextView
                     android:id="@+id/tv_ai_message"
                     android:layout_width="wrap_content"

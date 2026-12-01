@@ -1,6 +1,8 @@
 package com.example.pairup.ai;
 
 import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -19,7 +21,9 @@ import com.example.pairup.data.ChatRealtime;
 import com.example.pairup.network.ApiModels.AiEvent;
 import com.example.pairup.network.ApiModels.AiHintSuggestion;
 import com.example.pairup.network.ApiModels.AiSession;
+import com.example.pairup.network.ApiModels.AiSessionDetail;
 import com.example.pairup.network.ApiModels.AiSessionPage;
+import com.example.pairup.network.ApiModels.AiTurn;
 import com.example.pairup.network.ApiModels.StartedAiSession;
 import com.example.pairup.network.ApiModels.WsError;
 
@@ -41,6 +45,10 @@ public class AiPracticeViewModel extends AndroidViewModel implements ChatRealtim
     static final long REPLY_TIMEOUT_MS = 45_000L;
     private static final long HINT_TIMEOUT_MS = 20_000L;
     private static final String CORRECTION_IMMEDIATE = "IMMEDIATE";
+    /** Đồng hồ của từng buổi lúc rời màn, để buổi tiếp tục chạy tiếp từ đó. */
+    private static final String CLOCK_PREFS = "ai_practice_clock";
+    /** Số buổi cũ tối đa ghép lại khi một cuộc trò chuyện được tiếp tục nhiều lần. */
+    private static final int MAX_CHAIN = 5;
 
     /** Trạng thái hiển thị; mọi trường chỉ được sửa ở main thread rồi {@code publish()}. */
     public static final class Model {
@@ -60,6 +68,11 @@ public class AiPracticeViewModel extends AndroidViewModel implements ChatRealtim
         public int remainingToday;
         /** Mốc {@link SystemClock#elapsedRealtime()} lúc bắt đầu buổi (đồng hồ ở góc màn hình). */
         public long startedAtElapsed;
+        /** Câu gia sư nói ngay trước lượt hiện tại (bong bóng đang trả lời). */
+        public String aiLine = "";
+        /** Hội thoại đã qua (gồm cả buổi cũ khi tiếp tục); {@code historyVersion} đổi thì màn vẽ lại. */
+        public final List<ConversationHistory.Entry> history = new ArrayList<>();
+        public int historyVersion;
         /** Số lượt người học đã gửi trong buổi này. */
         public int turnCount;
         /** Đang chờ gia sư đáp (đang nghĩ hoặc đang đáp từng câu). */
@@ -244,11 +257,93 @@ public class AiPracticeViewModel extends AndroidViewModel implements ChatRealtim
         state.suggestedPhrases = started.suggestedPhrases == null ? Collections.emptyList() : started.suggestedPhrases;
         state.remainingToday = started.remainingToday;
         state.startedAtElapsed = SystemClock.elapsedRealtime();
+        state.aiLine = started.openingLine == null ? "" : started.openingLine;
+        if (resumeSessionId != null) {
+            long startedAt = state.startedAtElapsed;
+            state.startedAtElapsed = startedAt - rememberedSeconds(resumeSessionId) * 1000L;
+            loadPrevious(resumeSessionId, startedAt, new ArrayList<>(), new ArrayList<>());
+        }
         state.correctionEnabled = started.session.correctionMode == null || CORRECTION_IMMEDIATE.equals(started.session.correctionMode);
         publish();
         if (started.openingLine != null && !started.openingLine.trim().isEmpty()) {
             speak.setValue(new Event<>(started.openingLine));
         }
+    }
+
+    // ------------------------------------------------------------------ nối với buổi cũ
+
+    /** Tải ngược chuỗi buổi cũ (mới đến cũ), rồi ghép thành một hội thoại và chạy tiếp đồng hồ. */
+    private void loadPrevious(@NonNull String sessionId, long startedAt, @NonNull List<AiSession> chain, @NonNull List<AiTurn> turns) {
+        repository.sessionDetail(sessionId, new AuthRepository.Callback<AiSessionDetail>() {
+            @Override
+            public void onSuccess(AiSessionDetail detail) {
+                if (detail == null || detail.session == null) {
+                    showPrevious(startedAt, chain, turns);
+                    return;
+                }
+                chain.add(detail.session);
+                if (detail.turns != null) {
+                    turns.addAll(0, detail.turns);
+                }
+                if (detail.session.resumedFromId != null && chain.size() < MAX_CHAIN) {
+                    loadPrevious(detail.session.resumedFromId, startedAt, chain, turns);
+                } else {
+                    showPrevious(startedAt, chain, turns);
+                }
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                // buổi cũ hơn đã bị xóa, hoặc mất mạng: hiện phần đã tải được
+                showPrevious(startedAt, chain, turns);
+                if (chain.isEmpty()) {
+                    message.setValue(new Event<>(errorMessage));
+                }
+            }
+        });
+    }
+
+    private void showPrevious(long startedAt, @NonNull List<AiSession> chain, @NonNull List<AiTurn> turns) {
+        if (chain.isEmpty()) {
+            return;
+        }
+        state.startedAtElapsed = startedAt - ConversationHistory.secondsBefore(chain, this::rememberedSeconds) * 1000L;
+        state.history.addAll(0, ConversationHistory.fromTurns(turns, state.openingLine));
+        state.historyVersion++;
+        publish();
+    }
+
+    private long rememberedSeconds(@Nullable String sessionId) {
+        return sessionId == null ? 0L : clockPrefs().getLong(sessionId, 0L);
+    }
+
+    /** Ghi lại đồng hồ đang hiện (gọi khi rời màn và khi kết thúc buổi). */
+    public void rememberClock() {
+        if (state.sessionId != null && state.startedAtElapsed != 0L) {
+            long seconds = Math.max(0L, (SystemClock.elapsedRealtime() - state.startedAtElapsed) / 1000L);
+            clockPrefs().edit().putLong(state.sessionId, seconds).apply();
+        }
+    }
+
+    private SharedPreferences clockPrefs() {
+        return getApplication().getSharedPreferences(CLOCK_PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** Sắp nói câu mới: đưa lượt vừa xong lên phần hội thoại đã qua. Gọi nhiều lần chỉ chuyển một lần. */
+    public void archiveExchange() {
+        if (state.waiting || state.reply.isEmpty() || state.lastUserText.isEmpty()) {
+            return;
+        }
+        if (!state.aiLine.isEmpty()) {
+            state.history.add(ConversationHistory.Entry.tutor(state.aiLine));
+        }
+        state.history.add(ConversationHistory.Entry.learner(state.lastUserText, state.correctionEnabled ? state.correction : null));
+        state.aiLine = state.reply;
+        state.reply = "";
+        state.lastUserText = "";
+        state.correction = null;
+        state.historyVersion++;
+        publish();
     }
 
     private void failStart(@NonNull String errorMessage) {
@@ -389,8 +484,22 @@ public class AiPracticeViewModel extends AndroidViewModel implements ChatRealtim
 
     private void finishEnding(@NonNull String sessionId, int turns) {
         cancelReplyTimeout();
+        rememberClock();
         if (turns > 0) {
             openResult.setValue(new Event<>(sessionId));
+        } else if (resumeSessionId != null) {
+            // Tiếp tục mà chưa nói câu nào: xóa buổi rỗng, nếu không server coi buổi cũ "đã được tiếp tục" và mất nút Tiếp tục.
+            repository.deleteSession(sessionId, new AuthRepository.Callback<Void>() {
+                @Override
+                public void onSuccess(Void data) {
+                    exit.setValue(new Event<>(true));
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    exit.setValue(new Event<>(true));
+                }
+            });
         } else {
             exit.setValue(new Event<>(true));
         }
