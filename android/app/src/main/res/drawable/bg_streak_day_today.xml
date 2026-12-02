@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ngày hôm nay trong lịch Chuỗi ngày luyện: vòng tròn cam bao quanh số ngày (số vẫn tô cam). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <stroke
+        android:width="2dp"
+        android:color="@color/streak_today" />
+</shape>

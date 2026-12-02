@@ -209,6 +209,7 @@ public class StreakFragment extends Fragment {
         int white = ContextCompat.getColor(requireContext(), R.color.white);
         int todayColor = ContextCompat.getColor(requireContext(), R.color.streak_today);
         Drawable doneCircle = ContextCompat.getDrawable(requireContext(), R.drawable.bg_streak_day_done);
+        Drawable todayRing = ContextCompat.getDrawable(requireContext(), R.drawable.bg_streak_day_today);
 
         for (int row = 0; row < CALENDAR_ROWS; row++) {
             LinearLayout rowView = new LinearLayout(requireContext());
@@ -225,10 +226,14 @@ public class StreakFragment extends Fragment {
                 if (dayOfMonth >= 1 && dayOfMonth <= dayCount) {
                     LocalDate date = month.atDay(dayOfMonth);
                     boolean isToday = date.equals(today);
-                    // Hôm nay tô cam và không tô nền hồng: cam trên hồng khó đọc, màu cam đã đủ nổi bật.
+                    // Hôm nay: số cam + vòng tròn cam để ô ngày có khung rõ ràng, không bị cảm giác
+                    // "số nằm lệch" khi so với các số trắng bên cạnh. Không tô nền hồng cho hôm nay
+                    // vì cam trên hồng khó đọc.
+                    Drawable background = isToday
+                            ? todayRing
+                            : (practicedDays.contains(date) ? doneCircle : null);
                     TextView number = dayNumber(dayOfMonth, numberTypeface,
-                            isToday ? todayColor : white,
-                            doneCircle, !isToday && practicedDays.contains(date));
+                            isToday ? todayColor : white, background);
                     cell.addView(number, new FrameLayout.LayoutParams(
                             dp(CIRCLE_SIZE_DP), dp(CIRCLE_SIZE_DP), Gravity.CENTER));
                 }
@@ -240,17 +245,17 @@ public class StreakFragment extends Fragment {
 
     @NonNull
     private TextView dayNumber(int dayOfMonth, @NonNull Typeface typeface, int color,
-                               @NonNull Drawable doneCircle, boolean practiced) {
+                               @Nullable Drawable background) {
         TextView number = new TextView(requireContext());
         number.setText(String.valueOf(dayOfMonth));
         number.setGravity(Gravity.CENTER);
         number.setTextColor(color);
         number.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         number.setTypeface(typeface);
-        if (practiced) {
-            number.setBackground(doneCircle.getConstantState() == null
-                    ? doneCircle
-                    : doneCircle.getConstantState().newDrawable().mutate());
+        if (background != null) {
+            number.setBackground(background.getConstantState() == null
+                    ? background
+                    : background.getConstantState().newDrawable().mutate());
         }
         return number;
     }

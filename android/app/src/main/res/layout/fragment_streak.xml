@@ -201,8 +201,7 @@
                     android:layout_width="12dp"
                     android:layout_height="12dp"
                     android:layout_marginStart="16dp"
-                    android:background="@drawable/bg_streak_legend_dot"
-                    android:backgroundTint="@color/streak_today" />
+                    android:background="@drawable/bg_streak_day_today" />
 
                 <TextView
                     android:layout_width="wrap_content"
