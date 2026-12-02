@@ -405,7 +405,6 @@
     <color name="practice_avatar_halo">#73B292E9</color>
     <color name="practice_avatar_start">#E58B5CF6</color>
     <color name="practice_avatar_end">#E5EC4899</color>
-    <color name="practice_finish_button">#FFFF2424</color>
     <color name="practice_result_card">#FF2A2869</color>
     <color name="practice_result_stroke">#FF5B50D6</color>
     <color name="practice_vocab_chip">#FF7C3AED</color>

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Nút "Kết thúc" ở góc phải màn luyện - Figma 421:3477 (#FF2424) -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/practice_finish_button" />
-    <corners android:radius="5dp" />
-</shape>

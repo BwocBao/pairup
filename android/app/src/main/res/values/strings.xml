@@ -845,7 +845,6 @@
     <string name="practice_topic_scenario">TÌNH HUỐNG</string>
     <string name="practice_topic_start">Bắt đầu luyện</string>
     <string name="practice_close">Đóng</string>
-    <string name="practice_finish">Kết thúc</string>
     <string name="practice_timer">%1$02d : %2$02d</string>
     <string name="practice_idle_hint">Trả lời bằng tiếng Anh, khoảng 20-30 giây</string>
     <string name="practice_mic_start">Bấm để bắt đầu nói</string>

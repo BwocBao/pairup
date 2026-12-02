@@ -119,7 +119,6 @@ public class PracticeFragment extends Fragment {
     private View btnConfirm;
     private View btnRetry;
     private View btnReplay;
-    private View btnFinish;
     private FrameLayout btnMic;
     private ImageView ivMic;
     private WaveformView wvAudio;
@@ -201,7 +200,6 @@ public class PracticeFragment extends Fragment {
         btnConfirm = view.findViewById(R.id.btn_confirm);
         btnRetry = view.findViewById(R.id.btn_retry);
         btnReplay = view.findViewById(R.id.btn_replay);
-        btnFinish = view.findViewById(R.id.btn_finish);
         btnMic = view.findViewById(R.id.btn_mic);
         ivMic = view.findViewById(R.id.iv_mic);
         wvAudio = view.findViewById(R.id.wv_audio);
@@ -238,7 +236,6 @@ public class PracticeFragment extends Fragment {
 
         ImageButton close = view.findViewById(R.id.btn_close);
         close.setOnClickListener(v -> showFinishDialog());
-        btnFinish.setOnClickListener(v -> showFinishDialog());
         btnMic.setOnClickListener(v -> onMicClicked());
         if (com.example.pairup.BuildConfig.DEBUG) {
             // Bản debug: giữ micro để mô phỏng một câu đã nhận dạng, test luồng xác nhận/sửa lỗi
@@ -463,7 +460,7 @@ public class PracticeFragment extends Fragment {
         tvAnswerTitle.setText(R.string.practice_listening_title);
         tvAnswerText.setText("");
         wvAudio.reset();
-        viewModel.clearHints();
+        // Giữ nguyên gợi ý "Tôi nên nói gì?" trong lúc ghi âm để người học vẫn đọc được.
         updateUi();
         scrollToBottom();
         speech.start();
@@ -537,7 +534,6 @@ public class PracticeFragment extends Fragment {
             tvCorrectionNote.setVisibility(correction.getExplanation().isEmpty() ? View.GONE : View.VISIBLE);
         }
 
-        btnFinish.setVisibility(m.turnCount > 0 ? View.VISIBLE : View.GONE);
         bindHints(m, state == State.IDLE || feedback);
 
         btnMic.setEnabled(ready);
@@ -613,13 +609,17 @@ public class PracticeFragment extends Fragment {
         }
     }
 
-    /** Nút "Tôi nên nói gì?" và danh sách gợi ý (chạm một câu để nghe). */
+    /**
+     * Nút "Tôi nên nói gì?" và danh sách gợi ý (chạm một câu để nghe). Nút chỉ hiện khi đang rảnh
+     * (chờ nói hoặc vừa nghe phản hồi), còn danh sách gợi ý vẫn giữ trong lúc ghi âm / xác nhận để
+     * người học đọc theo; gợi ý tự mất khi gửi câu trả lời (ViewModel xoá ở lượt mới).
+     */
     private void bindHints(@NonNull AiPracticeViewModel.Model m, boolean canAsk) {
         btnSuggest.setVisibility(canAsk && m.status == AiPracticeViewModel.Model.ACTIVE ? View.VISIBLE : View.GONE);
         btnSuggest.setEnabled(!m.hintLoading);
         btnSuggest.setText(m.hintLoading ? R.string.practice_hint_loading : R.string.practice_hint_button);
 
-        boolean show = canAsk && !m.hints.isEmpty();
+        boolean show = m.status == AiPracticeViewModel.Model.ACTIVE && !m.hints.isEmpty();
         llHints.setVisibility(show ? View.VISIBLE : View.GONE);
         llHintItems.removeAllViews();
         if (!show) {

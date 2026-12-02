@@ -44,22 +44,6 @@
                 android:paddingStart="48dp"
                 android:paddingEnd="48dp"
                 tools:text="Ordering food" />
-
-            <TextView
-                android:id="@+id/btn_finish"
-                android:layout_width="69dp"
-                android:layout_height="30dp"
-                android:layout_gravity="end|center_vertical"
-                android:background="@drawable/bg_practice_finish"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/inter_bold"
-                android:gravity="center"
-                android:text="@string/practice_finish"
-                android:textColor="@color/white"
-                android:textSize="11sp"
-                android:visibility="gone"
-                tools:visibility="visible" />
         </FrameLayout>
 
         <TextView
