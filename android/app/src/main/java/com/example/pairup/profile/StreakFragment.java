@@ -39,16 +39,17 @@ import java.util.Set;
 /**
  * Màn Chuỗi ngày luyện - Figma 287:919.
  *
- * <p>Hiện chuỗi ngày hiện tại, kỷ lục, lịch tháng (ngày đã luyện tô hồng, hôm nay là ngọn lửa)
- * và lời nhắc luyện thêm để giữ chuỗi. Số liệu lấy từ {@code GET /api/progress} dùng chung với
- * màn Tiến bộ và màn Hồ sơ; lịch dựng từ biểu đồ 90 ngày nên các tháng cũ hơn không có dấu.</p>
+ * <p>Hiện chuỗi ngày hiện tại, kỷ lục, lịch tháng (ngày đã luyện tô hồng, hôm nay có ngọn lửa
+ * nhỏ cạnh số ngày) và lời nhắc luyện thêm để giữ chuỗi. Số liệu lấy từ {@code GET /api/progress}
+ * dùng chung với màn Tiến bộ và màn Hồ sơ; lịch dựng từ biểu đồ 90 ngày nên các tháng cũ hơn
+ * không có dấu.</p>
  */
 public class StreakFragment extends Fragment {
 
     private static final int CELL_HEIGHT_DP = 38;
     private static final int CIRCLE_SIZE_DP = 30;
-    private static final int FLAME_WIDTH_DP = 16;
-    private static final int FLAME_HEIGHT_DP = 21;
+    private static final int FLAME_WIDTH_DP = 12;
+    private static final int FLAME_HEIGHT_DP = 16;
     private static final int CALENDAR_ROWS = 6;
 
     private ProgressViewModel viewModel;
@@ -203,7 +204,7 @@ public class StreakFragment extends Fragment {
         buildCalendar(displayedMonth);
     }
 
-    /** 6 hàng x 7 ô, thứ hai ở cột đầu; hôm nay là ngọn lửa, ngày đã luyện là chấm hồng. */
+    /** 6 hàng x 7 ô, thứ hai ở cột đầu; ngày đã luyện là chấm hồng, hôm nay có thêm ngọn lửa. */
     private void buildCalendar(@NonNull YearMonth month) {
         calendar.removeAllViews();
         int offset = month.atDay(1).getDayOfWeek().getValue() - 1;
@@ -226,31 +227,63 @@ public class StreakFragment extends Fragment {
 
                 if (dayOfMonth >= 1 && dayOfMonth <= dayCount) {
                     LocalDate date = month.atDay(dayOfMonth);
+                    boolean practiced = practicedDays.contains(date);
                     if (date.equals(today)) {
-                        ImageView flame = new ImageView(requireContext());
-                        flame.setImageResource(R.drawable.ic_streak_flame_small);
-                        cell.addView(flame, new FrameLayout.LayoutParams(
-                                dp(FLAME_WIDTH_DP), dp(FLAME_HEIGHT_DP), Gravity.CENTER));
+                        cell.addView(todayCell(dayOfMonth, numberTypeface, white, doneCircle, practiced),
+                                new FrameLayout.LayoutParams(
+                                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                                        dp(CIRCLE_SIZE_DP), Gravity.CENTER));
                     } else {
-                        TextView number = new TextView(requireContext());
-                        number.setText(String.valueOf(dayOfMonth));
-                        number.setGravity(Gravity.CENTER);
-                        number.setTextColor(white);
-                        number.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                        number.setTypeface(numberTypeface);
-                        if (practicedDays.contains(date)) {
-                            number.setBackground(doneCircle.getConstantState() == null
-                                    ? doneCircle
-                                    : doneCircle.getConstantState().newDrawable().mutate());
-                        }
-                        cell.addView(number, new FrameLayout.LayoutParams(
-                                dp(CIRCLE_SIZE_DP), dp(CIRCLE_SIZE_DP), Gravity.CENTER));
+                        cell.addView(dayNumber(dayOfMonth, numberTypeface, white, doneCircle, practiced),
+                                new FrameLayout.LayoutParams(
+                                        dp(CIRCLE_SIZE_DP), dp(CIRCLE_SIZE_DP), Gravity.CENTER));
                     }
                 }
                 rowView.addView(cell);
             }
             calendar.addView(rowView);
         }
+    }
+
+    /**
+     * Ô "hôm nay": vẫn hiện số ngày như mọi ô, thêm ngọn lửa nhỏ bên cạnh để đánh dấu. Trước đây
+     * ngọn lửa thay chỗ số ngày nên ngày hôm nay nhìn như bị che mất.
+     */
+    @NonNull
+    private View todayCell(int dayOfMonth, @NonNull Typeface typeface, int color,
+                           @NonNull Drawable doneCircle, boolean practiced) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+
+        TextView number = dayNumber(dayOfMonth, typeface, color, doneCircle, practiced);
+        row.addView(number, new LinearLayout.LayoutParams(dp(CIRCLE_SIZE_DP), dp(CIRCLE_SIZE_DP)));
+
+        ImageView flame = new ImageView(requireContext());
+        flame.setImageResource(R.drawable.ic_streak_flame_small);
+        flame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams flameParams =
+                new LinearLayout.LayoutParams(dp(FLAME_WIDTH_DP), dp(FLAME_HEIGHT_DP));
+        flameParams.setMarginStart(dp(1));
+        row.addView(flame, flameParams);
+        return row;
+    }
+
+    @NonNull
+    private TextView dayNumber(int dayOfMonth, @NonNull Typeface typeface, int color,
+                               @NonNull Drawable doneCircle, boolean practiced) {
+        TextView number = new TextView(requireContext());
+        number.setText(String.valueOf(dayOfMonth));
+        number.setGravity(Gravity.CENTER);
+        number.setTextColor(color);
+        number.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        number.setTypeface(typeface);
+        if (practiced) {
+            number.setBackground(doneCircle.getConstantState() == null
+                    ? doneCircle
+                    : doneCircle.getConstantState().newDrawable().mutate());
+        }
+        return number;
     }
 
     @NonNull
