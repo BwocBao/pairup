@@ -630,7 +630,7 @@
     <plurals name="continue_practice_turns">
         <item quantity="other">%1$d lượt nói</item>
     </plurals>
-    <string name="home_avatar_description">Ảnh đại diện</string>
+    <string name="home_avatar_open_profile">Mở hồ sơ</string>
 
     <!-- Màn Chuỗi ngày luyện (Figma 287:919) -->
     <string name="streak_title">Chuỗi ngày luyện</string>

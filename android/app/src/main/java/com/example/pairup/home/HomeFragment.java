@@ -103,6 +103,10 @@ public class HomeFragment extends Fragment {
         view.findViewById(R.id.tv_home_topics_all).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_home_to_topics));
 
+        // Chạm ảnh đại diện ở đầu trang: sang tab Hồ sơ (giống chạm tab Hồ sơ ở thanh dưới).
+        avatar.setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.profileFragment));
+
         view.findViewById(R.id.tv_home_goal_edit).setOnClickListener(v ->
                 Navigation.findNavController(v)
                         .navigate(R.id.action_homeFragment_to_todayGoalFragment));
