@@ -118,14 +118,15 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Bật font padding: dấu của "Ế"/"Ổ" vượt ascent nên sẽ bị cắt nếu tắt; bớt 2dp lề trên để bù -->
             <TextView
                 android:id="@+id/tv_call_summary_rate_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="18dp"
                 android:fontFamily="@font/inter_bold"
                 android:gravity="center"
-                android:includeFontPadding="false"
+                android:includeFontPadding="true"
                 android:paddingHorizontal="20dp"
                 android:text="@string/call_summary_rate_title"
                 android:textColor="@color/call_summary_card_stroke"
