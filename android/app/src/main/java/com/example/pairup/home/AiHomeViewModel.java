@@ -30,11 +30,14 @@ public class AiHomeViewModel extends AndroidViewModel {
     private final AiRepository repository = new AiRepository();
 
     private final MutableLiveData<List<HomeTopic>> topics = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<List<HomeTopic>> catalogTopics = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<AiSession> resumable = new MutableLiveData<>();
     private final MutableLiveData<Event<String>> message = new MutableLiveData<>();
 
     private boolean errorShown;
+    private boolean catalogLoaded;
     private int topicsSeq;
+    private int catalogSeq;
     private int sessionsSeq;
 
     public AiHomeViewModel(@NonNull Application application) {
@@ -44,6 +47,41 @@ public class AiHomeViewModel extends AndroidViewModel {
 
     public LiveData<List<HomeTopic>> getTopics() {
         return topics;
+    }
+
+    /**
+     * Toàn bộ danh mục chủ đề (mọi mức khó), chỉ tải khi màn Mục tiêu hôm nay cần chia 3 hàng
+     * Easy / Medium / Hard. Danh sách gợi ý chỉ có 10 chủ đề và có thể thiếu hẳn một mức khó,
+     * nên màn Mục tiêu dùng thêm danh mục đầy đủ để hàng nào cũng có chủ đề.
+     */
+    public LiveData<List<HomeTopic>> getCatalogTopics() {
+        return catalogTopics;
+    }
+
+    /** Tải danh mục đầy đủ một lần; lỗi mạng thì im lặng và cho phép thử lại lần mở sau. */
+    public void loadCatalog() {
+        if (catalogLoaded) {
+            return;
+        }
+        catalogLoaded = true;
+        final int request = ++catalogSeq;
+        repository.searchScenarios(null, null, new AuthRepository.Callback<List<AiScenario>>() {
+            @Override
+            public void onSuccess(List<AiScenario> data) {
+                if (request != catalogSeq) {
+                    return;
+                }
+                AiScenarios.remember(data);
+                catalogTopics.setValue(AiScenarios.toHomeTopics(data));
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                if (request == catalogSeq) {
+                    catalogLoaded = false;
+                }
+            }
+        });
     }
 
     /** Buổi để tiếp tục; null nếu không có (thẻ "Tiếp tục buổi trước" ẩn). */

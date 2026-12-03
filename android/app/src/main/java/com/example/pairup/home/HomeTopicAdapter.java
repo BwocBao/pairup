@@ -25,10 +25,21 @@ class HomeTopicAdapter extends RecyclerView.Adapter<HomeTopicAdapter.TopicViewHo
 
     private List<HomeTopic> topics;
     private final Listener listener;
+    private final boolean showLevelBadge;
 
     HomeTopicAdapter(@NonNull List<HomeTopic> topics, @NonNull Listener listener) {
+        this(topics, listener, true);
+    }
+
+    /**
+     * @param showLevelBadge true khi các chủ đề khác mức khó nằm chung một dải (Trang chủ);
+     *                       false khi mỗi dải đã là một mức khó (Mục tiêu hôm nay) để khỏi lặp nhãn.
+     */
+    HomeTopicAdapter(@NonNull List<HomeTopic> topics, @NonNull Listener listener,
+                     boolean showLevelBadge) {
         this.topics = topics;
         this.listener = listener;
+        this.showLevelBadge = showLevelBadge;
     }
 
     void setTopics(@NonNull List<HomeTopic> newTopics) {
@@ -41,7 +52,7 @@ class HomeTopicAdapter extends RecyclerView.Adapter<HomeTopicAdapter.TopicViewHo
     public TopicViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_home_topic, parent, false);
-        return new TopicViewHolder(view);
+        return new TopicViewHolder(view, showLevelBadge);
     }
 
     @Override
@@ -61,12 +72,13 @@ class HomeTopicAdapter extends RecyclerView.Adapter<HomeTopicAdapter.TopicViewHo
         private final TextView name;
         private final TextView minutes;
 
-        TopicViewHolder(@NonNull View itemView) {
+        TopicViewHolder(@NonNull View itemView, boolean showLevelBadge) {
             super(itemView);
             image = itemView.findViewById(R.id.iv_home_topic_image);
             level = itemView.findViewById(R.id.tv_home_topic_level);
             name = itemView.findViewById(R.id.tv_home_topic_name);
             minutes = itemView.findViewById(R.id.tv_home_topic_minutes);
+            level.setVisibility(showLevelBadge ? View.VISIBLE : View.GONE);
         }
 
         void bind(@NonNull HomeTopic topic, @NonNull Listener listener) {

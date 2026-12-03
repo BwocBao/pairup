@@ -659,6 +659,13 @@
     <string name="goal_with_ai">Với gia sư AI</string>
     <string name="goal_with_people">Với người</string>
     <string name="goal_ai_suggestion">Gia sư AI gợi ý</string>
+    <string name="goal_level_easy">EASY</string>
+    <string name="goal_level_medium">MEDIUM</string>
+    <string name="goal_level_hard">HARD</string>
+    <string name="goal_level_easy_hint">Khởi động nhẹ nhàng</string>
+    <string name="goal_level_medium_hint">Thử thách vừa sức</string>
+    <string name="goal_level_hard_hint">Thử thách nâng cao</string>
+    <string name="goal_level_empty">Chưa có chủ đề phù hợp</string>
     <string name="goal_ai_expand">Xem chi tiết số phút theo chủ đề</string>
     <string name="goal_people_expand">Xem chi tiết đã luyện với ai</string>
     <string name="goal_people_session">%1$s - %2$s</string>

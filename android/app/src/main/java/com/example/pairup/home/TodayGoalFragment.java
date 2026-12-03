@@ -23,8 +23,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.pairup.R;
 import com.example.pairup.core.ui.RingProgressView;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Màn Mục tiêu hôm nay - Figma 299:2085 (Đang đạt), 299:2390 (Chưa đạt), 299:2199 (Đã đạt).
@@ -35,19 +40,24 @@ import java.util.List;
  *
  * <p>Trạng thái "Đã đạt" có thêm khối "Hôm nay bạn đã luyện" (Figma còn thiếu) để vẫn thấy số phút luyện với gia sư AI và với người. Cả hai thẻ đều bấm
  * được để xổ chi tiết: thẻ AI theo chủ đề, thẻ với người theo từng người (tên, giờ, thời lượng). Chưa nối: danh sách "bạn luyện đang online" (server chưa
- * có trạng thái online nên thẻ đó bị ẩn). Chủ đề gợi ý lấy từ gia sư AI qua {@link AiHomeViewModel}.</p>
+ * có trạng thái online nên thẻ đó bị ẩn). Chủ đề gợi ý lấy từ gia sư AI qua {@link AiHomeViewModel},
+ * chia thành ba dải lướt ngang riêng theo độ khó Easy / Medium / Hard; dải nào thiếu chủ đề trong
+ * danh sách gợi ý thì bổ sung từ toàn bộ danh mục để vẫn có thẻ để lướt.</p>
  */
 public class TodayGoalFragment extends Fragment {
 
     private GoalViewModel viewModel;
     private AiHomeViewModel aiViewModel;
-    @Nullable
-    private HomeTopicAdapter recommendationAdapter;
     private FrameLayout contentContainer;
     @Nullable
     private GoalSummary summary;
     private boolean aiDetailExpanded;
     private boolean peopleDetailExpanded;
+
+    /** Gợi ý cá nhân hóa (tối đa 10 chủ đề) và toàn bộ danh mục, gộp lại cho 3 hàng độ khó. */
+    private final List<HomeTopic> recommendedTopics = new ArrayList<>();
+    private final List<HomeTopic> catalogTopics = new ArrayList<>();
+    private final Map<HomeTopic.Level, LevelRow> levelRows = new EnumMap<>(HomeTopic.Level.class);
 
     public TodayGoalFragment() {
         super(R.layout.fragment_today_goal);
@@ -79,11 +89,21 @@ public class TodayGoalFragment extends Fragment {
             summary = s;
             render();
         });
-        // chủ đề gợi ý tải từ server: cập nhật dải chủ đề đang hiện (nếu có)
+        // Chủ đề gợi ý tải từ server; danh mục đầy đủ chỉ tải khi cần chia 3 hàng độ khó.
+        aiViewModel.loadCatalog();
         aiViewModel.getTopics().observe(getViewLifecycleOwner(), list -> {
-            if (recommendationAdapter != null) {
-                recommendationAdapter.setTopics(list);
+            recommendedTopics.clear();
+            if (list != null) {
+                recommendedTopics.addAll(list);
             }
+            refreshLevelRows();
+        });
+        aiViewModel.getCatalogTopics().observe(getViewLifecycleOwner(), list -> {
+            catalogTopics.clear();
+            if (list != null) {
+                catalogTopics.addAll(list);
+            }
+            refreshLevelRows();
         });
         viewModel.getMessage().observe(getViewLifecycleOwner(), event -> {
             String message = event == null ? null : event.getContentIfNotHandled();
@@ -115,6 +135,7 @@ public class TodayGoalFragment extends Fragment {
     /** Dựng lại phần nội dung theo trạng thái server báo. */
     private void render() {
         contentContainer.removeAllViews();
+        levelRows.clear();
         GoalSummary s = summary;
         if (s == null) {
             return;
@@ -153,17 +174,7 @@ public class TodayGoalFragment extends Fragment {
             warningBox.setVisibility(View.GONE);
         }
 
-        RecyclerView recommendations = root.findViewById(R.id.rv_goal_recommendations);
-        recommendations.setLayoutManager(new LinearLayoutManager(
-                requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        List<HomeTopic> current = aiViewModel.getTopics().getValue();
-        recommendationAdapter = new HomeTopicAdapter(current == null ? Collections.emptyList() : current, topic -> {
-            Bundle bundle = new Bundle();
-            bundle.putString(com.example.pairup.ai.TopicDetailFragment.ARG_TOPIC_ID, topic.getId());
-            Navigation.findNavController(root)
-                    .navigate(R.id.action_goal_to_practice_topic, bundle);
-        });
-        recommendations.setAdapter(recommendationAdapter);
+        buildLevelRows(root);
 
         // Thẻ "N bạn luyện đang online" chỉ hiện khi có ít nhất một bạn bè đang online với mình (server tính lúc tải màn)
         View peopleCard = root.findViewById(R.id.card_goal_people);
@@ -172,6 +183,134 @@ public class TodayGoalFragment extends Fragment {
             peopleCard.setVisibility(View.VISIBLE);
         } else {
             peopleCard.setVisibility(View.GONE);
+        }
+    }
+
+    /**
+     * Ba hàng chủ đề theo độ khó. Mỗi hàng là một RecyclerView lướt ngang riêng, dùng lại thẻ
+     * item_home_topic nhưng ẩn nhãn mức khó trên thẻ vì tiêu đề hàng đã nói rõ.
+     */
+    private void buildLevelRows(@NonNull View root) {
+        LinearLayout container = root.findViewById(R.id.layout_goal_levels);
+        container.removeAllViews();
+        levelRows.clear();
+
+        for (HomeTopic.Level level : HomeTopic.Level.values()) {
+            View row = getLayoutInflater().inflate(R.layout.view_goal_level_row, container, false);
+            TextView title = row.findViewById(R.id.tv_goal_level_title);
+            title.setText(levelTitle(level));
+            title.setTextColor(ContextCompat.getColor(requireContext(), levelColor(level)));
+            ((TextView) row.findViewById(R.id.tv_goal_level_hint)).setText(levelHint(level));
+
+            RecyclerView list = row.findViewById(R.id.rv_goal_level_topics);
+            list.setLayoutManager(new LinearLayoutManager(
+                    requireContext(), LinearLayoutManager.HORIZONTAL, false));
+            HomeTopicAdapter adapter = new HomeTopicAdapter(Collections.emptyList(),
+                    topic -> openTopic(root, topic), false);
+            list.setAdapter(adapter);
+
+            TextView empty = row.findViewById(R.id.tv_goal_level_empty);
+            container.addView(row);
+            levelRows.put(level, new LevelRow(list, empty, adapter));
+        }
+        refreshLevelRows();
+    }
+
+    /** Cập nhật nội dung 3 hàng khi danh sách gợi ý hoặc danh mục đầy đủ vừa tải xong. */
+    private void refreshLevelRows() {
+        if (levelRows.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<HomeTopic.Level, LevelRow> entry : levelRows.entrySet()) {
+            List<HomeTopic> topics = mergedTopics(entry.getKey());
+            LevelRow row = entry.getValue();
+            row.adapter.setTopics(topics);
+            boolean empty = topics.isEmpty();
+            row.list.setVisibility(empty ? View.GONE : View.VISIBLE);
+            row.empty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /**
+     * Gợi ý cá nhân hóa đứng trước, sau đó bổ sung từ danh mục đầy đủ cho đủ chủ đề ở mức khó đó.
+     * Danh sách gợi ý chỉ có 10 chủ đề nên có thể thiếu hẳn mức Hard; nhờ danh mục mà hàng nào
+     * cũng có thẻ để lướt.
+     */
+    @NonNull
+    private List<HomeTopic> mergedTopics(@NonNull HomeTopic.Level level) {
+        List<HomeTopic> result = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        appendLevel(result, seen, recommendedTopics, level);
+        appendLevel(result, seen, catalogTopics, level);
+        return result;
+    }
+
+    private void appendLevel(@NonNull List<HomeTopic> out, @NonNull Set<String> seen,
+                             @NonNull List<HomeTopic> source, @NonNull HomeTopic.Level level) {
+        for (HomeTopic topic : source) {
+            if (topic.getLevel() == level && seen.add(topic.getId())) {
+                out.add(topic);
+            }
+        }
+    }
+
+    private void openTopic(@NonNull View root, @NonNull HomeTopic topic) {
+        Bundle bundle = new Bundle();
+        bundle.putString(com.example.pairup.ai.TopicDetailFragment.ARG_TOPIC_ID, topic.getId());
+        Navigation.findNavController(root)
+                .navigate(R.id.action_goal_to_practice_topic, bundle);
+    }
+
+    @NonNull
+    private String levelTitle(@NonNull HomeTopic.Level level) {
+        switch (level) {
+            case MEDIUM:
+                return getString(R.string.goal_level_medium);
+            case HARD:
+                return getString(R.string.goal_level_hard);
+            case EASY:
+            default:
+                return getString(R.string.goal_level_easy);
+        }
+    }
+
+    @NonNull
+    private String levelHint(@NonNull HomeTopic.Level level) {
+        switch (level) {
+            case MEDIUM:
+                return getString(R.string.goal_level_medium_hint);
+            case HARD:
+                return getString(R.string.goal_level_hard_hint);
+            case EASY:
+            default:
+                return getString(R.string.goal_level_easy_hint);
+        }
+    }
+
+    @androidx.annotation.ColorRes
+    private int levelColor(@NonNull HomeTopic.Level level) {
+        switch (level) {
+            case MEDIUM:
+                return R.color.home_level_medium;
+            case HARD:
+                return R.color.home_level_hard;
+            case EASY:
+            default:
+                return R.color.home_level_easy;
+        }
+    }
+
+    /** Giữ các view của một hàng để cập nhật khi dữ liệu về muộn. */
+    private static final class LevelRow {
+        final RecyclerView list;
+        final TextView empty;
+        final HomeTopicAdapter adapter;
+
+        LevelRow(@NonNull RecyclerView list, @NonNull TextView empty,
+                 @NonNull HomeTopicAdapter adapter) {
+            this.list = list;
+            this.empty = empty;
+            this.adapter = adapter;
         }
     }
 

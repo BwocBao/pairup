@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Một hàng chủ đề gợi ý theo độ khó trong màn Mục tiêu hôm nay.
+    Tiêu đề mức khó + gợi ý ngắn, bên dưới là dải thẻ lướt ngang (dùng lại item_home_topic).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="35dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="35dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_goal_level_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter_bold"
+            android:includeFontPadding="false"
+            android:textSize="14sp"
+            tools:text="EASY"
+            tools:textColor="@color/home_level_easy" />
+
+        <TextView
+            android:id="@+id/tv_goal_level_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:textColor="@color/home_text_muted"
+            android:textSize="12sp"
+            tools:text="Khởi động nhẹ nhàng" />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_goal_level_topics"
+        android:layout_width="match_parent"
+        android:layout_height="152dp"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingStart="35dp"
+        android:paddingEnd="35dp"
+        android:scrollbars="none"
+        tools:itemCount="3"
+        tools:listitem="@layout/item_home_topic" />
+
+    <TextView
+        android:id="@+id/tv_goal_level_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="35dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="35dp"
+        android:fontFamily="@font/inter_regular"
+        android:includeFontPadding="false"
+        android:text="@string/goal_level_empty"
+        android:textColor="@color/home_text_muted"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

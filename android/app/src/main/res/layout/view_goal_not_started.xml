@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Mục tiêu hôm nay - trạng thái Chưa đạt (Figma 299:2390).
-    Banner cảnh báo 375x73px -> 321x63dp; thay thẻ "Gọi món ở nhà hàng" bằng dải
-    chủ đề gợi ý lấy từ "Chủ đề dành cho bạn" (theo yêu cầu).
+    Banner cảnh báo 375x73px -> 321x63dp; thay thẻ "Gọi món ở nhà hàng" bằng ba dải
+    chủ đề gợi ý theo độ khó Easy / Medium / Hard, mỗi dải lướt ngang (theo yêu cầu).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -87,10 +87,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="35dp"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="16dp"
         android:layout_marginEnd="35dp"
         android:fontFamily="@font/inter_bold"
-        android:includeFontPadding="false"
+        android:includeFontPadding="true"
         android:text="@string/goal_section_start"
         android:textColor="@color/home_text_muted"
         android:textSize="17sp" />
@@ -100,7 +100,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="35dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="6dp"
         android:layout_marginEnd="35dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -122,19 +122,12 @@
             android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- Dải chủ đề gợi ý: cùng kiểu thẻ với "Chủ đề dành cho bạn" -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rv_goal_recommendations"
+    <!-- Ba hàng chủ đề theo độ khó; TodayGoalFragment bơm view_goal_level_row vào đây -->
+    <LinearLayout
+        android:id="@+id/layout_goal_levels"
         android:layout_width="match_parent"
-        android:layout_height="152dp"
-        android:layout_marginTop="8dp"
-        android:clipToPadding="false"
-        android:overScrollMode="never"
-        android:paddingStart="35dp"
-        android:paddingEnd="35dp"
-        android:scrollbars="none"
-        tools:itemCount="3"
-        tools:listitem="@layout/item_home_topic" />
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
 
     <!-- Thẻ "Luyện với người" -->
     <LinearLayout
